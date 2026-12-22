@@ -276,6 +276,13 @@ function populateVolcanoList() {
   const others = vs.filter((v) => !isRecent(v)).sort((a, b) => a.label.localeCompare(b.label, "es"));
   if (recent.length) sel.append(el("optgroup", { label: "Con erupción desde 2000" }, ...recent.map(mk)));
   sel.append(el("optgroup", { label: "Otros" }, ...others.map(mk)));
+  const hotN = vs.filter((v) => v.last != null && v.last >= 2024).length;
+  const warmN = vs.filter((v) => v.last != null && v.last >= 2000 && v.last < 2024).length;
+  if ($("#vstate-hot")) {
+    $("#vstate-hot").textContent = hotN;
+    $("#vstate-warm").textContent = warmN;
+    $("#vstate-other").textContent = vs.length - hotN - warmN;
+  }
 }
 function selectVolcano(i) {
   const idx = i == null ? -1 : i;

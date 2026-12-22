@@ -347,23 +347,110 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     plateGroup.add(new THREE.LineSegments(g, m));
   }
 
-  // volcanes (conos fuera de escala)
+  // volcanes: conos con relieve, cráter y brillo para los de erupción reciente
   const volcanoGroup = new THREE.Group();
   terrainGroup.add(volcanoGroup);
   {
-    const geo = new THREE.ConeGeometry(9, 26, 4);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xff8f5a });
-    clippedMats.push(mat);
-    const mesh = new THREE.InstancedMesh(geo, mat, data.volcanoes.length);
+    const buildVolcanoGeo = (rings, isCrater, base) => {
+      const SEG = 16;
+      const pos = [], col = [], idx = [];
+      const c = new THREE.Color();
+      for (let r = 0; r < rings.length; r++) {
+        const [h, rad, tone] = rings[r];
+        for (let s = 0; s < SEG; s++) {
+          const a = (s / SEG) * Math.PI * 2;
+          const k = isCrater ? 0.02 : (r === 0 ? 0.025 : 0.15);
+          const ridge = Math.sin(a * 4 + r * 1.1) * 0.6 + Math.sin(a * 7 - r * 0.8 + 0.7) * 0.4;
+          const rr = rad * (1 + k * ridge);
+          const yy = h + (isCrater || r === 0 ? 0 : 0.03 * Math.sin(a * 3 + r));
+          pos.push(Math.cos(a) * rr, yy, Math.sin(a) * rr);
+          const shade = tone * (0.80 + 0.20 * ridge);
+          c.setRGB(
+            Math.min(1, Math.max(0, base[0] * shade / 255)),
+            Math.min(1, Math.max(0, base[1] * shade / 255)),
+            Math.min(1, Math.max(0, base[2] * shade / 255)),
+            THREE.SRGBColorSpace,
+          );
+          col.push(c.r, c.g, c.b);
+        }
+      }
+      for (let r = 0; r < rings.length - 1; r++) {
+        for (let s = 0; s < SEG; s++) {
+          const s2 = (s + 1) % SEG;
+          const a = r * SEG + s, b = (r + 1) * SEG + s, c2 = r * SEG + s2, d = (r + 1) * SEG + s2;
+          if (isCrater) idx.push(a, c2, b, c2, d, b);
+          else idx.push(a, b, c2, c2, b, d);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return geo;
+    };
+    const rockRings = [
+      [0.00, 1.00, 0.64], [0.14, 0.80, 0.78], [0.32, 0.59, 0.92], [0.52, 0.42, 1.02],
+      [0.72, 0.285, 1.10], [0.86, 0.215, 1.14], [0.94, 0.19, 1.10],
+    ];
+    const craterRings = [
+      [0.94, 0.195, 0.55], [0.965, 0.155, 1.0], [0.90, 0.095, 0.82], [0.87, 0.035, 0.62],
+    ];
+    const rockGeo = buildVolcanoGeo(rockRings, false, [150, 142, 131]);
+    const craterGeo = buildVolcanoGeo(craterRings, true, [255, 255, 255]);
+    const rockMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const craterMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    clippedMats.push(rockMat, craterMat);
+    const nV = data.volcanoes.length;
+    const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, nV);
+    const craterMesh = new THREE.InstancedMesh(craterGeo, craterMat, nV);
+    const rockHot = new THREE.Color(0xffd2b8), rockWarm = new THREE.Color(0xffc49a), rockCold = new THREE.Color(0xffffff);
+    const craterHot = new THREE.Color(0xff5a26), craterWarm = new THREE.Color(0xb9663f), craterCold = new THREE.Color(0x4a4441);
+    const glowPositions = [];
     const dummy = new THREE.Object3D();
     data.volcanoes.forEach((v, i) => {
-      dummy.position.set(xOf(v.lon), data.elevAt(v.lon, v.lat) / 1000 * RELIEF + 13, zOf(v.lat));
-      dummy.rotation.y = Math.PI / 4;
+      const surf = data.elevAt(v.lon, v.lat) / 1000 * RELIEF;
+      const jitter = 0.5 + 0.5 * Math.abs(Math.sin(i * 12.9898));
+      const hKm = 34 + 9 * jitter;
+      const rKm = 15 + 3 * ((i * 7) % 5) / 4;
+      dummy.position.set(xOf(v.lon), surf, zOf(v.lat));
+      dummy.rotation.set(0, (i * 2.399963) % (Math.PI * 2), 0);
+      dummy.scale.set(rKm, hKm, rKm);
       dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+      rockMesh.setMatrixAt(i, dummy.matrix);
+      craterMesh.setMatrixAt(i, dummy.matrix);
+      const hot = v.last != null && v.last >= 2024;
+      const warm = v.last != null && v.last >= 2000 && !hot;
+      rockMesh.setColorAt(i, hot ? rockHot : warm ? rockWarm : rockCold);
+      craterMesh.setColorAt(i, hot ? craterHot : warm ? craterWarm : craterCold);
+      if (hot) glowPositions.push(xOf(v.lon), surf + hKm * 0.95, zOf(v.lat));
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    volcanoGroup.add(mesh);
+    rockMesh.instanceMatrix.needsUpdate = true;
+    craterMesh.instanceMatrix.needsUpdate = true;
+    if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
+    if (craterMesh.instanceColor) craterMesh.instanceColor.needsUpdate = true;
+    volcanoGroup.add(rockMesh, craterMesh);
+    if (glowPositions.length) {
+      const gc = document.createElement("canvas");
+      gc.width = gc.height = 64;
+      const g2 = gc.getContext("2d");
+      const gr = g2.createRadialGradient(32, 32, 2, 32, 32, 32);
+      gr.addColorStop(0, "rgba(255,190,120,0.95)");
+      gr.addColorStop(0.35, "rgba(255,105,50,0.55)");
+      gr.addColorStop(1, "rgba(255,80,30,0)");
+      g2.fillStyle = gr;
+      g2.fillRect(0, 0, 64, 64);
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute("position", new THREE.Float32BufferAttribute(glowPositions, 3));
+      const gm = new THREE.PointsMaterial({
+        map: new THREE.CanvasTexture(gc), size: 30, sizeAttenuation: false, transparent: true,
+        depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff, opacity: 0.95,
+      });
+      clippedMats.push(gm);
+      const gp = new THREE.Points(gg, gm);
+      gp.renderOrder = 2;
+      volcanoGroup.add(gp);
+    }
   }
 
   // ------------------------------------------------------------- losa Slab2
@@ -1365,7 +1452,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, visible: tmpV.z > -1 && tmpV.z < 1 };
   }
   function volcanoWorld(v) {
-    return [xOf(v.lon), data.elevAt(v.lon, v.lat) / 1000 * RELIEF + state.lift + 13, zOf(v.lat)];
+    return [xOf(v.lon), data.elevAt(v.lon, v.lat) / 1000 * RELIEF + state.lift + 20, zOf(v.lat)];
   }
   function pickVolcano(px, py) {
     if (!state.layers.volcanoes) return -1;
@@ -1383,7 +1470,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       if (tmpV.z < -1 || tmpV.z > 1) continue;
       const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
       const d = Math.hypot(sx - px, sy - py);
-      if (d <= 11 && d < bestD) { bestD = d; best = i; }
+      if (d <= 13 && d < bestD) { bestD = d; best = i; }
     }
     return best;
   }
@@ -1551,7 +1638,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       let side = 1;
       if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - v.z) : (v.x - xOf(c.lon));
       if (side < 0) { v.el.style.display = "none"; continue; }
-      tmpV.set(v.x, v.elev + lift + 30, v.z).project(camera);
+      tmpV.set(v.x, v.elev + lift + 52, v.z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) { v.el.style.display = "none"; continue; }
       const px = (tmpV.x * 0.5 + 0.5) * w;
       const py = (-tmpV.y * 0.5 + 0.5) * h - 9;
