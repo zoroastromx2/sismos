@@ -13,7 +13,8 @@ import json
 import math
 import struct
 import sys
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -502,6 +503,32 @@ def main():
     m6 = mags >= 6
     m6deep = m6 & inter
 
+    dt_list = [EPOCH + timedelta(seconds=int(s)) for s in secs]
+    sep19_idx = [i for i, d in enumerate(dt_list) if d.month == 9 and d.day == 19]
+    sep19_m7 = [i for i in sep19_idx if mags[i] >= 7]
+    m7_idx = [i for i in range(len(rows)) if mags[i] >= 7]
+    m7_dates = Counter((dt_list[i].month, dt_list[i].day) for i in m7_idx)
+    repeated_dates = {f"{m:02d}-{d:02d}": int(c) for (m, d), c in m7_dates.items() if c > 1}
+    day_counts = Counter((d.month, d.day) for d in dt_list)
+    max_day, max_day_n = max(day_counts.items(), key=lambda kv: kv[1])
+    sep19_n = int(day_counts[(9, 19)])
+    n7 = len(m7_idx)
+    p_day = 1 / 365
+    p_any = 1 - math.prod((365 - i) / 365 for i in range(n7))
+    p_fixed_two = 1 - (1 - p_day) ** n7 - n7 * p_day * (1 - p_day) ** (n7 - 1)
+    p_fixed_one = 1 - (1 - p_day) ** n7
+    sep19_facts = {
+        "catalogCount": sep19_n,
+        "m7Years": sorted(int(dt_list[i].year) for i in sep19_m7),
+        "m7RepeatedDates": repeated_dates,
+        "m7Count": n7,
+        "maxDay": {"date": f"{max_day[0]:02d}-{max_day[1]:02d}", "count": int(max_day_n)},
+        "daysWithMore": int(sum(1 for v in day_counts.values() if v > sep19_n)),
+        "pAnyPairSameDay": round(p_any, 3),
+        "pFixedDateTwo": round(p_fixed_two, 5),
+        "pFixedDateOne": round(p_fixed_one, 3),
+    }
+
     facts = {
         "total": len(rows),
         "shallow": counts_edges(depths),
@@ -527,6 +554,7 @@ def main():
         "faultTypes": {t: sum(1 for e in mechs if e["type"] == t) for t in ("inversa", "normal", "transcurrente")},
         "rupture": rupture,
         "history1985": history1985,
+        "sep19": sep19_facts,
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -552,6 +580,8 @@ def main():
     assert history1985["count"] == 33 and history1985["firstMonth"] == 18, "serie histórica 1985 inesperada"
     assert history1985["mainMag"] == 8.0 and history1985["aftershockMag"] == 7.6, "magnitudes de 1985 inesperadas"
     assert 370 <= history1985["cdmxKm"] <= 400, "distancia a CDMX inesperada"
+    assert sep19_facts["catalogCount"] == 19 and sep19_facts["m7Years"] == [2017, 2022], "19 de septiembre inesperado"
+    assert sep19_facts["m7RepeatedDates"].get("09-19") == 2 and sep19_facts["m7RepeatedDates"].get("09-08") == 2, "fechas repetidas inesperadas"
 
     scene = {
         "retrieved": retrieved,

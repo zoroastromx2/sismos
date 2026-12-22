@@ -98,7 +98,7 @@ main {
 .chnav button:hover { border-color: #ffffff44; color: #fff; }
 .chnav button:disabled { opacity: .3; cursor: default; }
 .pips { display: flex; gap: 4px; }
-.pips button { width: 13px; height: 12px; padding: 0; position: relative; }
+.pips button { width: 12px; height: 12px; padding: 0; position: relative; }
 .pips button::before {
   content: ""; position: absolute; left: 0; top: 4px; width: 100%; height: 4px; border-radius: 2px;
   background: #ffffff24;
@@ -137,6 +137,12 @@ main {
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #labels.off { display: none; }
 .depth-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.sep19-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.lbl-sep19 {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11px; font-weight: 650;
+  color: #fff3dd; background: #0b1218ec; border: 1px solid #ffd07a66; border-radius: 999px;
+  padding: 3px 9px; box-shadow: 0 4px 14px #0009; text-shadow: 0 1px 4px #000a;
+}
 .lbl-depth {
   position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11px; font-weight: 500;
   color: #c7d3d9; background: #080d12d9; border: 1px solid #ffffff14; border-radius: 4px;

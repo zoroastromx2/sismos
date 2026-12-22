@@ -238,6 +238,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
     layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false },
     history: false,
+    sep19: false,
     viewName: "3d",
     selected: -1,
     minMag: 4.5,
@@ -672,6 +673,30 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     terrainGroup.add(historyLine);
   }
 
+  // punto aislado del M 8.0 de 1985 para el capítulo de los 19 de septiembre
+  const overlay1985 = (() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([xOf(epi1985.lon), 0, zOf(epi1985.lat)]), 3));
+    g.setAttribute("aDepth", new THREE.BufferAttribute(new Float32Array([hd.depth[main1985]]), 1));
+    g.setAttribute("aMag", new THREE.BufferAttribute(new Float32Array([hd.mag[main1985]]), 1));
+    g.setAttribute("aTime", new THREE.BufferAttribute(new Float32Array([0]), 1));
+    g.setAttribute("aIdx", new THREE.BufferAttribute(new Float32Array([0]), 1));
+    const m = new THREE.ShaderMaterial({
+      uniforms: {
+        ...shared, uGhost: { value: 0 }, uSelected: { value: -1 },
+        uT0: { value: -1e12 }, uT1: { value: 1e12 }, uMinMag: { value: 0 },
+      },
+      vertexShader: QUAKE_VERT, fragmentShader: QUAKE_FRAG,
+      transparent: true, depthWrite: false, depthTest: true,
+    });
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false;
+    pts.renderOrder = 3;
+    pts.visible = false;
+    scene.add(pts);
+    return pts;
+  })();
+
   // mecanismos focales (M>=6): bolas de playa desde un atlas PNG
   const mechEntries = data.mechs?.entries || [];
   const mechAtlas = new THREE.TextureLoader().load("data/mechs.png");
@@ -835,6 +860,24 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return el;
   });
 
+  // etiquetas de los tres M 7+ del 19 de septiembre (1985 + catálogo)
+  const sep19Box = document.createElement("div");
+  sep19Box.className = "sep19-labels";
+  stage.append(sep19Box);
+  const pueIdx = data.meta.featured.puebla, micIdx = data.meta.featured.michoacan;
+  const sep19Items = [
+    { year: 1985, mag: hd.mag[main1985], x: xOf(epi1985.lon), z: zOf(epi1985.lat), depth: hd.depth[main1985], dx: -78, dy: 40 },
+    { year: 2017, mag: data.mag[pueIdx], x: xOf(data.lon[pueIdx]), z: zOf(data.lat[pueIdx]), depth: data.depth[pueIdx], dx: 26, dy: -44 },
+    { year: 2022, mag: data.mag[micIdx], x: xOf(data.lon[micIdx]), z: zOf(data.lat[micIdx]), depth: data.depth[micIdx], dx: 84, dy: -36 },
+  ].map((it) => {
+    const el = document.createElement("div");
+    el.className = "lbl lbl-sep19";
+    el.textContent = "19 sep " + it.year + " · M " + it.mag.toFixed(1);
+    el.style.display = "none";
+    sep19Box.append(el);
+    return { ...it, el };
+  });
+
   // ------------------------------------------------------------- cámara
   const view = {
     target: new THREE.Vector3(0, -85, 40), dist: 5200, theta: -0.52, phi: 1.06, up: UP_Y.clone(),
@@ -975,12 +1018,18 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     mechGhost.visible = mechOn && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !topdown;
     ruptureMesh.visible = !!state.layers.rupture;
     ruptureMat.depthTest = !topdown;
+    overlay1985.visible = state.sep19;
+    overlay1985.material.depthTest = !topdown;
     applySlabVisibility();
     updateStem();
   }
   function setHistory(on) {
     state.history = !!on;
     setSelected(-1);
+    refreshVisibility();
+  }
+  function setSep19(on) {
+    state.sep19 = !!on;
     refreshVisibility();
   }
 
@@ -1290,6 +1339,21 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     }
   }
 
+  function updateSep19Labels() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    for (const it of sep19Items) {
+      if (!state.sep19) { it.el.style.display = "none"; continue; }
+      tmpV.set(it.x, depthY(it.depth, state.depthScale), it.z).project(camera);
+      if (tmpV.z < -1 || tmpV.z > 1) { it.el.style.display = "none"; continue; }
+      const px = (tmpV.x * 0.5 + 0.5) * w + it.dx;
+      const py = (-tmpV.y * 0.5 + 0.5) * h + it.dy;
+      if (px < -30 || px > w + 30 || py < -10 || py > h + 10) { it.el.style.display = "none"; continue; }
+      it.el.style.display = "";
+      if (!it.el._w) it.el._w = it.el.offsetWidth;
+      it.el.style.transform = `translate(${clamp(px, it.el._w / 2 + 4, w - it.el._w / 2 - 4).toFixed(1)}px, ${clamp(py, 8, h - 8).toFixed(1)}px) translate(-50%, -50%)`;
+    }
+  }
+
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
@@ -1333,12 +1397,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     updateCamera();
     updateLabels();
     updateDepthLabels();
+    updateSep19Labels();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory, setSep19,
     setView, setViewFast, pick, screenOf,
     state, view, LIFT_MAX,
   };

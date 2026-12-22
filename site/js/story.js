@@ -171,4 +171,21 @@ export const CHAPTERS = [
       c.view("map1985");
     },
   },
+  {
+    kicker: "12 · Casualidades",
+    title: "Tres veces el 19 de septiembre",
+    body: "El 19 de septiembre de 1985 un M 8.0 golpeó Michoacán; el 19 de septiembre de 2017, un M 7.1 cerca de Puebla; y el 19 de septiembre de 2022, un M 7.6 en Michoacán. Los tres cayeron el mismo día del calendario (en 2017 y 2022, casi a la misma hora local). En el catálogo 2000–2025 hay 12 sismos M 7+ y dos cayeron un 19 de septiembre; el 8 de septiembre también tiene dos (2017 y 2021). ¿Casualidad? Sí: no hay un mecanismo físico que ate los sismos al calendario. Si se fija la fecha de antemano, que dos de los 12 M 7+ caigan en un día concreto es ≈ 1 entre 2,000; pero con 12 fechas repartidas en el año, la probabilidad de que algún par comparta día es ≈ 17 %, como en el problema del cumpleaños. El 19 de septiembre es también la fecha del simulacro nacional, y por eso las coincidencias se recuerdan más. El 19 de septiembre no es la fecha con más sismos del catálogo: tiene 19; el 8 de septiembre tiene 73.",
+    facts: ["1985 M 8.0 · 2017 M 7.1 · 2022 M 7.6", "2 de los 12 M 7+ del catálogo, un 19 sep", "≈ 1 entre 2,000 por fecha fija · ≈ 17 % algún par"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: true, slab: false, volcanoes: false, plates: true, labels: true, mechanisms: false, rupture: false });
+      c.minMag(7);
+      c.span("all");
+      c.select(null);
+      c.view("map1985");
+      c.sep19(true);
+    },
+  },
 ];

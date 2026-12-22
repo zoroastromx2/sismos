@@ -304,6 +304,7 @@ const ctrl = {
   layers(patch) { scene.setLayers(patch); syncLayers(); },
   history(on) { scene.setHistory(on); syncSpanButtons(); },
   get historyFeatured() { return data.history.featured; },
+  sep19(on) { scene.setSep19(on); },
   cut(patch) { scene.setCut(patch); syncCutUI(); },
   depthScale(kk) { scene.setDepthScale(kk); syncDepth(); },
   minMag(m) { scene.setMinMag(m); syncMinMag(); buildHistogram(); },
@@ -342,6 +343,7 @@ function goChapter(i) {
   scene.setHistory(false);
   scene.setRuptureTime(data.rupture.duration + 2);
   scene.setMinMag(4.5);
+  scene.setSep19(false);
   if ($("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();
   CHAPTERS[chapter].apply(ctrl);
   renderChapter();
