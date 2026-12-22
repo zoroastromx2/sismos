@@ -219,7 +219,7 @@ void main() {
 }
 `;
 
-export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove }) {
+export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x000000, 0);
@@ -1076,6 +1076,25 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   // ------------------------------------------------------------- controles
   const pointers = new Map();
   let dragMode = null, dragStart = null, moved = 0, pinchDist = 0, downTime = 0;
+  let hoverRaf = 0, hoverXY = null, hoverIdx = -1;
+
+  function setHover(idx, clientX, clientY) {
+    canvas.classList.toggle("hovering", idx >= 0);
+    if (idx < 0) {
+      if (hoverIdx >= 0) onHover?.(-1, 0, 0);
+      hoverIdx = -1;
+      return;
+    }
+    hoverIdx = idx;
+    onHover?.(idx, clientX, clientY);
+  }
+  function updateHover() {
+    hoverRaf = 0;
+    if (!hoverXY || pointers.size > 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const idx = pick(hoverXY.x - rect.left, hoverXY.y - rect.top);
+    setHover(idx, hoverXY.x, hoverXY.y);
+  }
 
   function panBy(dx, dy) {
     const h = canvas.clientHeight;
@@ -1096,6 +1115,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     }
   }
   function onPointerDown(e) {
+    hoverXY = null;
+    setHover(-1);
     try { canvas.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético o ya liberado */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
@@ -1109,7 +1130,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     }
   }
   function onPointerMove(e) {
-    if (!pointers.has(e.pointerId)) return;
+    if (!pointers.has(e.pointerId)) {
+      if (e.pointerType !== "touch") {
+        hoverXY = { x: e.clientX, y: e.clientY };
+        if (!hoverRaf) hoverRaf = requestAnimationFrame(updateHover);
+      }
+      return;
+    }
     const prev = pointers.get(e.pointerId);
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1158,6 +1185,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   canvas.addEventListener("pointercancel", onPointerUp);
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("pointerleave", () => { hoverXY = null; setHover(-1); });
 
   // ------------------------------------------------------------- picking
   const tmpV = new THREE.Vector3();

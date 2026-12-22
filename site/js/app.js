@@ -179,6 +179,32 @@ function startRupture() {
   rupturePlaying.raf = requestAnimationFrame(step);
 }
 
+// ------------------------------------------------------------------ tooltip al pasar el cursor
+function hideTip() {
+  const tip = $("#tip");
+  if (tip) tip.hidden = true;
+}
+function showTip(i, clientX, clientY) {
+  const tip = $("#tip");
+  const hist = !!scene.state.history;
+  const ds = hist ? data.history : data;
+  const mt = ds.magTypes?.[i];
+  tip.replaceChildren(
+    el("strong", { textContent: ds.places[i] || "Sismo" }),
+    el("span", { textContent: "M " + ds.mag[i].toFixed(1) + (mt ? " · " + mt : "") + " · " + ds.depth[i].toFixed(1) + " km" }),
+    el("span", { textContent: fmtDateTime(ds.time[i]) }),
+    el("em", { textContent: "Clic para ver la ficha" }),
+  );
+  tip.hidden = false;
+  const sr = $("#stage").getBoundingClientRect();
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = clientX - sr.left + 14, top = clientY - sr.top + 14;
+  if (left + w > sr.width - 6) left = clientX - sr.left - w - 14;
+  if (top + h > sr.height - 6) top = clientY - sr.top - h - 14;
+  tip.style.left = Math.max(6, Math.min(left, sr.width - w - 6)) + "px";
+  tip.style.top = Math.max(6, Math.min(top, sr.height - h - 6)) + "px";
+}
+
 // ------------------------------------------------------------------ selección
 function selectEvent(i) {
   selected = i == null ? -1 : i;
@@ -398,6 +424,7 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
     scene = createScene({
       canvas: $("#canvas"), stage: $("#stage"), labelBox: $("#labels"), data,
       onPick: (i) => selectEvent(i),
+      onHover: (i, x, y) => { if (i < 0) hideTip(); else showTip(i, x, y); },
       onUserMove: () => all("[data-view]").forEach((b) => press(b, false)),
     });
     if (new URLSearchParams(location.search).has("debug")) window.__sismos = { scene, data };
