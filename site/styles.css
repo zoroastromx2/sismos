@@ -97,8 +97,8 @@ main {
 }
 .chnav button:hover { border-color: #ffffff44; color: #fff; }
 .chnav button:disabled { opacity: .3; cursor: default; }
-.pips { display: flex; gap: 5px; }
-.pips button { width: 14px; height: 12px; padding: 0; position: relative; }
+.pips { display: flex; gap: 4px; }
+.pips button { width: 13px; height: 12px; padding: 0; position: relative; }
 .pips button::before {
   content: ""; position: absolute; left: 0; top: 4px; width: 100%; height: 4px; border-radius: 2px;
   background: #ffffff24;
@@ -142,6 +142,11 @@ main {
 }
 .lbl-water { font-size: 11px; font-style: italic; letter-spacing: .08em; color: #a9c8d6a8; text-shadow: 0 1px 6px #000a; }
 .lbl-feature { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #ffd07ac9; text-shadow: 0 1px 6px #000a; }
+.lbl-hist {
+  font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap;
+  background: #080d12c8; border: 1px solid #ffd07a3d; border-radius: 5px; padding: 2px 7px;
+  text-shadow: 0 1px 4px #000a;
+}
 #hint {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
   padding: 6px 12px; border-radius: 99px; background: #080d12c4; border: 1px solid var(--line2);
@@ -256,6 +261,8 @@ input[type="range"]:disabled { opacity: .4; cursor: default; }
   padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line); font-size: 12px; color: var(--soft);
 }
 .spans button[aria-pressed="true"] { border-color: #ffffff40; color: #fff; background: #ffffff10; }
+.spans button:disabled { opacity: .32; cursor: default; }
+.spans button:disabled:hover { color: var(--soft); border-color: var(--line); }
 .spans button:hover, #play:hover { color: #fff; border-color: #ffffff55; }
 #play { min-width: 108px; }
 #play[aria-pressed="true"] { color: var(--accent); border-color: #ffd07a66; }

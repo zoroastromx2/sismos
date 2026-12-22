@@ -388,6 +388,71 @@ def build_rupture(force):
     return {k: meta[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm", "maxSlip", "maxTrup", "duration")} | {"patches": len(patches)}
 
 
+def haversine_km(a, b):
+    lon1, lat1 = a
+    lon2, lat2 = b
+    r = 6371.0088
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(h))
+
+
+def build_history(force):
+    """Secuencia del M 8.0 del 19 de septiembre de 1985 (USGS, 1985-09-19 a 1985-12-31)."""
+    url = "https://earthquake.usgs.gov/fdsnws/event/1/query"
+    params = {"format": "geojson", "starttime": "1985-09-19T00:00:00", "endtime": "1986-01-01T00:00:00",
+              "minmagnitude": MINMAG, "minlatitude": SOUTH, "maxlatitude": NORTH,
+              "minlongitude": WEST, "maxlongitude": EAST,
+              "eventtype": "earthquake", "orderby": "time-asc"}
+    path = fetch(url, "usgs_1985_m45.geojson", params, force)
+    gj = json.loads(path.read_text(encoding="utf-8"))
+    events = []
+    for f in sorted(gj["features"], key=lambda x: x["properties"]["time"]):
+        lon, lat, depth = f["geometry"]["coordinates"][:3]
+        p = f["properties"]
+        events.append({"id": f["id"], "place": p.get("place") or "", "magType": p.get("magType") or "",
+                       "mag": float(p["mag"]), "depth": float(depth), "lon": float(lon), "lat": float(lat),
+                       "time": int(p["time"])})
+    main_idx = next(i for i, e in enumerate(events) if e["id"] == "usp0002jwe")
+    after_idx = next(i for i, e in enumerate(events) if e["id"] == "usp0002jyp")
+
+    det = RAW / "details" / "usp0002jwe.geojson"
+    if force or not det.exists() or det.stat().st_size == 0:
+        r = requests.get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/usp0002jwe.geojson",
+                         headers=UA, timeout=60)
+        r.raise_for_status()
+        det.write_bytes(r.content)
+    dd = json.loads(det.read_text(encoding="utf-8"))
+    mech = {}
+    fms = dd["properties"].get("products", {}).get("focal-mechanism", [])
+    if fms:
+        mech[str(main_idx)] = fault_type(float(fms[0]["properties"].get("nodal-plane-1-rake", 0.0)))
+
+    main, aft = events[main_idx], events[after_idx]
+    cdmx_km = round(haversine_km((main["lon"], main["lat"]), (-99.1332, 19.4326)))
+    t0 = datetime(1985, 9, 19, tzinfo=timezone.utc).timestamp() * 1000
+    t1 = datetime(1985, 10, 19, tzinfo=timezone.utc).timestamp() * 1000
+    first_month = sum(1 for e in events if t0 <= e["time"] < t1)
+    out = {
+        "label": "1985", "count": len(events),
+        "start": "1985-09-19T00:00:00Z", "end": "1986-01-01T00:00:00Z",
+        "ids": [e["id"] for e in events], "places": [e["place"] for e in events],
+        "magTypes": [e["magType"] for e in events],
+        "lon": [e["lon"] for e in events], "lat": [e["lat"] for e in events],
+        "depth": [round(e["depth"], 2) for e in events], "mag": [e["mag"] for e in events],
+        "time": [e["time"] for e in events],
+        "featured": {"mainshock": main_idx, "aftershock": after_idx},
+        "firstMonth": first_month, "cdmxKm": cdmx_km, "mech": mech,
+    }
+    (OUT / "history1985.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  historia 1985: {len(events)} sismos ({first_month} en el primer mes), M {main['mag']} principal, "
+          f"prof. {main['depth']:.1f} km, {cdmx_km} km a CDMX")
+    return {"count": len(events), "firstMonth": first_month, "mainIdx": main_idx, "aftershockIdx": after_idx,
+            "mainMag": main["mag"], "mainDepth": round(main["depth"], 1), "aftershockMag": aft["mag"],
+            "cdmxKm": cdmx_km, "mech": mech}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="redescargar aunque existan los crudos")
@@ -401,6 +466,7 @@ def main():
     volcanoes = build_layers(args.force, rows)
     mechs = build_mechanisms(rows, args.force)
     rupture = build_rupture(args.force)
+    history1985 = build_history(args.force)
     retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     mags = np.array([r[2] for r in rows])
@@ -460,6 +526,7 @@ def main():
                   "shallow": int((y2025m & ~inter).sum()), "intermediate": int((y2025m & inter).sum())},
         "faultTypes": {t: sum(1 for e in mechs if e["type"] == t) for t in ("inversa", "normal", "transcurrente")},
         "rupture": rupture,
+        "history1985": history1985,
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -482,6 +549,9 @@ def main():
     assert len(mechs) >= 95, f"faltan mecanismos: {len(mechs)}"
     assert (OUT / "mechs.png").exists() and (OUT / "mechs.png").stat().st_size > 5000, "atlas de mecanismos vacío"
     assert rupture["patches"] == 192 and rupture["duration"] < 120 and rupture["maxSlip"] > 10, "ruptura finita inesperada"
+    assert history1985["count"] == 33 and history1985["firstMonth"] == 18, "serie histórica 1985 inesperada"
+    assert history1985["mainMag"] == 8.0 and history1985["aftershockMag"] == 7.6, "magnitudes de 1985 inesperadas"
+    assert 370 <= history1985["cdmxKm"] <= 400, "distancia a CDMX inesperada"
 
     scene = {
         "retrieved": retrieved,

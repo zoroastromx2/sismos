@@ -103,6 +103,19 @@
    "maxTrup": 92.4,
    "duration": 98.8,
    "patches": 192
+  },
+  "history1985": {
+   "count": 33,
+   "firstMonth": 18,
+   "mainIdx": 0,
+   "aftershockIdx": 7,
+   "mainMag": 8.0,
+   "mainDepth": 27.9,
+   "aftershockMag": 7.6,
+   "cdmxKm": 384,
+   "mech": {
+    "0": "inversa"
+   }
   }
  },
  "featured": {

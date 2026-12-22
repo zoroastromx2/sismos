@@ -35,6 +35,12 @@ const spans = {
     at: (k) => secs(2010, 3) + k * 21600,
     ticks: [[1, "1 abr"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2010, 3, d), s]),
   },
+  sep1985: {
+    t0: secs(1985, 8, 19), t1: secs(1985, 9, 19), steps: 120, seconds: 16, unit: "6 h",
+    at: (k) => secs(1985, 8, 19) + k * 21600,
+    ticks: [[19, "19 sep"], [21, "21"], [24, "24"], [27, "27"], [30, "30"], [3, "3 oct"], [9, "9"], [15, "15"]]
+      .map(([d, s]) => [d <= 30 ? secs(1985, 8, d) : secs(1985, 9, d), s]),
+  },
 };
 
 const fmtMonthYear = new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -47,9 +53,10 @@ function buildHistogram() {
   const bins = span.key === "all" ? span.steps : 120;
   const counts = new Array(bins).fill(0);
   const minMag = scene ? scene.state.minMag : 4.5;
-  for (let i = 0; i < data.n; i++) {
-    const t = data.time[i];
-    if (t < span.t0 || t >= span.t1 || data.mag[i] < minMag) continue;
+  const ds = scene && scene.state.history ? data.history : data;
+  for (let i = 0; i < ds.n; i++) {
+    const t = ds.time[i];
+    if (t < span.t0 || t >= span.t1 || ds.mag[i] < minMag) continue;
     counts[Math.min(bins - 1, Math.floor((t - span.t0) / (span.t1 - span.t0) * bins))]++;
   }
   const top = Math.sqrt(Math.max(1, ...counts)), w = 1000 / bins;
@@ -65,7 +72,7 @@ function buildTicks() {
   box.replaceChildren(...span.ticks.map(([t, text]) => {
     const s = el("span", { textContent: text });
     const pct = Math.max(0, Math.min(1, (t - span.t0) / (span.t1 - span.t0))) * 100;
-    s.style.left = `clamp(12px, ${pct}%, calc(100% - 12px))`;
+    s.style.left = `clamp(20px, ${pct}%, calc(100% - 20px))`;
     return s;
   }));
 }
@@ -73,7 +80,15 @@ function buildTicks() {
 function timeText(now) {
   if (span.key === "all") return k >= span.steps ? "2000 – 2025" : "hasta " + fmtMonthYear.format(toDate(now)).replace(".", "");
   if (span.key === "2025") return fmtDate(k >= span.steps ? span.t1 - 43200 : now);
+  if (span.key === "sep1985") return k >= span.steps ? "19 sep – 18 oct 1985" : fmtDateTime(now);
   return fmtDateTime(k >= span.steps ? span.t1 - 60 : now);
+}
+
+function syncSpanButtons() {
+  const hist = !!(scene && scene.state.history);
+  all("[data-span]").forEach((b) => {
+    b.disabled = b.dataset.span === "sep1985" ? !hist : hist;
+  });
 }
 
 function applyTime() {
@@ -118,6 +133,7 @@ function setSpan(key, where = "end") {
   span = spans[key];
   span.key = key;
   all("[data-span]").forEach((b) => press(b, b.dataset.span === key));
+  syncSpanButtons();
   $("#time").max = span.steps;
   buildHistogram();
   buildTicks();
@@ -169,18 +185,25 @@ function selectEvent(i) {
   scene.setSelected(selected);
   const card = $("#card");
   if (selected < 0) { card.hidden = true; return; }
-  const mt = data.magTypes?.[selected];
-  $("#card-title").textContent = data.places[selected] || "Sismo";
-  $("#card-mag").textContent = "M " + data.mag[selected].toFixed(1) + (mt ? " · " + mt : "");
-  $("#card-depth").textContent = data.depth[selected].toFixed(1) + " km";
-  $("#card-date").textContent = fmtDateTime(data.time[selected]);
-  $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + data.ids[selected];
-  const mech = data.mechByEvent?.get(selected);
+  const hist = !!scene.state.history;
+  const ds = hist ? data.history : data;
+  const mt = ds.magTypes?.[selected];
+  $("#card-title").textContent = ds.places[selected] || "Sismo";
+  $("#card-mag").textContent = "M " + ds.mag[selected].toFixed(1) + (mt ? " · " + mt : "");
+  $("#card-depth").textContent = ds.depth[selected].toFixed(1) + " km";
+  $("#card-date").textContent = fmtDateTime(ds.time[selected]);
+  $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + ds.ids[selected];
+  let mechType = null;
+  if (hist) mechType = ds.mech?.[selected] || null;
+  else {
+    const mech = data.mechByEvent?.get(selected);
+    if (mech) mechType = mech.type;
+  }
   const mechEl = $("#card-mech");
   if (mechEl) {
     const names = { inversa: "inversa (compresión)", normal: "normal (extensión)", transcurrente: "transcurrente (rumbo)" };
-    mechEl.hidden = !mech;
-    if (mech) mechEl.textContent = "Mecanismo: falla " + (names[mech.type] || mech.type) + " · tensor USGS";
+    mechEl.hidden = !mechType;
+    if (mechType) mechEl.textContent = "Mecanismo: falla " + (names[mechType] || mechType) + (hist ? " · GCMT-USGS" : " · tensor USGS");
   }
   card.hidden = false;
 }
@@ -221,7 +244,7 @@ function syncCutUI() {
   pos.setAttribute("aria-valuetext", txt);
 }
 function syncAll() {
-  syncLayers(); syncDepth(); syncMinMag(); syncLift(); syncCutUI();
+  syncLayers(); syncDepth(); syncMinMag(); syncLift(); syncCutUI(); syncSpanButtons();
 }
 function markView(name) {
   all("[data-view]").forEach((b) => press(b, b.dataset.view === name));
@@ -253,6 +276,8 @@ function buildLegend() {
 // ------------------------------------------------------------------ historia
 const ctrl = {
   layers(patch) { scene.setLayers(patch); syncLayers(); },
+  history(on) { scene.setHistory(on); syncSpanButtons(); },
+  get historyFeatured() { return data.history.featured; },
   cut(patch) { scene.setCut(patch); syncCutUI(); },
   depthScale(kk) { scene.setDepthScale(kk); syncDepth(); },
   minMag(m) { scene.setMinMag(m); syncMinMag(); buildHistogram(); },
@@ -286,7 +311,9 @@ function goChapter(i) {
   chapter = i;
   // cada capítulo parte del catálogo completo y sin capas especiales; el capítulo las activa si las necesita
   stopRupture();
+  selectEvent(null);
   scene.setLayers({ mechanisms: false, rupture: false });
+  scene.setHistory(false);
   scene.setRuptureTime(data.rupture.duration + 2);
   scene.setMinMag(4.5);
   if ($("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();

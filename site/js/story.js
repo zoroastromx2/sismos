@@ -154,4 +154,21 @@ export const CHAPTERS = [
       c.rupture();
     },
   },
+  {
+    kicker: "Especial · 19 sep 1985",
+    title: "El epicentro lejos, el desastre en la capital",
+    body: "El 19 de septiembre de 1985, a las 13:17 UTC (07:17 hora local), un M 8.0 rompió la interfaz entre las placas de Cocos y Norteamérica frente a las costas de Michoacán, a 27.9 km de profundidad. El epicentro estaba a unos 384 km en línea recta de Ciudad de México, pero la capital se construyó sobre antiguos lagos: los suelos blandos amplificaron las ondas y allí se concentró gran parte del daño. La noche del 20 de septiembre (21 de septiembre UTC) un M 7.6 sacudió la misma región. La línea de tiempo recorre el primer mes (18 sismos M 4.5+; 33 hasta fines de 1985) y la línea punteada une el epicentro con la capital.",
+    facts: ["M 8.0 · 19 sep 1985 · 27.9 km · falla inversa", "384 km del epicentro a Ciudad de México", "Réplica: M 7.6 · 21 sep 1985 UTC"],
+    apply(c) {
+      c.history(true);
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: true, slab: false, volcanoes: false, plates: true, labels: true, mechanisms: false, rupture: false });
+      c.minMag(4.5);
+      c.span("sep1985");
+      c.select(c.historyFeatured.mainshock);
+      c.view("map1985");
+    },
+  },
 ];

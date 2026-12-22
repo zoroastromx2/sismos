@@ -27,9 +27,11 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
 - **Ruptura finita 2017:** modelo FFM del USGS para el M 8.2 de Tehuantepec
   (192 parches, 240 × 79 km, deslizamiento hasta 17.3 m, ~99 s); animación que
   enciende cada parche al iniciar su deslizamiento, con botón «Animar».
-- **Historia:** 10 capítulos con navegación; cada uno fija capas, corte, tiempo y
-  vista. La línea de tiempo reproduce 2000–2025, 2025, septiembre de 2017 o
-  abril de 2010.
+- **Historia:** 10 capítulos más un capítulo especial sobre el M 8.0 del 19 de
+  septiembre de 1985 (con su propia serie histórica, línea epicentro–Ciudad de
+  México y línea de tiempo «sep 1985»). Cada uno fija capas, corte, tiempo y
+  vista. La línea de tiempo reproduce 2000–2025, 2025, septiembre de 2017,
+  abril de 2010 o septiembre de 1985.
 - **Ficha:** clic en un sismo muestra magnitud, profundidad, fecha UTC y enlace a
   USGS; el sismo seleccionado se marca con un anillo y una línea vertical.
 
@@ -80,6 +82,7 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 | --- | --- | --- |
 | USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-22 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
 | USGS detalles de evento | mecanismos focales y ruptura finita | tensores de momento M 6+; FFM.geojson del M 8.2 de Tehuantepec (192 parches) |
+| USGS ComCat histórico | serie de 1985 | 33 sismos M 4.5+ del 19 sep al 31 dic 1985; mecanismo GCMT del M 8.0 |
 | Slab2, Central America (`cam`) | losa de Cocos | grilla 0.05°; Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
 | GMRT GridServer | relieve y batimetría | resolución `med`, remuestreada a 0.05°; Ryan et al. (2009) |
 | GVP Smithsonian | volcanes holocenos | 46 en la caja |

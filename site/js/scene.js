@@ -237,6 +237,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     lift: 0,
     cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
     layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false },
+    history: false,
     viewName: "3d",
     selected: -1,
     minMag: 4.5,
@@ -616,6 +617,61 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   ghostPoints.renderOrder = 2;
   scene.add(ghostPoints, quakePoints);
 
+  // serie histórica 1985 (se muestra en lugar del catálogo 2000–2025 en su capítulo)
+  const hd = data.history;
+  const hPos = new Float32Array(hd.n * 3), hTime = new Float32Array(hd.n), hIdx = new Float32Array(hd.n);
+  for (let i = 0; i < hd.n; i++) {
+    hPos[i * 3] = xOf(hd.lon[i]);
+    hPos[i * 3 + 2] = zOf(hd.lat[i]);
+    hTime[i] = hd.time[i];
+    hIdx[i] = i;
+  }
+  const hGeo = new THREE.BufferGeometry();
+  hGeo.setAttribute("position", new THREE.BufferAttribute(hPos, 3));
+  hGeo.setAttribute("aDepth", new THREE.BufferAttribute(hd.depth, 1));
+  hGeo.setAttribute("aMag", new THREE.BufferAttribute(hd.mag, 1));
+  hGeo.setAttribute("aTime", new THREE.BufferAttribute(hTime, 1));
+  hGeo.setAttribute("aIdx", new THREE.BufferAttribute(hIdx, 1));
+  const historyPoints = new THREE.Points(hGeo, quakeMat);
+  const historyGhost = new THREE.Points(hGeo, ghostMat);
+  historyPoints.frustumCulled = historyGhost.frustumCulled = false;
+  historyPoints.renderOrder = 3;
+  historyGhost.renderOrder = 2;
+  historyPoints.visible = historyGhost.visible = false;
+  scene.add(historyGhost, historyPoints);
+
+  const datasets = {
+    catalog: { pos: qPos, lon: data.lon, lat: data.lat, depth: data.depth, mag: data.mag, time: data.time, n },
+    history: { pos: hPos, lon: hd.lon, lat: hd.lat, depth: hd.depth, mag: hd.mag, time: hd.time, n: hd.n },
+  };
+  const activeDs = () => (state.history ? datasets.history : datasets.catalog);
+
+  // línea épicentro 1985 - Ciudad de México (solo en el capítulo especial)
+  const cdmx = { lon: -99.1332, lat: 19.4326 };
+  const main1985 = hd.featured.mainshock;
+  const epi1985 = { lon: hd.lon[main1985], lat: hd.lat[main1985] };
+  const mid1985 = { lon: (epi1985.lon + cdmx.lon) / 2 - 0.12, lat: (epi1985.lat + cdmx.lat) / 2 + 0.36 };
+  let historyLine;
+  {
+    const pts = [];
+    for (let s = 0; s <= 40; s++) {
+      const t = s / 40;
+      const lo = epi1985.lon + (cdmx.lon - epi1985.lon) * t;
+      const la = epi1985.lat + (cdmx.lat - epi1985.lat) * t;
+      pts.push(xOf(lo), data.elevAt(lo, la) / 1000 * RELIEF + 12, zOf(la));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.LineDashedMaterial({
+      color: 0xffd07a, dashSize: 24, gapSize: 14, transparent: true, opacity: 0.9, depthWrite: false,
+    });
+    historyLine = new THREE.Line(g, m);
+    historyLine.computeLineDistances();
+    historyLine.renderOrder = 5;
+    historyLine.visible = false;
+    terrainGroup.add(historyLine);
+  }
+
   // mecanismos focales (M>=6): bolas de playa desde un atlas PNG
   const mechEntries = data.mechs?.entries || [];
   const mechAtlas = new THREE.TextureLoader().load("data/mechs.png");
@@ -731,18 +787,19 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   function updateStem() {
     const i = state.selected;
     if (i < 0) { stemLine.visible = false; return; }
-    const x = qPos[i * 3], z = qPos[i * 3 + 2];
+    const ds = activeDs();
+    const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
     const c = state.cut;
-    if (data.time[i] < state.t0 || data.time[i] > state.t1 || data.mag[i] < state.minMag) {
+    if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag) {
       stemLine.visible = false; return;
     }
     if (c.on && ((c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) < 0)) {
       stemLine.visible = false; return;
     }
     const surf = state.layers.terrain
-      ? data.elevAt(data.lon[i], data.lat[i]) / 1000 * RELIEF + state.lift + 2
+      ? data.elevAt(ds.lon[i], ds.lat[i]) / 1000 * RELIEF + state.lift + 2
       : Math.max(state.lift, 0) + 2;
-    const y = depthY(data.depth[i], state.depthScale);
+    const y = depthY(ds.depth[i], state.depthScale);
     const p = stemGeo.attributes.position.array;
     p[0] = x; p[1] = Math.max(surf, 2); p[2] = z;
     p[3] = x; p[4] = y; p[5] = z;
@@ -758,6 +815,11 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     labelBox.append(el);
     return { ...l, el, x: xOf(l.lon), z: zOf(l.lat), elev: data.elevAt(l.lon, l.lat) / 1000 * RELIEF };
   });
+  const histLabel = document.createElement("div");
+  histLabel.className = "lbl lbl-hist";
+  histLabel.textContent = "≈ " + hd.cdmxKm + " km a Ciudad de México";
+  histLabel.style.display = "none";
+  labelBox.append(histLabel);
 
   // ------------------------------------------------------------- cámara
   const view = {
@@ -847,8 +909,22 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
       theta: -0.55, phi: 1.22, up: UP_Y.clone(),
     };
   }
+  function poseMap1985() {
+    // mapa enfocado entre Michoacán y Ciudad de México (norte arriba)
+    const aspect = Math.max(0.4, camera.aspect);
+    const halfFov = Math.tan(FOV * D2R / 2);
+    const lonA = -105.2, lonB = -97.9, latA = 16.3, latB = 20.4;
+    const width = (lonB - lonA) * KM_LON * 1.08;
+    const height = (latB - latA) * 111.195 * 1.08;
+    const dist = Math.max(width / 2 / (halfFov * aspect), height / 2 / halfFov);
+    return {
+      target: new THREE.Vector3(xOf((lonA + lonB) / 2), 0, zOf((latA + latB) / 2)),
+      dist, theta: 0, phi: 0.00015, up: UP_MAP.clone(),
+    };
+  }
   function presetPose(name) {
     if (name === "map") return poseMap();
+    if (name === "map1985") return poseMap1985();
     if (name === "section") return poseSection();
     if (name === "gulf") return poseGulf();
     if (name === "rupture") return poseRupture();
@@ -872,17 +948,26 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     slabGroup.visible = state.layers.slab;
     labelBox.classList.toggle("off", !state.layers.labels);
     coastGroup.visible = true;
-    const map = state.viewName === "map";
-    quakeMat.depthTest = !map;
-    ghostPoints.visible = state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !map;
+    const topdown = state.viewName === "map" || state.viewName === "map1985";
+    quakeMat.depthTest = !topdown;
+    quakePoints.visible = !state.history;
+    ghostPoints.visible = !state.history && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !topdown;
+    historyPoints.visible = state.history;
+    historyGhost.visible = state.history && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !topdown;
+    historyLine.visible = state.history;
     const mechOn = state.layers.mechanisms;
     mechPoints.visible = mechOn;
-    mechMat.depthTest = !map;
-    mechGhost.visible = mechOn && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !map;
+    mechMat.depthTest = !topdown;
+    mechGhost.visible = mechOn && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !topdown;
     ruptureMesh.visible = !!state.layers.rupture;
-    ruptureMat.depthTest = !map;
+    ruptureMat.depthTest = !topdown;
     applySlabVisibility();
     updateStem();
+  }
+  function setHistory(on) {
+    state.history = !!on;
+    setSelected(-1);
+    refreshVisibility();
   }
 
   function setLayers(patch) {
@@ -923,11 +1008,12 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     state.selected = i == null ? -1 : i;
     shared.uSelected.value = state.selected;
     if (state.selected >= 0) {
-      selPos[0] = qPos[state.selected * 3];
-      selPos[2] = qPos[state.selected * 3 + 2];
-      selDepth[0] = data.depth[state.selected];
-      selMag[0] = data.mag[state.selected];
-      selTime[0] = data.time[state.selected];
+      const ds = activeDs();
+      selPos[0] = ds.pos[state.selected * 3];
+      selPos[2] = ds.pos[state.selected * 3 + 2];
+      selDepth[0] = ds.depth[state.selected];
+      selMag[0] = ds.mag[state.selected];
+      selTime[0] = ds.time[state.selected];
       selGeo.attributes.position.needsUpdate = true;
       selGeo.attributes.aDepth.needsUpdate = true;
       selGeo.attributes.aMag.needsUpdate = true;
@@ -1061,32 +1147,34 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
 
   // ------------------------------------------------------------- picking
   const tmpV = new THREE.Vector3();
-  function eventWorldY(i) {
-    return depthY(data.depth[i], state.depthScale);
+  function eventWorldY(ds, i) {
+    return depthY(ds.depth[i], state.depthScale);
   }
-  function sizePx(i, dist) {
+  function sizePx(ds, i, dist) {
     const focal = canvas.clientHeight / (2 * Math.tan(FOV * D2R / 2));
-    return magDiameter(data.mag[i]) * focal / Math.max(1, dist);
+    return magDiameter(ds.mag[i]) * focal / Math.max(1, dist);
   }
   function pick(px, py) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    const ds = activeDs();
     let best = -1, bestScore = Infinity;
     const c = state.cut;
-    for (let i = 0; i < n; i++) {
-      if (data.time[i] < state.t0 || data.time[i] > state.t1) continue;
-      const x = qPos[i * 3], z = qPos[i * 3 + 2];
+    for (let i = 0; i < ds.n; i++) {
+      if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag) continue;
+      const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
       if (c.on) {
         const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
         if (side < 0) continue;
       }
-      tmpV.set(x, eventWorldY(i), z).project(camera);
+      const y = eventWorldY(ds, i);
+      tmpV.set(x, y, z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) continue;
       const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
       const d = Math.hypot(sx - px, sy - py);
-      const dist = camera.position.distanceTo(new THREE.Vector3(x, eventWorldY(i), z));
-      const r = Math.max(9, sizePx(i, dist) * 0.55);
+      const dist = camera.position.distanceTo(new THREE.Vector3(x, y, z));
+      const r = Math.max(9, sizePx(ds, i, dist) * 0.55);
       if (d <= r) {
-        const score = d - data.mag[i] * 0.6;
+        const score = d - ds.mag[i] * 0.6;
         if (score < bestScore) { bestScore = score; best = i; }
       }
     }
@@ -1094,16 +1182,30 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   }
   function screenOf(i) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    tmpV.set(qPos[i * 3], eventWorldY(i), qPos[i * 3 + 2]).project(camera);
+    const ds = activeDs();
+    tmpV.set(ds.pos[i * 3], eventWorldY(ds, i), ds.pos[i * 3 + 2]).project(camera);
     return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, visible: tmpV.z > -1 && tmpV.z < 1 };
   }
 
   // ------------------------------------------------------------- etiquetas y bucle
   function updateLabels() {
-    if (!state.layers.labels) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const c = state.cut;
     const lift = state.lift;
+    if (!state.layers.labels || !state.history) {
+      histLabel.style.display = "none";
+    } else {
+      const y = data.elevAt(mid1985.lon, mid1985.lat) / 1000 * RELIEF + lift + 16;
+      tmpV.set(xOf(mid1985.lon), y, zOf(mid1985.lat)).project(camera);
+      if (tmpV.z > -1 && tmpV.z < 1) {
+        histLabel.style.display = "";
+        if (!histLabel._w) histLabel._w = histLabel.offsetWidth;
+        const px = clamp((tmpV.x * 0.5 + 0.5) * w, histLabel._w / 2 + 4, w - histLabel._w / 2 - 4);
+        const py = (-tmpV.y * 0.5 + 0.5) * h;
+        histLabel.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -50%)`;
+      } else histLabel.style.display = "none";
+    }
+    if (!state.layers.labels) return;
     for (const l of labels) {
       let side = 1;
       if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - l.z) : (l.x - xOf(c.lon));
@@ -1171,8 +1273,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   requestAnimationFrame(frame);
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setView, setViewFast,
-    pick, screenOf,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory,
+    setView, setViewFast, pick, screenOf,
     state, view, LIFT_MAX,
   };
 }

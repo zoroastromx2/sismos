@@ -52,7 +52,7 @@ export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
 export async function loadData(progress) {
   const files = [
     ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"], ["mechs.json", "json"],
-    ["rupture.json", "json"],
+    ["rupture.json", "json"], ["history1985.json", "json"],
     ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["terrain.bin", "arrayBuffer"],
   ];
   let done = 0;
@@ -63,7 +63,7 @@ export async function loadData(progress) {
     progress(++done / files.length);
     return value;
   };
-  const [meta, events, layers, mechs, rupture, qb, sb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
+  const [meta, events, layers, mechs, rupture, history, qb, sb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
   const n = meta.count;
   const q = new DataView(qb);
   const lon = new Float32Array(n), lat = new Float32Array(n), depth = new Float32Array(n);
@@ -90,11 +90,28 @@ export async function loadData(progress) {
       + terrain[(j + 1) * tm.cols + i + 1] * a * b;
     return v;
   };
+  const hn = history.count;
+  const hLon = new Float32Array(hn), hLat = new Float32Array(hn), hDepth = new Float32Array(hn);
+  const hMag = new Float32Array(hn), hTime = new Float32Array(hn);
+  for (let i = 0; i < hn; i++) {
+    hLon[i] = history.lon[i];
+    hLat[i] = history.lat[i];
+    hDepth[i] = history.depth[i];
+    hMag[i] = history.mag[i];
+    hTime[i] = (history.time[i] - EPOCH) / 1000;
+  }
+  const historyData = {
+    n: hn, lon: hLon, lat: hLat, depth: hDepth, mag: hMag, time: hTime,
+    ids: history.ids, places: history.places, magTypes: history.magTypes,
+    mech: history.mech || {}, featured: history.featured,
+    cdmxKm: history.cdmxKm, firstMonth: history.firstMonth,
+  };
   return {
     meta, n, lon, lat, depth, mag, time,
     ids: events.ids, places: events.places, magTypes: events.magTypes,
     slab: new Int16Array(sb), terrain, elevAt,
     volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
     mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])), rupture,
+    history: historyData,
   };
 }
