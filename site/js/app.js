@@ -46,9 +46,10 @@ let span, k = 0, playing = null, chapter = 0, selected = -1;
 function buildHistogram() {
   const bins = span.key === "all" ? span.steps : 120;
   const counts = new Array(bins).fill(0);
+  const minMag = scene ? scene.state.minMag : 4.5;
   for (let i = 0; i < data.n; i++) {
     const t = data.time[i];
-    if (t < span.t0 || t >= span.t1) continue;
+    if (t < span.t0 || t >= span.t1 || data.mag[i] < minMag) continue;
     counts[Math.min(bins - 1, Math.floor((t - span.t0) / (span.t1 - span.t0) * bins))]++;
   }
   const top = Math.sqrt(Math.max(1, ...counts)), w = 1000 / bins;
@@ -138,6 +139,13 @@ function selectEvent(i) {
   $("#card-depth").textContent = data.depth[selected].toFixed(1) + " km";
   $("#card-date").textContent = fmtDateTime(data.time[selected]);
   $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + data.ids[selected];
+  const mech = data.mechByEvent?.get(selected);
+  const mechEl = $("#card-mech");
+  if (mechEl) {
+    const names = { inversa: "inversa (compresión)", normal: "normal (extensión)", transcurrente: "transcurrente (rumbo)" };
+    mechEl.hidden = !mech;
+    if (mech) mechEl.textContent = "Mecanismo: falla " + (names[mech.type] || mech.type) + " · tensor USGS";
+  }
   card.hidden = false;
 }
 
@@ -147,6 +155,9 @@ function syncLayers() {
 }
 function syncDepth() {
   all("[data-depth]").forEach((b) => press(b, +b.dataset.depth === scene.state.depthScale));
+}
+function syncMinMag() {
+  all("[data-minmag]").forEach((b) => press(b, +b.dataset.minmag === scene.state.minMag));
 }
 function syncLift() {
   const v = scene.state.lift;
@@ -174,7 +185,7 @@ function syncCutUI() {
   pos.setAttribute("aria-valuetext", txt);
 }
 function syncAll() {
-  syncLayers(); syncDepth(); syncLift(); syncCutUI();
+  syncLayers(); syncDepth(); syncMinMag(); syncLift(); syncCutUI();
 }
 function markView(name) {
   all("[data-view]").forEach((b) => press(b, b.dataset.view === name));
@@ -208,6 +219,7 @@ const ctrl = {
   layers(patch) { scene.setLayers(patch); syncLayers(); },
   cut(patch) { scene.setCut(patch); syncCutUI(); },
   depthScale(kk) { scene.setDepthScale(kk); syncDepth(); },
+  minMag(m) { scene.setMinMag(m); syncMinMag(); buildHistogram(); },
   lift(km) { scene.setLift(km); syncLift(); },
   span(key) { setSpan(key, "end"); },
   select(i) { selectEvent(i); },
@@ -235,6 +247,9 @@ function renderChapter() {
 function goChapter(i) {
   if (i < 0 || i >= CHAPTERS.length) return;
   chapter = i;
+  // cada capítulo parte del catálogo completo y sin mecanismos; el capítulo los activa si los necesita
+  scene.setLayers({ mechanisms: false });
+  scene.setMinMag(4.5);
   CHAPTERS[chapter].apply(ctrl);
   renderChapter();
   markView(scene.state.viewName);
@@ -253,6 +268,11 @@ function wireUI() {
   all("[data-depth]").forEach((b) => b.addEventListener("click", () => {
     scene.setDepthScale(+b.dataset.depth);
     syncDepth();
+  }));
+  all("[data-minmag]").forEach((b) => b.addEventListener("click", () => {
+    scene.setMinMag(+b.dataset.minmag);
+    syncMinMag();
+    buildHistogram();
   }));
   $("#lift").addEventListener("input", (e) => {
     scene.setLift(+e.target.value);

@@ -51,6 +51,7 @@ uniform float uCutOn;
 uniform float uSelected;
 uniform float uViewportH;
 uniform float uGhost;
+uniform float uMinMag;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vSel;
@@ -68,7 +69,7 @@ vec3 ramp(float d) {
 
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
-  if (aTime < uT0 || aTime > uT1 || (uCutOn > 0.5 && side < 0.0)) {
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
@@ -114,6 +115,57 @@ void main() {
 }
 `;
 
+const MECH_VERT = /* glsl */`
+attribute float aDepth;
+attribute float aMag;
+attribute float aTime;
+attribute vec2 aCell;
+uniform float uDepthScale;
+uniform float uT0;
+uniform float uT1;
+uniform vec2 uCutN;
+uniform float uCutC;
+uniform float uCutOn;
+uniform float uViewportH;
+uniform float uGhost;
+uniform float uMinMag;
+varying vec2 vCell;
+varying float vAlpha;
+
+float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
+
+void main() {
+  float side = dot(position.xz, uCutN) + uCutC;
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || (uCutOn > 0.5 && side < 0.0)) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    gl_PointSize = 0.0;
+    return;
+  }
+  float mapped = aDepth + (uDepthScale - 1.0) * gDepth(aDepth);
+  vec4 mv = modelViewMatrix * vec4(position.x, -mapped, position.z, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float diam = 56.0 + max(0.0, aMag - 6.0) * 14.0;
+  float px = diam * projectionMatrix[1][1] * uViewportH * 0.5 / max(1.0, -mv.z);
+  gl_PointSize = clamp(px, 13.0, 76.0);
+  vCell = aCell;
+  float behind = uCutOn * step(150.0, side);
+  vAlpha = mix(1.0, 0.22, behind) * mix(1.0, 0.34, uGhost);
+}
+`;
+
+const MECH_FRAG = /* glsl */`
+uniform sampler2D uAtlas;
+uniform vec2 uCellSize;
+varying vec2 vCell;
+varying float vAlpha;
+void main() {
+  vec2 uv = vCell + vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y) * uCellSize;
+  vec4 c = texture2D(uAtlas, uv);
+  if (c.a < 0.03) discard;
+  gl_FragColor = vec4(c.rgb, c.a * vAlpha);
+}
+`;
+
 export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.localClippingEnabled = true;
@@ -131,9 +183,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     depthScale: 1,
     lift: 0,
     cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
-    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true },
+    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false },
     viewName: "3d",
     selected: -1,
+    minMag: 4.5,
     t0: 0,
     t1: 1e9,
   };
@@ -490,6 +543,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     uCutOn: { value: 0 },
     uSelected: { value: -1 },
     uViewportH: { value: 1 },
+    uMinMag: { value: 4.5 },
   };
   const quakeMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uGhost: { value: 0 } },
@@ -508,6 +562,52 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   quakePoints.renderOrder = 3;
   ghostPoints.renderOrder = 2;
   scene.add(ghostPoints, quakePoints);
+
+  // mecanismos focales (M>=6): bolas de playa desde un atlas PNG
+  const mechEntries = data.mechs?.entries || [];
+  const mechAtlas = new THREE.TextureLoader().load("data/mechs.png");
+  mechAtlas.minFilter = THREE.LinearFilter;
+  mechAtlas.magFilter = THREE.LinearFilter;
+  mechAtlas.generateMipmaps = false;
+  const cellSize = new THREE.Vector2(1 / data.mechs.cols, 1 / data.mechs.rows);
+  const mPos = new Float32Array(mechEntries.length * 3);
+  const mDepth = new Float32Array(mechEntries.length), mMag = new Float32Array(mechEntries.length);
+  const mTime = new Float32Array(mechEntries.length), mCell = new Float32Array(mechEntries.length * 2);
+  mechEntries.forEach((e, k) => {
+    const i = e.i;
+    mPos[k * 3] = qPos[i * 3];
+    mPos[k * 3 + 2] = qPos[i * 3 + 2];
+    mDepth[k] = data.depth[i];
+    mMag[k] = data.mag[i];
+    mTime[k] = data.time[i];
+    const col = k % data.mechs.cols, row = Math.floor(k / data.mechs.cols);
+    mCell[k * 2] = col / data.mechs.cols;
+    mCell[k * 2 + 1] = 1 - (row + 1) / data.mechs.rows;
+  });
+  const mGeo = new THREE.BufferGeometry();
+  mGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
+  mGeo.setAttribute("aDepth", new THREE.BufferAttribute(mDepth, 1));
+  mGeo.setAttribute("aMag", new THREE.BufferAttribute(mMag, 1));
+  mGeo.setAttribute("aTime", new THREE.BufferAttribute(mTime, 1));
+  mGeo.setAttribute("aCell", new THREE.BufferAttribute(mCell, 2));
+  const mechUniforms = {
+    ...shared, uAtlas: { value: mechAtlas }, uCellSize: { value: cellSize }, uGhost: { value: 0 },
+  };
+  const mechMat = new THREE.ShaderMaterial({
+    uniforms: mechUniforms, vertexShader: MECH_VERT, fragmentShader: MECH_FRAG,
+    transparent: true, depthWrite: false, depthTest: true,
+  });
+  const mechGhostMat = new THREE.ShaderMaterial({
+    uniforms: { ...mechUniforms, uGhost: { value: 1 } },
+    vertexShader: MECH_VERT, fragmentShader: MECH_FRAG,
+    transparent: true, depthWrite: false, depthTest: true, depthFunc: THREE.GreaterDepth,
+  });
+  const mechPoints = new THREE.Points(mGeo, mechMat);
+  const mechGhost = new THREE.Points(mGeo, mechGhostMat);
+  mechPoints.frustumCulled = mechGhost.frustumCulled = false;
+  mechPoints.renderOrder = 4;
+  mechGhost.renderOrder = 1;
+  scene.add(mechGhost, mechPoints);
 
   // marcador y línea vertical del sismo seleccionado (siempre por encima del relieve)
   const selGeo = new THREE.BufferGeometry();
@@ -539,7 +639,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     if (i < 0) { stemLine.visible = false; return; }
     const x = qPos[i * 3], z = qPos[i * 3 + 2];
     const c = state.cut;
-    if (data.time[i] < state.t0 || data.time[i] > state.t1) { stemLine.visible = false; return; }
+    if (data.time[i] < state.t0 || data.time[i] > state.t1 || data.mag[i] < state.minMag) {
+      stemLine.visible = false; return;
+    }
     if (c.on && ((c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) < 0)) {
       stemLine.visible = false; return;
     }
@@ -669,6 +771,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     const map = state.viewName === "map";
     quakeMat.depthTest = !map;
     ghostPoints.visible = state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !map;
+    const mechOn = state.layers.mechanisms;
+    mechPoints.visible = mechOn;
+    mechMat.depthTest = !map;
+    mechGhost.visible = mechOn && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !map;
     applySlabVisibility();
     updateStem();
   }
@@ -697,6 +803,11 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   function setTime(t0, t1) {
     state.t0 = t0; state.t1 = t1;
     shared.uT0.value = t0; shared.uT1.value = t1;
+    updateStem();
+  }
+  function setMinMag(m) {
+    state.minMag = m;
+    shared.uMinMag.value = m;
     updateStem();
   }
   function setSelected(i) {
@@ -951,7 +1062,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   requestAnimationFrame(frame);
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setSelected, setCut, setView, setViewFast,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setSelected, setCut, setView, setViewFast,
     pick, screenOf,
     state, view, LIFT_MAX,
   };

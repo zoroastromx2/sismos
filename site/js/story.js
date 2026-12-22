@@ -121,4 +121,20 @@ export const CHAPTERS = [
       c.view("map");
     },
   },
+  {
+    kicker: "09 · Mecanismos focales",
+    title: "Inversas, normales y transcurrentes",
+    body: "Los 98 sismos de M 6 o más tienen tensor de momento del USGS; la bola de playa muestra cómo se movió la falla. 30 son inversos (compresión, sobre todo en la costa del Pacífico), 22 normales (extensión; 10 de ellos a 70 km o más, dentro de la losa) y 46 transcurrentes (fallas de rumbo; 19 en el Golfo de California y 14 en el centro). El M 8.2 de Tehuantepec (2017) y el M 7.1 de Puebla fueron normales; los grandes de la costa —Michoacán 2022, Pinotepa 2018, Acapulco 2021— son inversos. La línea de tiempo y el filtro quedan en M 6+ para ver solo estos sismos.",
+    facts: ["30 inversos · 22 normales · 46 transcurrentes", "19 transcurrentes en el Golfo de California", "M 8.2 Tehuantepec: normal · M 7.6 Michoacán: inverso"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: true, slab: false, volcanoes: true, plates: true, labels: true, mechanisms: true });
+      c.minMag(6);
+      c.span("all");
+      c.select(c.featured.tehuantepec ?? null);
+      c.view("map");
+    },
+  },
 ];

@@ -8,6 +8,7 @@ Fuentes: USGS ComCat, Slab2 (región Central America), GMRT, GVP (Smithsonian),
 PB2002 (Bird, 2003, vía fraxen/tectonicplates) y Natural Earth.
 """
 import argparse
+import concurrent.futures
 import json
 import math
 import struct
@@ -18,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import requests
 from osgeo import gdal
+from PIL import Image
 
 gdal.UseExceptions()
 
@@ -159,6 +161,8 @@ def clip_lines(features, margin=0.15):
     out = []
     for feat in features:
         geom = feat["geometry"]
+        if geom is None:
+            continue
         lines = [geom["coordinates"]] if geom["type"] == "LineString" else geom["coordinates"]
         for line in lines:
             run = []
@@ -230,6 +234,112 @@ def build_layers(force, usgs_feats):
     return volcanoes
 
 
+def qform(c, ur, ut, up_):
+    mrr, mtt, mpp, mrt, mrp, mtp = c
+    return mrr * ur * ur + mtt * ut * ut + mpp * up_ * up_ + 2 * mrt * ur * ut + 2 * mrp * ur * up_ + 2 * mtp * ut * up_
+
+
+def axis_dir(azimuth, plunge):
+    """Dirección (r=arriba, t=sur, p=este) a partir de azimut (° desde norte) y echado."""
+    az, pl = math.radians(azimuth), math.radians(plunge)
+    north = math.cos(pl) * math.cos(az)
+    east = math.cos(pl) * math.sin(az)
+    up = -math.sin(pl)
+    return up, -north, east
+
+
+def fault_type(rake):
+    a = abs(rake)
+    if a <= 45 or a >= 135:
+        return "transcurrente"
+    return "inversa" if rake > 0 else "normal"
+
+
+def build_mechanisms(rows, force):
+    """Descarga los tensores de momento (M>=6) y dibuja un atlas de bolas de playa.
+
+    Proyección equiárea de la esfera inferior; naranja = cuadrantes comprimidos
+    (empuje inicial hacia afuera), claro = dilatados. Convención USGS (r=arriba,
+    t=sur, p=este).
+    """
+    det_dir = RAW / "details"
+    det_dir.mkdir(parents=True, exist_ok=True)
+    sel = [(i, r[1], r[2]) for i, r in enumerate(rows) if r[2] >= 6.0]
+
+    def fetch_detail(eid):
+        path = det_dir / f"{eid}.geojson"
+        if path.exists() and path.stat().st_size > 0 and not force:
+            return
+        url = f"https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/{eid}.geojson"
+        r = requests.get(url, headers=UA, timeout=60)
+        r.raise_for_status()
+        path.write_bytes(r.content)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(fetch_detail, [x[1] for x in sel]))
+    print(f"  mecanismos: {len(sel)} detalles disponibles")
+
+    entries = []
+    for i, eid, mag in sel:
+        d = json.loads((det_dir / f"{eid}.geojson").read_text(encoding="utf-8"))
+        prods = d["properties"].get("products", {}).get("moment-tensor", [])
+        pr = next((p for p in prods if "tensor-mrr" in p.get("properties", {})), None)
+        if pr is None:
+            continue
+        pp = pr["properties"]
+        comp = [float(pp[f"tensor-{k}"]) for k in ("mrr", "mtt", "mpp", "mrt", "mrp", "mtp")]
+        scale = max(abs(c) for c in comp) or 1.0
+        comp = [c / scale for c in comp]
+        # Convención USGS: los cuadrantes del eje T (q>0) son comprimidos (coloreados)
+        # y los del eje P (q<0) dilatados (claros).
+        if "p-axis-azimuth" in pp and "t-axis-azimuth" in pp:
+            ok = 0
+            for axis, sign in (("p", -1), ("t", 1)):
+                q = qform(comp, *axis_dir(float(pp[f"{axis}-axis-azimuth"]), float(pp[f"{axis}-axis-plunge"])))
+                ok += 1 if q * sign > 0 else 0
+            assert ok == 2, f"convención de tensor inesperada en {eid}"
+        rake = float(pp.get("nodal-plane-1-rake", 0.0))
+        entries.append({
+            "i": i, "m": [round(c, 6) for c in comp], "rake": round(rake, 1),
+            "type": fault_type(rake), "dc": round(float(pp.get("percent-double-couple") or 0), 2),
+        })
+    entries.sort(key=lambda e: e["i"])
+    print(f"  mecanismos con tensor: {len(entries)}")
+
+    cols, cell, ss = 10, 112, 2
+    rown = math.ceil(len(entries) / cols)
+    atlas = np.zeros((rown * cell, cols * cell, 4), dtype=np.uint8)
+    S = cell * ss
+    lin = (np.arange(S) + 0.5) / S * 2 - 1
+    xx, yy = np.meshgrid(lin, -lin)  # x = este (derecha), y = norte (arriba)
+    rho2 = xx * xx + yy * yy
+    inside = rho2 < 1.0
+    rho = np.sqrt(np.minimum(rho2, 1.0))
+    cos_t = 1.0 - rho2  # equiárea, theta desde la vertical hacia abajo
+    sin_t = rho * np.sqrt(np.maximum(0.0, 2.0 - rho2))
+    ur, up_, ut = -cos_t, sin_t * xx, -sin_t * yy
+    shade = (1.0 - 0.24 * rho2)[..., None]
+    rim = (rho > 0.94) & inside
+    for k, e in enumerate(entries):
+        mrr, mtt, mpp, mrt, mrp, mtp = e["m"]
+        s = (mrr * ur * ur + mtt * ut * ut + mpp * up_ * up_
+             + 2 * mrt * ur * ut + 2 * mrp * ur * up_ + 2 * mtp * ut * up_)
+        col = np.where((s > 0)[..., None], np.array([0.976, 0.573, 0.310]), np.array([0.910, 0.937, 0.947]))
+        col = col * shade
+        col[rim] = np.array([0.045, 0.070, 0.095])
+        rgba = np.dstack([np.clip(col, 0, 1), np.where(inside, 1.0, 0.0)])
+        img = Image.fromarray((rgba * 255 + 0.5).astype(np.uint8), "RGBA").resize((cell, cell), Image.LANCZOS)
+        r, c = divmod(k, cols)
+        atlas[(r * cell):((r + 1) * cell), (c * cell):((c + 1) * cell)] = np.asarray(img)
+    Image.fromarray(atlas, "RGBA").save(OUT / "mechs.png", optimize=True)
+    out = {
+        "cols": cols, "rows": rown, "cell": cell,
+        "entries": [{"i": e["i"], "type": e["type"], "rake": e["rake"], "dc": e["dc"]} for e in entries],
+    }
+    (OUT / "mechs.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return entries
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="redescargar aunque existan los crudos")
@@ -241,6 +351,7 @@ def main():
     slab = build_slab(args.force)
     terrain = build_terrain(args.force)
     volcanoes = build_layers(args.force, rows)
+    mechs = build_mechanisms(rows, args.force)
     retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     mags = np.array([r[2] for r in rows])
@@ -298,6 +409,7 @@ def main():
                   "deepestDepth": round(float(depths[y2025m].max()), 1),
                   "deepestMag": float(mags[y2025m][np.argmax(depths[y2025m])]),
                   "shallow": int((y2025m & ~inter).sum()), "intermediate": int((y2025m & inter).sum())},
+        "faultTypes": {t: sum(1 for e in mechs if e["type"] == t) for t in ("inversa", "normal", "transcurrente")},
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -317,6 +429,8 @@ def main():
     assert facts["gulf"]["ge70"] == 0 and facts["gulf"]["count"] > 400, "Golfo: se esperaban solo sismos someros"
     assert facts["magDepth"]["m7MaxDepth"] < 50 and facts["magDepth"]["m6Deep"] > 0, "relación magnitud–profundidad inesperada"
     assert facts["y2025"]["shallow"] + facts["y2025"]["intermediate"] == y2025, "2025 no suma"
+    assert len(mechs) >= 95, f"faltan mecanismos: {len(mechs)}"
+    assert (OUT / "mechs.png").exists() and (OUT / "mechs.png").stat().st_size > 5000, "atlas de mecanismos vacío"
 
     scene = {
         "retrieved": retrieved,

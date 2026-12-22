@@ -58,6 +58,7 @@
           <div><dt>Profundidad</dt><dd id="card-depth"></dd></div>
           <div><dt>Fecha (UTC)</dt><dd id="card-date"></dd></div>
         </dl>
+        <p id="card-mech" class="card-mech" hidden></p>
         <a id="card-link" href="#" target="_blank" rel="noopener">Ver ficha en USGS →</a>
       </div>
       <div id="loading">
@@ -76,6 +77,7 @@
           <label><input type="checkbox" data-layer="volcanoes" checked> Volcanes</label>
           <label><input type="checkbox" data-layer="plates" checked> Placas</label>
           <label><input type="checkbox" data-layer="labels" checked> Etiquetas</label>
+          <label title="Mecanismos focales del USGS para M 6 o más"><input type="checkbox" data-layer="mechanisms"> Mecanismos</label>
         </div>
       </section>
 
@@ -84,6 +86,16 @@
         <div class="seg" role="group" aria-label="Escala de profundidad">
           <button type="button" data-depth="1" aria-pressed="true">×1</button>
           <button type="button" data-depth="2" aria-pressed="false">×2</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3>Mostrar magnitud</h3>
+        <div class="seg" role="group" aria-label="Magnitud mínima">
+          <button type="button" data-minmag="4.5" aria-pressed="true">M 4.5+</button>
+          <button type="button" data-minmag="5" aria-pressed="false">M 5+</button>
+          <button type="button" data-minmag="6" aria-pressed="false">M 6+</button>
+          <button type="button" data-minmag="7" aria-pressed="false">M 7+</button>
         </div>
       </section>
 
@@ -116,6 +128,7 @@
         <p class="lg-title">Tamaño = magnitud (no es intensidad)</p>
         <div id="legend-mag" class="legend-mag"></div>
         <p class="lg-note">El color cambia de forma continua: cada muestra es el color del centro de su rango. El catálogo mezcla tipos de magnitud (mb, Mww, Mw…).</p>
+        <p class="lg-note lg-mech">Mecanismos (capa): bolas de playa del USGS para M 6+, esfera inferior. Naranja = cuadrantes comprimidos (empuje inicial hacia afuera); claro = dilatados.</p>
       </section>
     </aside>
 

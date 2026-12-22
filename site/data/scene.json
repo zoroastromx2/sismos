@@ -85,6 +85,11 @@
    "deepestMag": 5.8,
    "shallow": 75,
    "intermediate": 24
+  },
+  "faultTypes": {
+   "inversa": 30,
+   "normal": 22,
+   "transcurrente": 46
   }
  },
  "featured": {

@@ -51,7 +51,7 @@ export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
 
 export async function loadData(progress) {
   const files = [
-    ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"],
+    ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"], ["mechs.json", "json"],
     ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["terrain.bin", "arrayBuffer"],
   ];
   let done = 0;
@@ -62,7 +62,7 @@ export async function loadData(progress) {
     progress(++done / files.length);
     return value;
   };
-  const [meta, events, layers, qb, sb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
+  const [meta, events, layers, mechs, qb, sb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
   const n = meta.count;
   const q = new DataView(qb);
   const lon = new Float32Array(n), lat = new Float32Array(n), depth = new Float32Array(n);
@@ -94,5 +94,6 @@ export async function loadData(progress) {
     ids: events.ids, places: events.places, magTypes: events.magTypes,
     slab: new Int16Array(sb), terrain, elevAt,
     volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
+    mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])),
   };
 }
