@@ -16,7 +16,8 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
 - **Losa:** Slab2 región *Central America* (`cam`) con contornos cada 50 km; en la
   vista de sección se dibuja el perfil de la losa en el plano de corte.
 - **Capas:** Tierra, Losa, Volcanes (46 holocenos, GVP Smithsonian), Placas (Bird,
-  2003), Etiquetas, y línea de costa.
+  2003), Etiquetas, Mecanismos, Nombres de volcanes (rótulos opcionales con
+  antisolapamiento, ordenados por altura) y línea de costa.
 - **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
   levantar superficie (0–120 km), corte E–O o N–S con posición ajustable, rejilla
   de 100 km en profundidad / 200 km a lo largo y escala de profundidad

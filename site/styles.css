@@ -138,6 +138,16 @@ main {
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #labels.off { display: none; }
 .depth-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.volcano-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.lbl-volcano {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 10px; font-weight: 550;
+  color: #ffd0b3; text-shadow: 0 1px 5px #000e, 0 0 2px #000c; padding-left: 8px;
+}
+.lbl-volcano::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 0; height: 0; transform: translateY(-55%);
+  border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 5px solid #ff8f5a;
+}
+.lbl-volcano.dim { opacity: .3; }
 .sep19-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .lbl-sep19 {
   position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11px; font-weight: 650;
@@ -226,6 +236,7 @@ main {
   font-weight: 650; margin-bottom: 9px;
 }
 .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+.checks label.wide { grid-column: 1 / -1; }
 .checks label, .check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
 input[type="checkbox"] { accent-color: var(--warm); width: 14px; height: 14px; margin: 0; cursor: pointer; }
 .check { margin-bottom: 9px; }

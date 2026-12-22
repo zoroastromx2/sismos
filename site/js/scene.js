@@ -236,7 +236,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     depthScale: 1,
     lift: 0,
     cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
-    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false },
+    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false, volcanoLabels: false },
     history: false,
     sep19: false,
     viewName: "3d",
@@ -852,6 +852,30 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     labelBox.append(el);
     return { ...l, el, x: xOf(l.lon), z: zOf(l.lat), elev: data.elevAt(l.lon, l.lat) / 1000 * RELIEF };
   });
+  // nombres de volcanes (capa opcional; se ordenan por altura y se evitan solapes)
+  const volcanoLabelBox = document.createElement("div");
+  volcanoLabelBox.className = "volcano-labels";
+  stage.append(volcanoLabelBox);
+  const prettyVolcano = (n) => {
+    const k = n.indexOf(", ");
+    return k > 0 ? n.slice(k + 2) + " " + n.slice(0, k) : n;
+  };
+  const volcanoLabels = data.volcanoes
+    .map((v) => ({
+      name: prettyVolcano(v.name), x: xOf(v.lon), z: zOf(v.lat),
+      elev: data.elevAt(v.lon, v.lat) / 1000 * RELIEF, sortElev: v.elev ?? -9999,
+    }))
+    .sort((a, b) => b.sortElev - a.sortElev)
+    .map((v) => {
+      const el = document.createElement("div");
+      el.className = "lbl lbl-volcano";
+      el.textContent = v.name;
+      volcanoLabelBox.append(el);
+      const wpx = el.offsetWidth || 60;
+      el.style.display = "none";
+      return { ...v, el, w: wpx };
+    });
+
   const histLabel = document.createElement("div");
   histLabel.className = "lbl lbl-hist";
   histLabel.textContent = "≈ " + hd.cdmxKm + " km a Ciudad de México";
@@ -1393,6 +1417,50 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return c;
   }
 
+  function updateVolcanoLabels() {
+    if (!state.layers.volcanoLabels || !state.layers.volcanoes) {
+      for (const v of volcanoLabels) v.el.style.display = "none";
+      return;
+    }
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const c = state.cut, lift = state.lift;
+    const placed = [];
+    // los rótulos de lugares visibles también ocupan espacio
+    if (state.layers.labels) {
+      for (const l of labels) {
+        let side = 1;
+        if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - l.z) : (l.x - xOf(c.lon));
+        if (side < 0) continue;
+        tmpV.set(l.x, l.elev + lift + 14, l.z).project(camera);
+        if (tmpV.z < -1 || tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) continue;
+        const lx = clamp((tmpV.x * 0.5 + 0.5) * w, (l.w || 50) / 2 + 4, w - (l.w || 50) / 2 - 4);
+        const ly = (-tmpV.y * 0.5 + 0.5) * h;
+        placed.push({ x: lx, y: ly, hw: (l.w || 50) / 2 + 4, hh: 9 });
+      }
+    }
+    for (const v of volcanoLabels) {
+      let side = 1;
+      if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - v.z) : (v.x - xOf(c.lon));
+      if (side < 0) { v.el.style.display = "none"; continue; }
+      tmpV.set(v.x, v.elev + lift + 30, v.z).project(camera);
+      if (tmpV.z < -1 || tmpV.z > 1) { v.el.style.display = "none"; continue; }
+      const px = (tmpV.x * 0.5 + 0.5) * w;
+      const py = (-tmpV.y * 0.5 + 0.5) * h - 9;
+      if (px < -20 || px > w + 20 || py < 4 || py > h - 4) { v.el.style.display = "none"; continue; }
+      const cx = clamp(px, v.w / 2 + 4, w - v.w / 2 - 4);
+      const hw = v.w / 2 + 3, hh = 8;
+      let hit = false;
+      for (const r of placed) {
+        if (Math.abs(cx - r.x) < hw + r.hw && Math.abs(py - r.y) < hh + r.hh) { hit = true; break; }
+      }
+      if (hit) { v.el.style.display = "none"; continue; }
+      placed.push({ x: cx, y: py, hw, hh });
+      v.el.style.display = "";
+      v.el.style.transform = `translate(${cx.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -50%)`;
+      v.el.classList.toggle("dim", side > 150);
+    }
+  }
+
   function updateSep19Labels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     for (const it of sep19Items) {
@@ -1452,6 +1520,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     updateLabels();
     updateDepthLabels();
     updateSep19Labels();
+    updateVolcanoLabels();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
