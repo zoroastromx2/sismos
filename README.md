@@ -18,8 +18,9 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
 - **Capas:** Tierra, Losa, Volcanes (46 holocenos, GVP Smithsonian), Placas (Bird,
   2003), Etiquetas, y línea de costa.
 - **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
-  levantar superficie (0–120 km), corte E–O o N–S con posición ajustable y rejilla
-  de 100 km en profundidad / 200 km a lo largo, vistas 3D, Mapa y Sección.
+  levantar superficie (0–120 km), corte E–O o N–S con posición ajustable, rejilla
+  de 100 km en profundidad / 200 km a lo largo y escala de profundidad
+  (100–400 km) en el corte, vistas 3D, Mapa y Sección.
 - **Mecanismos focales:** capa opcional con bolas de playa del USGS para los 98
   sismos de M 6+ (tensores de momento; atlas `mechs.png`), ficha con tipo de
   falla (inversa, normal o transcurrente) y filtro de magnitud mínima

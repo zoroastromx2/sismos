@@ -821,6 +821,20 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   histLabel.style.display = "none";
   labelBox.append(histLabel);
 
+  // escala de profundidad del corte (100–400 km), independiente de la capa de etiquetas
+  const depthBox = document.createElement("div");
+  depthBox.className = "depth-labels";
+  stage.append(depthBox);
+  const depthTicks = [100, 200, 300, 400];
+  const depthEls = depthTicks.map((d) => {
+    const el = document.createElement("div");
+    el.className = "lbl lbl-depth";
+    el.textContent = d + " km";
+    el.style.display = "none";
+    depthBox.append(el);
+    return el;
+  });
+
   // ------------------------------------------------------------- cámara
   const view = {
     target: new THREE.Vector3(0, -85, 40), dist: 5200, theta: -0.52, phi: 1.06, up: UP_Y.clone(),
@@ -1226,6 +1240,28 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     }
   }
 
+  function updateDepthLabels() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const c = state.cut;
+    const ew = c.dir === "ew";
+    for (let i = 0; i < depthTicks.length; i++) {
+      const el = depthEls[i];
+      if (!c.on) { el.style.display = "none"; continue; }
+      tmpV.set(
+        ew ? xOf(-88.6) + 6 : xOf(c.lon) - 1.2,
+        depthY(depthTicks[i], state.depthScale),
+        ew ? zOf(c.lat) + 1.2 : zOf(14.1) + 6,
+      ).project(camera);
+      if (tmpV.z < -1 || tmpV.z > 1) { el.style.display = "none"; continue; }
+      const py = (-tmpV.y * 0.5 + 0.5) * h;
+      if (py < 8 || py > h - 8) { el.style.display = "none"; continue; }
+      el.style.display = "";
+      if (!el._w) el._w = el.offsetWidth;
+      const px = clamp((tmpV.x * 0.5 + 0.5) * w, 4, Math.max(4, w - el._w - 4));
+      el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(0, -50%)`;
+    }
+  }
+
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
@@ -1268,6 +1304,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     }
     updateCamera();
     updateLabels();
+    updateDepthLabels();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
