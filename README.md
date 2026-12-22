@@ -106,9 +106,16 @@ push a `main`. En el repositorio: **Settings → Pages → Build and deployment 
 Source: GitHub Actions**. El workflow también se puede lanzar a mano
 (`workflow_dispatch`).
 
+## Atajos
+
+- `←` / `→`: capítulo anterior / siguiente (cuando el foco no está en un control).
+- `Esc`: cierra la ficha del sismo seleccionado.
+- El botón «Descargar imagen» exporta la vista actual como PNG; cada capítulo
+  tiene enlace propio `#cap-N`.
+
 ## Próximos pasos
 
-- Más capítulos si los datos lo ameritan, o exporter plantillas de póster.
+- Más capítulos si los datos lo ameritan, o plantillas de póster.
 
 ## Créditos
 

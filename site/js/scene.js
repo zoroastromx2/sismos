@@ -812,19 +812,31 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function updateStem() {
     const i = state.selected;
     if (i < 0) { stemLine.visible = false; return; }
-    const ds = activeDs();
-    const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
-    const c = state.cut;
-    if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag) {
-      stemLine.visible = false; return;
+    const overlay = state.sep19 && i === data.n;
+    let ds, idx, x, z, lon, lat, depth;
+    if (overlay) {
+      ds = datasets.history;
+      idx = main1985;
+      x = xOf(epi1985.lon); z = zOf(epi1985.lat);
+      lon = epi1985.lon; lat = epi1985.lat; depth = hd.depth[idx];
+      if (hd.mag[idx] < state.minMag) { stemLine.visible = false; return; }
+    } else {
+      ds = activeDs();
+      idx = i;
+      x = ds.pos[idx * 3]; z = ds.pos[idx * 3 + 2];
+      lon = ds.lon[idx]; lat = ds.lat[idx]; depth = ds.depth[idx];
+      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag) {
+        stemLine.visible = false; return;
+      }
     }
+    const c = state.cut;
     if (c.on && ((c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) < 0)) {
       stemLine.visible = false; return;
     }
     const surf = state.layers.terrain
-      ? data.elevAt(ds.lon[i], ds.lat[i]) / 1000 * RELIEF + state.lift + 2
+      ? data.elevAt(lon, lat) / 1000 * RELIEF + state.lift + 2
       : Math.max(state.lift, 0) + 2;
-    const y = depthY(ds.depth[i], state.depthScale);
+    const y = depthY(depth, state.depthScale);
     const p = stemGeo.attributes.position.array;
     p[0] = x; p[1] = Math.max(surf, 2); p[2] = z;
     p[3] = x; p[4] = y; p[5] = z;
@@ -993,7 +1005,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     dirtyView = false;
     refreshVisibility();
     const to = presetPose(name);
-    if (!fly) { tween = null; applyPose(to); return; }
+    if (!fly || matchMedia("(prefers-reduced-motion: reduce)").matches) { tween = null; applyPose(to); return; }
     tween = { from: snapshot(), to, t0: performance.now(), dur: 850 };
   }
 
@@ -1030,6 +1042,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function setSep19(on) {
     state.sep19 = !!on;
+    if (!state.sep19 && state.selected === data.n) setSelected(-1);
     refreshVisibility();
   }
 
@@ -1069,8 +1082,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function setSelected(i) {
     state.selected = i == null ? -1 : i;
-    shared.uSelected.value = state.selected;
-    if (state.selected >= 0) {
+    const overlay = state.sep19 && state.selected === data.n;
+    shared.uSelected.value = overlay ? -1 : state.selected;
+    overlay1985.material.uniforms.uSelected.value = overlay ? 0 : -1;
+    if (state.selected >= 0 && !overlay) {
       const ds = activeDs();
       selPos[0] = ds.pos[state.selected * 3];
       selPos[2] = ds.pos[state.selected * 3 + 2];
@@ -1269,12 +1284,33 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
         if (score < bestScore) { bestScore = score; best = i; }
       }
     }
+    // el M 8.0 de 1985 (punto overlay del capítulo 12) también se puede señalar/elegir
+    if (state.sep19) {
+      const x = xOf(epi1985.lon), z = zOf(epi1985.lat);
+      const side = c.on ? (c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) : 1;
+      if (side >= 0) {
+        const y = depthY(hd.depth[main1985], state.depthScale);
+        tmpV.set(x, y, z).project(camera);
+        if (tmpV.z > -1 && tmpV.z < 1) {
+          const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
+          const d = Math.hypot(sx - px, sy - py);
+          const focal = h / (2 * Math.tan(FOV * D2R / 2));
+          const dist = camera.position.distanceTo(new THREE.Vector3(x, y, z));
+          const r = Math.max(9, magDiameter(hd.mag[main1985]) * focal / Math.max(1, dist) * 0.55);
+          if (d <= r && d - hd.mag[main1985] * 0.6 < bestScore) best = n;
+        }
+      }
+    }
     return best;
   }
   function screenOf(i) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    const ds = activeDs();
-    tmpV.set(ds.pos[i * 3], eventWorldY(ds, i), ds.pos[i * 3 + 2]).project(camera);
+    if (i === n && state.sep19) {
+      tmpV.set(xOf(epi1985.lon), depthY(hd.depth[main1985], state.depthScale), zOf(epi1985.lat)).project(camera);
+    } else {
+      const ds = activeDs();
+      tmpV.set(ds.pos[i * 3], eventWorldY(ds, i), ds.pos[i * 3 + 2]).project(camera);
+    }
     return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, visible: tmpV.z > -1 && tmpV.z < 1 };
   }
 

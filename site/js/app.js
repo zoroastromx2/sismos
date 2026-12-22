@@ -161,6 +161,11 @@ function startRupture() {
   scene.setLayers({ rupture: true });
   syncLayers();
   const dur = data.rupture.duration, end = dur + 1.2, realSec = 9;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    scene.setRuptureTime(end);
+    $("#rupture-out").textContent = "Ruptura completa · " + Math.round(dur) + " s";
+    return;
+  }
   scene.setRuptureTime(0);
   press($("#rupture-play"), true);
   $("#rupture-play").textContent = "↻ Repetir";
@@ -187,13 +192,15 @@ function hideTip() {
 }
 function showTip(i, clientX, clientY) {
   const tip = $("#tip");
-  const hist = !!scene.state.history;
+  const overlay = i === data.n && scene.state.sep19;
+  const hist = overlay || !!scene.state.history;
+  const idx = overlay ? data.history.featured.mainshock : i;
   const ds = hist ? data.history : data;
-  const mt = ds.magTypes?.[i];
+  const mt = ds.magTypes?.[idx];
   tip.replaceChildren(
-    el("strong", { textContent: ds.places[i] || "Sismo" }),
-    el("span", { textContent: "M " + ds.mag[i].toFixed(1) + (mt ? " · " + mt : "") + " · " + ds.depth[i].toFixed(1) + " km" }),
-    el("span", { textContent: fmtDateTime(ds.time[i]) }),
+    el("strong", { textContent: ds.places[idx] || "Sismo" }),
+    el("span", { textContent: "M " + ds.mag[idx].toFixed(1) + (mt ? " · " + mt : "") + " · " + ds.depth[idx].toFixed(1) + " km" }),
+    el("span", { textContent: fmtDateTime(ds.time[idx]) }),
     el("em", { textContent: "Clic para ver la ficha" }),
   );
   tip.hidden = false;
@@ -208,22 +215,24 @@ function showTip(i, clientX, clientY) {
 
 // ------------------------------------------------------------------ selección
 function selectEvent(i) {
+  const overlay = i != null && i === data.n && scene.state.sep19;
   selected = i == null ? -1 : i;
   scene.setSelected(selected);
   const card = $("#card");
   if (selected < 0) { card.hidden = true; return; }
-  const hist = !!scene.state.history;
+  const hist = overlay || !!scene.state.history;
+  const idx = overlay ? data.history.featured.mainshock : selected;
   const ds = hist ? data.history : data;
-  const mt = ds.magTypes?.[selected];
-  $("#card-title").textContent = ds.places[selected] || "Sismo";
-  $("#card-mag").textContent = "M " + ds.mag[selected].toFixed(1) + (mt ? " · " + mt : "");
-  $("#card-depth").textContent = ds.depth[selected].toFixed(1) + " km";
-  $("#card-date").textContent = fmtDateTime(ds.time[selected]);
-  $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + ds.ids[selected];
+  const mt = ds.magTypes?.[idx];
+  $("#card-title").textContent = ds.places[idx] || "Sismo";
+  $("#card-mag").textContent = "M " + ds.mag[idx].toFixed(1) + (mt ? " · " + mt : "");
+  $("#card-depth").textContent = ds.depth[idx].toFixed(1) + " km";
+  $("#card-date").textContent = fmtDateTime(ds.time[idx]);
+  $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + ds.ids[idx];
   let mechType = null;
-  if (hist) mechType = ds.mech?.[selected] || null;
+  if (hist) mechType = ds.mech?.[idx] || null;
   else {
-    const mech = data.mechByEvent?.get(selected);
+    const mech = data.mechByEvent?.get(idx);
     if (mech) mechType = mech.type;
   }
   const mechEl = $("#card-mech");
@@ -325,9 +334,9 @@ function renderChapter() {
   $("#ch-facts").replaceChildren(...ch.facts.map((t) => el("li", { textContent: t })));
   $("#prev").disabled = chapter === 0;
   $("#next").disabled = chapter === CHAPTERS.length - 1;
-  $("#pips").replaceChildren(...CHAPTERS.map((_, i) => {
-    const b = el("button", { type: "button" });
-    b.setAttribute("aria-label", "Capítulo " + (i + 1));
+  $("#pips").replaceChildren(...CHAPTERS.map((ch, i) => {
+    const b = el("button", { type: "button", title: "Capítulo " + (i + 1) + ": " + ch.title });
+    b.setAttribute("aria-label", "Capítulo " + (i + 1) + ": " + ch.title);
     b.setAttribute("aria-current", String(i === chapter));
     b.addEventListener("click", () => goChapter(i));
     return b;
@@ -444,6 +453,14 @@ function exportImage() {
 
 // ------------------------------------------------------------------ eventos de UI
 function wireUI() {
+  window.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t && t.closest && t.closest("input, button, select, textarea, summary, a")) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); goChapter(chapter + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goChapter(chapter - 1); }
+    else if (e.key === "Escape") selectEvent(null);
+  });
   const hideHint = () => $("#hint").classList.add("gone");
   $("#canvas").addEventListener("pointerdown", hideHint, { once: true });
   setTimeout(hideHint, 9000);
