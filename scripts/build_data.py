@@ -340,6 +340,54 @@ def build_mechanisms(rows, force):
     return entries
 
 
+def build_rupture(force):
+    """Modelo de ruptura finita del M 8.2 de Tehuantepec (USGS FFM.geojson)."""
+    detail_path = RAW / "details" / "us2000ahv0.geojson"
+    if force or not detail_path.exists():
+        url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us2000ahv0.geojson"
+        r = requests.get(url, headers=UA, timeout=60)
+        r.raise_for_status()
+        detail_path.parent.mkdir(parents=True, exist_ok=True)
+        detail_path.write_bytes(r.content)
+    d = json.loads(detail_path.read_text(encoding="utf-8"))
+    ff = d["properties"]["products"]["finite-fault"][0]
+    url = ff["contents"]["FFM.geojson"]["url"]
+    path = RAW / "ffm_tehuantepec.geojson"
+    if force or not path.exists() or path.stat().st_size == 0:
+        r = requests.get(url, headers=UA, timeout=120)
+        r.raise_for_status()
+        path.write_bytes(r.content)
+    gj = json.loads(path.read_text(encoding="utf-8"))
+    patches = []
+    for f in gj["features"]:
+        p = f["properties"]
+        ring = f["geometry"]["coordinates"][0]
+        corners = ring[:4]  # [lon, lat, profundidad en metros]
+        pts = [[round(float(c[0]), 4), round(float(c[1]), 4), round(float(c[2]) / 1000.0, 2)] for c in corners]
+        patches.append({"c": pts, "s": round(float(p["slip"]), 3),
+                        "t": round(float(p["trup"]), 1), "r": round(float(p["rise"]), 1)})
+    patches.sort(key=lambda x: (x["t"], x["s"]))
+    max_slip = max(x["s"] for x in patches)
+    max_t = max(x["t"] for x in patches)
+    max_rise = max(x["r"] for x in patches)
+    duration = round(max(x["t"] + x["r"] for x in patches), 1)
+    fp = ff["properties"]
+    meta = {
+        "id": "us2000ahv0", "title": "2017 Tehuantepec, Mexico Earthquake",
+        "mag": float(d["properties"]["mag"]), "time": d["properties"]["time"],
+        "origin": "2017-09-08T04:49:20Z",
+        "strike": float(fp.get("model-strike") or 0), "dip": float(fp.get("model-dip") or 0),
+        "rake": float(fp.get("model-rake") or 0),
+        "lengthKm": float(fp.get("model-length") or 0), "widthKm": float(fp.get("model-width") or 0),
+        "depthTopKm": float(fp.get("model-top") or 0),
+        "maxSlip": max_slip, "maxTrup": max_t, "maxRise": max_rise, "duration": duration,
+        "patches": patches,
+    }
+    (OUT / "rupture.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  ruptura: {len(patches)} parches, deslizamiento máx {max_slip} m, duración {duration} s")
+    return {k: meta[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm", "maxSlip", "maxTrup", "duration")} | {"patches": len(patches)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="redescargar aunque existan los crudos")
@@ -352,6 +400,7 @@ def main():
     terrain = build_terrain(args.force)
     volcanoes = build_layers(args.force, rows)
     mechs = build_mechanisms(rows, args.force)
+    rupture = build_rupture(args.force)
     retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     mags = np.array([r[2] for r in rows])
@@ -410,6 +459,7 @@ def main():
                   "deepestMag": float(mags[y2025m][np.argmax(depths[y2025m])]),
                   "shallow": int((y2025m & ~inter).sum()), "intermediate": int((y2025m & inter).sum())},
         "faultTypes": {t: sum(1 for e in mechs if e["type"] == t) for t in ("inversa", "normal", "transcurrente")},
+        "rupture": rupture,
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -431,6 +481,7 @@ def main():
     assert facts["y2025"]["shallow"] + facts["y2025"]["intermediate"] == y2025, "2025 no suma"
     assert len(mechs) >= 95, f"faltan mecanismos: {len(mechs)}"
     assert (OUT / "mechs.png").exists() and (OUT / "mechs.png").stat().st_size > 5000, "atlas de mecanismos vacío"
+    assert rupture["patches"] == 192 and rupture["duration"] < 120 and rupture["maxSlip"] > 10, "ruptura finita inesperada"
 
     scene = {
         "retrieved": retrieved,

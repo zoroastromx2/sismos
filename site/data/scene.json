@@ -90,6 +90,19 @@
    "inversa": 30,
    "normal": 22,
    "transcurrente": 46
+  },
+  "rupture": {
+   "mag": 8.2,
+   "strike": 314.0,
+   "dip": 81.0,
+   "rake": 267.0,
+   "lengthKm": 240.0,
+   "widthKm": 79.2,
+   "depthTopKm": 13.17,
+   "maxSlip": 17.286,
+   "maxTrup": 92.4,
+   "duration": 98.8,
+   "patches": 192
   }
  },
  "featured": {

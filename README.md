@@ -24,7 +24,10 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   sismos de M 6+ (tensores de momento; atlas `mechs.png`), ficha con tipo de
   falla (inversa, normal o transcurrente) y filtro de magnitud mínima
   (M 4.5+ / 5+ / 6+ / 7+).
-- **Historia:** 9 capítulos con navegación; cada uno fija capas, corte, tiempo y
+- **Ruptura finita 2017:** modelo FFM del USGS para el M 8.2 de Tehuantepec
+  (192 parches, 240 × 79 km, deslizamiento hasta 17.3 m, ~99 s); animación que
+  enciende cada parche al iniciar su deslizamiento, con botón «Animar».
+- **Historia:** 10 capítulos con navegación; cada uno fija capas, corte, tiempo y
   vista. La línea de tiempo reproduce 2000–2025, 2025, septiembre de 2017 o
   abril de 2010.
 - **Ficha:** clic en un sismo muestra magnitud, profundidad, fecha UTC y enlace a
@@ -76,6 +79,7 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 | Fuente | Uso | Nota |
 | --- | --- | --- |
 | USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-22 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
+| USGS detalles de evento | mecanismos focales y ruptura finita | tensores de momento M 6+; FFM.geojson del M 8.2 de Tehuantepec (192 parches) |
 | Slab2, Central America (`cam`) | losa de Cocos | grilla 0.05°; Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
 | GMRT GridServer | relieve y batimetría | resolución `med`, remuestreada a 0.05°; Ryan et al. (2009) |
 | GVP Smithsonian | volcanes holocenos | 46 en la caja |
@@ -96,7 +100,6 @@ Source: GitHub Actions**. El workflow también se puede lanzar a mano
 
 ## Próximos pasos
 
-- Ruptura finita del M 8.2 de Tehuantepec (2017) o del M 7.1 de Puebla.
 - Exportación de imagen/póster y más capítulos si los datos lo ameritan.
 
 ## Créditos

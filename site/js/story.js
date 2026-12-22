@@ -137,4 +137,21 @@ export const CHAPTERS = [
       c.view("map");
     },
   },
+  {
+    kicker: "10 · Ruptura finita",
+    title: "Cómo se rompió Tehuantepec en 99 segundos",
+    body: "El 8 de septiembre de 2017, el M 8.2 de Tehuantepec rompió una franja de 240 km de largo por 79 km de ancho, casi vertical (rumbo 314°, inclinación 81°), entre 13 y 91 km de profundidad. El modelo de ruptura finita del USGS divide la falla en 192 parches: cada uno se ilumina cuando empieza a deslizarse (entre 2 y 92 s) y el color indica el deslizamiento, de amarillo a rojo hasta 17.3 m. La Tierra está apagada para ver la falla y la costa; la línea de tiempo muestra septiembre de 2017 con sus tres sismos de M 6+: el M 8.2 y el M 6.1 de Ixtepec en el encuadre, y el M 7.1 de Puebla al noroeste, fuera de él. Pulsa «Animar» para repetir la ruptura.",
+    facts: ["192 parches · 240 × 79 km", "Deslizamiento máximo: 17.3 m", "Duración: 98.8 s · t = 2–92 s"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: false, slab: false, volcanoes: false, plates: false, labels: true, mechanisms: false, rupture: true });
+      c.minMag(6);
+      c.span("sep2017");
+      c.select(null);
+      c.view("rupture");
+      c.rupture();
+    },
+  },
 ];

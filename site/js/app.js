@@ -40,7 +40,7 @@ const spans = {
 const fmtMonthYear = new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" });
 
 let data, scene;
-let span, k = 0, playing = null, chapter = 0, selected = -1;
+let span, k = 0, playing = null, chapter = 0, selected = -1, rupturePlaying = null;
 
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
@@ -125,6 +125,42 @@ function setSpan(key, where = "end") {
   $("#time").value = k;
   applyTime();
   $("#time").setAttribute("aria-valuetext", $("#time-label").textContent);
+}
+
+// ------------------------------------------------------------------ ruptura finita
+function ruptureIdleText() {
+  return data.rupture.patches.length + " parches · " + Math.round(data.rupture.duration) + " s";
+}
+function stopRupture() {
+  if (!rupturePlaying) return;
+  cancelAnimationFrame(rupturePlaying.raf);
+  rupturePlaying = null;
+  press($("#rupture-play"), false);
+  $("#rupture-play").textContent = "▶ Animar";
+}
+function startRupture() {
+  if (!data.rupture) return;
+  stopRupture();
+  scene.setLayers({ rupture: true });
+  syncLayers();
+  const dur = data.rupture.duration, end = dur + 1.2, realSec = 9;
+  scene.setRuptureTime(0);
+  press($("#rupture-play"), true);
+  $("#rupture-play").textContent = "↻ Repetir";
+  $("#rupture-out").textContent = "t = 0 s";
+  const t0 = performance.now();
+  const step = (now) => {
+    if (!rupturePlaying) return;
+    const t = Math.min(end, (now - t0) / 1000 * end / realSec);
+    scene.setRuptureTime(t);
+    $("#rupture-out").textContent = t >= end
+      ? "Ruptura completa · " + Math.round(dur) + " s"
+      : "t = " + Math.round(t) + " s · dura " + Math.round(dur) + " s";
+    if (t >= end) { stopRupture(); return; }
+    rupturePlaying.raf = requestAnimationFrame(step);
+  };
+  rupturePlaying = { raf: 0 };
+  rupturePlaying.raf = requestAnimationFrame(step);
 }
 
 // ------------------------------------------------------------------ selección
@@ -220,6 +256,7 @@ const ctrl = {
   cut(patch) { scene.setCut(patch); syncCutUI(); },
   depthScale(kk) { scene.setDepthScale(kk); syncDepth(); },
   minMag(m) { scene.setMinMag(m); syncMinMag(); buildHistogram(); },
+  rupture() { startRupture(); },
   lift(km) { scene.setLift(km); syncLift(); },
   span(key) { setSpan(key, "end"); },
   select(i) { selectEvent(i); },
@@ -247,9 +284,12 @@ function renderChapter() {
 function goChapter(i) {
   if (i < 0 || i >= CHAPTERS.length) return;
   chapter = i;
-  // cada capítulo parte del catálogo completo y sin mecanismos; el capítulo los activa si los necesita
-  scene.setLayers({ mechanisms: false });
+  // cada capítulo parte del catálogo completo y sin capas especiales; el capítulo las activa si las necesita
+  stopRupture();
+  scene.setLayers({ mechanisms: false, rupture: false });
+  scene.setRuptureTime(data.rupture.duration + 2);
   scene.setMinMag(4.5);
+  if ($("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();
   CHAPTERS[chapter].apply(ctrl);
   renderChapter();
   markView(scene.state.viewName);
@@ -311,6 +351,16 @@ function wireUI() {
     applyTime();
   });
   $("#card-close").addEventListener("click", () => selectEvent(null));
+  $("#rupture-play").addEventListener("click", () => startRupture());
+  $('[data-layer="rupture"]').addEventListener("change", (e) => {
+    stopRupture();
+    if (e.target.checked) {
+      scene.setRuptureTime(data.rupture.duration + 2);
+      $("#rupture-out").textContent = "Modelo completo · " + Math.round(data.rupture.duration) + " s";
+    } else {
+      $("#rupture-out").textContent = ruptureIdleText();
+    }
+  });
 }
 
 // ------------------------------------------------------------------ arranque

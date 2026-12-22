@@ -166,6 +166,59 @@ void main() {
 }
 `;
 
+const RUP_VERT = /* glsl */`
+attribute float aDepth;
+attribute float aSlip;
+attribute float aT0;
+attribute float aRise;
+uniform float uDepthScale;
+uniform float uNow;
+uniform float uMaxSlip;
+uniform vec2 uCutN;
+uniform float uCutC;
+uniform float uCutOn;
+varying vec3 vColor;
+varying float vAlpha;
+
+float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
+
+vec3 slipRamp(float s) {
+  vec3 a = vec3(1.000, 0.880, 0.550);
+  vec3 b = vec3(1.000, 0.500, 0.180);
+  vec3 c = vec3(0.880, 0.110, 0.270);
+  float x = clamp(s / uMaxSlip, 0.0, 1.0);
+  return mix(mix(a, b, clamp(x / 0.35, 0.0, 1.0)), c, clamp((x - 0.35) / 0.65, 0.0, 1.0));
+}
+
+void main() {
+  float side = dot(position.xz, uCutN) + uCutC;
+  if (uCutOn > 0.5 && side < 0.0) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    vAlpha = 0.0; vColor = vec3(0.0);
+    return;
+  }
+  float mapped = aDepth + (uDepthScale - 1.0) * gDepth(aDepth);
+  vec4 mv = modelViewMatrix * vec4(position.x, -mapped, position.z, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float started = uNow - aT0;
+  float vis = smoothstep(0.0, 0.35, started);
+  vec3 base = slipRamp(aSlip);
+  float glow = (1.0 - smoothstep(0.0, max(aRise, 0.5), started)) * step(0.0, started);
+  vColor = mix(base, vec3(1.0, 0.97, 0.88), glow * 0.5);
+  float behind = uCutOn * step(150.0, side);
+  vAlpha = vis * mix(0.96, 0.25, behind);
+}
+`;
+
+const RUP_FRAG = /* glsl */`
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  if (vAlpha < 0.02) discard;
+  gl_FragColor = vec4(vColor, vAlpha);
+}
+`;
+
 export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.localClippingEnabled = true;
@@ -183,7 +236,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     depthScale: 1,
     lift: 0,
     cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
-    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false },
+    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false },
     viewName: "3d",
     selected: -1,
     minMag: 4.5,
@@ -609,6 +662,47 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   mechGhost.renderOrder = 1;
   scene.add(mechGhost, mechPoints);
 
+  // ruptura finita 2017 (parches de la falla; se iluminan con uNow = segundos desde el origen)
+  const rup = data.rupture;
+  const rpatches = rup?.patches || [];
+  const rPos = new Float32Array(rpatches.length * 18);
+  const rDep = new Float32Array(rpatches.length * 6);
+  const rSlip = new Float32Array(rpatches.length * 6);
+  const rT0 = new Float32Array(rpatches.length * 6);
+  const rRise = new Float32Array(rpatches.length * 6);
+  {
+    const order = [0, 1, 2, 0, 2, 3];
+    let k = 0;
+    for (const p of rpatches) {
+      for (const ci of order) {
+        const c = p.c[ci];
+        rPos[k * 3] = xOf(c[0]);
+        rPos[k * 3 + 2] = zOf(c[1]);
+        rDep[k] = c[2];
+        rSlip[k] = p.s;
+        rT0[k] = p.t;
+        rRise[k] = p.r;
+        k++;
+      }
+    }
+  }
+  const rGeo = new THREE.BufferGeometry();
+  rGeo.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
+  rGeo.setAttribute("aDepth", new THREE.BufferAttribute(rDep, 1));
+  rGeo.setAttribute("aSlip", new THREE.BufferAttribute(rSlip, 1));
+  rGeo.setAttribute("aT0", new THREE.BufferAttribute(rT0, 1));
+  rGeo.setAttribute("aRise", new THREE.BufferAttribute(rRise, 1));
+  const rupUniforms = { ...shared, uNow: { value: 1e9 }, uMaxSlip: { value: rup?.maxSlip || 1 } };
+  const ruptureMat = new THREE.ShaderMaterial({
+    uniforms: rupUniforms, vertexShader: RUP_VERT, fragmentShader: RUP_FRAG,
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+  });
+  const ruptureMesh = new THREE.Mesh(rGeo, ruptureMat);
+  ruptureMesh.frustumCulled = false;
+  ruptureMesh.renderOrder = 1;
+  ruptureMesh.visible = false;
+  scene.add(ruptureMesh);
+
   // marcador y línea vertical del sismo seleccionado (siempre por encima del relieve)
   const selGeo = new THREE.BufferGeometry();
   const selPos = new Float32Array(3), selDepth = new Float32Array(1);
@@ -744,10 +838,20 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
       theta: -0.42, phi: 1.02, up: UP_Y.clone(),
     };
   }
+  function poseRupture() {
+    // Tehuantepec 2017: plano de falla casi vertical visto desde el suroeste
+    const aspect = Math.max(0.4, camera.aspect);
+    return {
+      target: new THREE.Vector3(xOf(-94.55), -46, zOf(15.5)),
+      dist: Math.max(900, 800 / aspect),
+      theta: -0.55, phi: 1.22, up: UP_Y.clone(),
+    };
+  }
   function presetPose(name) {
     if (name === "map") return poseMap();
     if (name === "section") return poseSection();
     if (name === "gulf") return poseGulf();
+    if (name === "rupture") return poseRupture();
     return pose3d();
   }
 
@@ -775,6 +879,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     mechPoints.visible = mechOn;
     mechMat.depthTest = !map;
     mechGhost.visible = mechOn && state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !map;
+    ruptureMesh.visible = !!state.layers.rupture;
+    ruptureMat.depthTest = !map;
     applySlabVisibility();
     updateStem();
   }
@@ -809,6 +915,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     state.minMag = m;
     shared.uMinMag.value = m;
     updateStem();
+  }
+  function setRuptureTime(t) {
+    rupUniforms.uNow.value = t;
   }
   function setSelected(i) {
     state.selected = i == null ? -1 : i;
@@ -1062,7 +1171,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
   requestAnimationFrame(frame);
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setSelected, setCut, setView, setViewFast,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setView, setViewFast,
     pick, screenOf,
     state, view, LIFT_MAX,
   };
