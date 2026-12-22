@@ -50,6 +50,7 @@ let span, k = 0, playing = null, chapter = 0, selected = -1, rupturePlaying = nu
 
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
+  if (!span) return;
   const bins = span.key === "all" ? span.steps : 120;
   const counts = new Array(bins).fill(0);
   const minMag = scene ? scene.state.minMag : 4.5;
@@ -349,6 +350,96 @@ function goChapter(i) {
   renderChapter();
   markView(scene.state.viewName);
   syncAll();
+  try { history.replaceState(null, "", "#cap-" + (chapter + 1)); } catch { /* sin historial */ }
+}
+
+// ------------------------------------------------------------------ exportar imagen
+function buildExportCanvas() {
+  const base = scene.captureBase();
+  const ctx = base.getContext("2d");
+  const stage = $("#stage");
+  const sr = stage.getBoundingClientRect();
+  const ratio = base.width / Math.max(1, stage.clientWidth);
+  // etiquetas HTML visibles (proyección, profundidad, 1985, 19 sep, lugares)
+  for (const el of stage.querySelectorAll(".lbl")) {
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right < sr.left || r.left > sr.right || r.bottom < sr.top || r.top > sr.bottom) continue;
+    const x = (r.left - sr.left) * ratio, y = (r.top - sr.top) * ratio, w = r.width * ratio, h = r.height * ratio;
+    const size = parseFloat(cs.fontSize) * ratio;
+    const italic = cs.fontStyle === "italic" ? "italic " : "";
+    ctx.font = `${italic}${cs.fontWeight} ${size}px Inter, system-ui, sans-serif`;
+    ctx.textBaseline = "middle";
+    const bg = cs.backgroundColor;
+    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+      const rad = (parseFloat(cs.borderRadius) || 0) * ratio;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, rad); else ctx.rect(x, y, w, h);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      if (cs.borderWidth && parseFloat(cs.borderWidth) > 0) {
+        ctx.strokeStyle = cs.borderColor;
+        ctx.lineWidth = parseFloat(cs.borderWidth) * ratio;
+        ctx.stroke();
+      }
+      ctx.fillStyle = cs.color;
+      ctx.textAlign = "center";
+      ctx.fillText(el.textContent, x + w / 2, y + h / 2 + 0.5 * ratio);
+    } else if (el.classList.contains("lbl-city")) {
+      ctx.fillStyle = cs.color;
+      ctx.beginPath();
+      ctx.arc(x + 2.5 * ratio, y + h / 2, 2 * ratio, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.textAlign = "left";
+      ctx.fillText(el.textContent, x + parseFloat(cs.paddingLeft) * ratio, y + h / 2);
+    } else {
+      ctx.fillStyle = cs.color;
+      ctx.textAlign = "center";
+      ctx.fillText(el.textContent, x + w / 2, y + h / 2);
+    }
+  }
+  // pie en tres líneas: capítulo + URL, título, fuentes
+  const stripH = Math.round(92 * ratio);
+  const out = document.createElement("canvas");
+  out.width = base.width;
+  out.height = base.height + stripH;
+  const o = out.getContext("2d");
+  o.drawImage(base, 0, 0);
+  o.fillStyle = "#080d12";
+  o.fillRect(0, base.height, out.width, stripH);
+  o.fillStyle = "#ffffff14";
+  o.fillRect(0, base.height, out.width, Math.max(1, ratio));
+  const padX = Math.round(22 * ratio);
+  o.textBaseline = "alphabetic";
+  o.textAlign = "left";
+  o.fillStyle = "#ffd07a";
+  o.font = `700 ${11 * ratio}px Inter, system-ui, sans-serif`;
+  o.fillText(($("#ch-kicker").textContent || "Bajo México").toUpperCase(), padX, base.height + 24 * ratio);
+  o.fillStyle = "#8d9ba2";
+  o.font = `500 ${10.5 * ratio}px Inter, system-ui, sans-serif`;
+  o.textAlign = "right";
+  o.fillText("Bajo México · zoroastromx2.github.io/sismos", out.width - padX, base.height + 24 * ratio);
+  o.textAlign = "left";
+  o.fillStyle = "#f1f3ef";
+  o.font = `650 ${17 * ratio}px Inter, system-ui, sans-serif`;
+  o.fillText($("#ch-title").textContent || "Bajo México", padX, base.height + 52 * ratio);
+  o.fillStyle = "#8d9ba2";
+  o.font = `500 ${10 * ratio}px Inter, system-ui, sans-serif`;
+  o.fillText("Datos: USGS ComCat · Slab2 (Hayes et al., 2018) · GMRT · GVP Smithsonian · PB2002 (Bird, 2003) · Natural Earth", padX, base.height + 75 * ratio);
+  return out;
+}
+function exportImage() {
+  const out = buildExportCanvas();
+  out.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = el("a", { href: url, download: "bajo-mexico-cap-" + String(chapter + 1).padStart(2, "0") + ".png" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }, "image/png");
 }
 
 // ------------------------------------------------------------------ eventos de UI
@@ -406,6 +497,13 @@ function wireUI() {
     applyTime();
   });
   $("#card-close").addEventListener("click", () => selectEvent(null));
+  $("#export").addEventListener("click", exportImage);
+  window.addEventListener("hashchange", () => {
+    const m = /^#cap-(\d+)$/.exec(location.hash);
+    if (!m) return;
+    const idx = Math.max(0, Math.min(CHAPTERS.length - 1, +m[1] - 1));
+    if (idx !== chapter) goChapter(idx);
+  });
   $("#rupture-play").addEventListener("click", () => startRupture());
   $('[data-layer="rupture"]').addEventListener("change", (e) => {
     stopRupture();
@@ -429,9 +527,10 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
       onHover: (i, x, y) => { if (i < 0) hideTip(); else showTip(i, x, y); },
       onUserMove: () => all("[data-view]").forEach((b) => press(b, false)),
     });
-    if (new URLSearchParams(location.search).has("debug")) window.__sismos = { scene, data };
+    if (new URLSearchParams(location.search).has("debug")) window.__sismos = { scene, data, exportCanvas: buildExportCanvas };
     wireUI();
-    goChapter(0);
+    const mCap = /^#cap-(\d+)$/.exec(location.hash);
+    goChapter(mCap ? Math.max(0, Math.min(CHAPTERS.length - 1, +mCap[1] - 1)) : 0);
     $("#loading").hidden = true;
   })
   .catch((err) => {

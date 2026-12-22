@@ -220,7 +220,7 @@ void main() {
 `;
 
 export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x000000, 0);
 
@@ -1339,6 +1339,24 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     }
   }
 
+  function captureBase() {
+    // lienzo con el fondo de la escena y el render WebGL actual (para exportar PNG)
+    renderer.render(scene, camera);
+    const src = renderer.domElement;
+    const c = document.createElement("canvas");
+    c.width = src.width;
+    c.height = src.height;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(c.width * 0.55, c.height * 0.36, 0, c.width * 0.55, c.height * 0.36, Math.max(c.width, c.height) * 0.95);
+    g.addColorStop(0, "#17262f");
+    g.addColorStop(0.45, "#0d161d");
+    g.addColorStop(1, "#080d12");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0);
+    return c;
+  }
+
   function updateSep19Labels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     for (const it of sep19Items) {
@@ -1404,7 +1422,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory, setSep19,
-    setView, setViewFast, pick, screenOf,
+    setView, setViewFast, pick, screenOf, captureBase,
     state, view, LIFT_MAX,
   };
 }

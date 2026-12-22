@@ -56,7 +56,8 @@ ul { padding: 0; list-style: none; }
 }
 .top nav { display: flex; gap: 20px; }
 .top nav a { text-decoration: none; color: var(--soft); }
-.top nav a:hover { color: #fff; }
+.top nav a:hover, .top nav button:hover { color: #fff; }
+.top nav button { color: var(--soft); }
 
 /* ---------------------------------------------------------------- layout */
 main {

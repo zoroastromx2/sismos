@@ -34,6 +34,9 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   del 19 de septiembre (1985, 2017 y 2022 frente a los 12 M 7+ del catálogo).
   Cada uno fija capas, corte, tiempo y vista. La línea de tiempo reproduce
   2000–2025, 2025, septiembre de 2017, abril de 2010 o septiembre de 1985.
+  Cada capítulo tiene enlace propio (`#cap-1` … `#cap-12`).
+- **Descargar imagen:** botón en la cabecera que exporta la vista actual (mapa
+  WebGL + etiquetas proyectadas + pie con capítulo y fuentes) como PNG.
 - **Ficha:** clic en un sismo muestra magnitud, profundidad, fecha UTC y enlace a
   USGS; el sismo seleccionado se marca con un anillo y una línea vertical.
 
@@ -105,7 +108,7 @@ Source: GitHub Actions**. El workflow también se puede lanzar a mano
 
 ## Próximos pasos
 
-- Exportación de imagen/póster y más capítulos si los datos lo ameritan.
+- Más capítulos si los datos lo ameritan, o exporter plantillas de póster.
 
 ## Créditos
 
