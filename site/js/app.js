@@ -30,6 +30,11 @@ const spans = {
     at: (k) => secs(2017, 8) + k * 21600,
     ticks: [[1, "1 sep"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2017, 8, d), s]),
   },
+  abr2010: {
+    t0: secs(2010, 3), t1: secs(2010, 4), steps: 120, seconds: 16, unit: "6 h",
+    at: (k) => secs(2010, 3) + k * 21600,
+    ticks: [[1, "1 abr"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2010, 3, d), s]),
+  },
 };
 
 const fmtMonthYear = new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" });

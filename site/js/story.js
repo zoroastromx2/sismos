@@ -76,4 +76,49 @@ export const CHAPTERS = [
       c.view("3d");
     },
   },
+  {
+    kicker: "06 · El noroeste",
+    title: "El Golfo de California no es subducción",
+    body: "Al noroeste, entre la península de Baja California y el continente (lon < −108.5°, lat > 22°N), hay 424 sismos en el catálogo y todos son superficiales: ninguno pasa de 70 km. Ahí la península se separa del continente por fallas transformantes y extensionales, no por una losa que se hunde. La superficie está levantada para dejar ver los sismos. El 4 de abril de 2010, un M 7.2 (Sierra El Mayor) comenzó a 10 km de profundidad; el botón «abr 2010» de la línea de tiempo muestra ese mes.",
+    facts: ["424 sismos · todos a menos de 70 km", "Máximo: M 7.2 · 10 km · 4 abr 2010", "Fallas transformantes y extensionales"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(65);
+      c.layers({ terrain: true, slab: false, volcanoes: true, plates: true, labels: true });
+      c.span("all");
+      c.select(c.featured.sierra2010 ?? null);
+      c.view("gulf");
+    },
+  },
+  {
+    kicker: "07 · Magnitud y profundidad",
+    title: "Los grandes no son los profundos",
+    body: "Los 12 sismos de M 7 o más de la caja comenzaron a menos de 50 km: entre 10 y 48 km. Ninguno alcanzó los 70 km. Solo 16 de los 98 sismos de M 6 o más ocurrieron a 70 km o más, y el mayor de ellos fue un M 6.2 en Guatemala a 272 km. Los sismos grandes se concentran cerca de la superficie, en la interfaz entre placas o dentro de la corteza; la losa profunda produce sismos moderados.",
+    facts: ["12 de M 7+ · todos a menos de 50 km", "16 de 98 M 6+ a 70 km o más", "M 6+ más profundo: M 6.2 a 272 km (Guatemala)"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: true, slab: false, volcanoes: true, plates: true, labels: true });
+      c.span("all");
+      c.select(c.featured.michoacan ?? null);
+      c.view("3d");
+    },
+  },
+  {
+    kicker: "08 · 2025",
+    title: "Un año reciente, día a día",
+    body: "En 2025 el catálogo registró 99 sismos M 4.5+: 75 a menos de 70 km y 24 entre 70 y 300 km. El mayor fue un M 6.2 cerca de Aquila, Michoacán, el 12 de enero, a 39 km; el más profundo, un M 5.8 en Chiapas el 5 de mayo, a 261 km, el sismo más profundo en México de todo el periodo. La línea de tiempo recorre el año día a día.",
+    facts: ["99 sismos en 2025", "Mayor: M 6.2 · Aquila, Michoacán · 39 km", "Más profundo en México: M 5.8 · 261 km · 5 may"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: true, slab: false, volcanoes: true, plates: true, labels: true });
+      c.span("2025");
+      c.select(c.featured.chiapas2025 ?? null);
+      c.view("map");
+    },
+  },
 ];

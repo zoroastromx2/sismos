@@ -246,6 +246,7 @@ def main():
     mags = np.array([r[2] for r in rows])
     depths = np.array([r[3] for r in rows])
     lats = np.array([r[4] for r in rows])
+    lons = np.array([r[5] for r in rows])
     secs = np.array([r[0] for r in rows])
     ids = [r[1] for r in rows]
     places = [r[6] for r in rows]
@@ -268,6 +269,12 @@ def main():
     inter = depths >= 70
     south_inter = int((inter & (lats >= 14) & (lats < 18)).sum())
     north_inter = int((inter & (lats >= 19)).sum())
+    gulf = (lons < -108.5) & (lats > 22.0)
+    apr2010 = (secs >= ysecs(2010, 4)) & (secs < ysecs(2010, 5))
+    y2025m = (secs >= ysecs(2025)) & (secs < ysecs(2026))
+    m7 = mags >= 7
+    m6 = mags >= 6
+    m6deep = m6 & inter
 
     facts = {
         "total": len(rows),
@@ -280,11 +287,24 @@ def main():
         "intermediateSouth": south_inter,
         "intermediateNorth": north_inter,
         "volcanoes": len(volcanoes),
+        "gulf": {"count": int(gulf.sum()), "ge70": int((gulf & inter).sum()),
+                 "maxMag": float(mags[gulf].max())},
+        "apr2010": {"count": int(apr2010.sum()), "gulfCount": int((apr2010 & gulf).sum()),
+                    "maxMag": float(mags[apr2010].max())},
+        "magDepth": {"m7MaxDepth": round(float(depths[m7].max()), 1), "m7MinDepth": round(float(depths[m7].min()), 1),
+                     "m6Deep": int(m6deep.sum()), "m6DeepMax": round(float(depths[m6deep].max()), 1)},
+        "y2025": {"maxMag": float(mags[y2025m].max()),
+                  "maxMagDepth": round(float(depths[y2025m][np.argmax(mags[y2025m])]), 1),
+                  "deepestDepth": round(float(depths[y2025m].max()), 1),
+                  "deepestMag": float(mags[y2025m][np.argmax(depths[y2025m])]),
+                  "shallow": int((y2025m & ~inter).sum()), "intermediate": int((y2025m & inter).sum())},
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
         if eid in by_id:
             featured[key] = by_id[eid]
+    featured["sierra2010"] = next(i for i, p in enumerate(places) if "Sierra El Mayor" in p)
+    featured["chiapas2025"] = deepest_mx
 
     # comprobaciones de integridad de los datos generados
     assert len(rows) > 0, "catálogo vacío"
@@ -293,7 +313,10 @@ def main():
     assert slab["cols"] == 541 and slab["rows"] == 261 and slab["maxDepth"] > 0, "losa inesperada"
     assert terrain["cols"] == 641 and terrain["rows"] == 381, "terreno inesperado"
     assert len(volcanoes) == 46, f"volcanes inesperados: {len(volcanoes)}"
-    assert {"tehuantepec", "puebla"} <= set(featured), "faltan eventos destacados"
+    assert {"tehuantepec", "puebla", "michoacan", "sierra2010", "chiapas2025"} <= set(featured), "faltan eventos destacados"
+    assert facts["gulf"]["ge70"] == 0 and facts["gulf"]["count"] > 400, "Golfo: se esperaban solo sismos someros"
+    assert facts["magDepth"]["m7MaxDepth"] < 50 and facts["magDepth"]["m6Deep"] > 0, "relación magnitud–profundidad inesperada"
+    assert facts["y2025"]["shallow"] + facts["y2025"]["intermediate"] == y2025, "2025 no suma"
 
     scene = {
         "retrieved": retrieved,

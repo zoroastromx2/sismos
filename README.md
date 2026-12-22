@@ -20,8 +20,9 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
 - **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
   levantar superficie (0–120 km), corte E–O o N–S con posición ajustable y rejilla
   de 100 km en profundidad / 200 km a lo largo, vistas 3D, Mapa y Sección.
-- **Historia:** 5 capítulos con navegación; cada uno fija capas, corte, tiempo y
-  vista. La línea de tiempo reproduce 2000–2025, 2025 o septiembre de 2017.
+- **Historia:** 8 capítulos con navegación; cada uno fija capas, corte, tiempo y
+  vista. La línea de tiempo reproduce 2000–2025, 2025, septiembre de 2017 o
+  abril de 2010.
 - **Ficha:** clic en un sismo muestra magnitud, profundidad, fecha UTC y enlace a
   USGS; el sismo seleccionado se marca con un anillo y una línea vertical.
 

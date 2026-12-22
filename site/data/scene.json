@@ -61,11 +61,37 @@
   },
   "intermediateSouth": 548,
   "intermediateNorth": 2,
-  "volcanoes": 46
+  "volcanoes": 46,
+  "gulf": {
+   "count": 424,
+   "ge70": 0,
+   "maxMag": 7.2
+  },
+  "apr2010": {
+   "count": 35,
+   "gulfCount": 25,
+   "maxMag": 7.2
+  },
+  "magDepth": {
+   "m7MaxDepth": 48.0,
+   "m7MinDepth": 10.0,
+   "m6Deep": 16,
+   "m6DeepMax": 272.0
+  },
+  "y2025": {
+   "maxMag": 6.2,
+   "maxMagDepth": 39.0,
+   "deepestDepth": 261.0,
+   "deepestMag": 5.8,
+   "shallow": 75,
+   "intermediate": 24
+  }
  },
  "featured": {
   "tehuantepec": 1948,
   "puebla": 2070,
-  "michoacan": 2660
+  "michoacan": 2660,
+  "sierra2010": 1015,
+  "chiapas2025": 2942
  }
 }

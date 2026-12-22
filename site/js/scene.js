@@ -633,8 +633,20 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove 
     const theta = ew ? 0 : -Math.PI / 2;
     return { target, dist, theta, phi, up: UP_Y.clone() };
   }
+  function poseGulf() {
+    // noroeste: península de Baja California y Golfo de California
+    const aspect = Math.max(0.4, camera.aspect);
+    return {
+      target: new THREE.Vector3(xOf(-111.2), -40, zOf(28.2)),
+      dist: Math.max(2350, 1900 / aspect),
+      theta: -0.42, phi: 1.02, up: UP_Y.clone(),
+    };
+  }
   function presetPose(name) {
-    return name === "map" ? poseMap() : name === "section" ? poseSection() : pose3d();
+    if (name === "map") return poseMap();
+    if (name === "section") return poseSection();
+    if (name === "gulf") return poseGulf();
+    return pose3d();
   }
 
   function setView(name, { fly = true } = {}) {

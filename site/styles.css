@@ -97,8 +97,8 @@ main {
 }
 .chnav button:hover { border-color: #ffffff44; color: #fff; }
 .chnav button:disabled { opacity: .3; cursor: default; }
-.pips { display: flex; gap: 7px; }
-.pips button { width: 20px; height: 12px; padding: 0; position: relative; }
+.pips { display: flex; gap: 6px; }
+.pips button { width: 16px; height: 12px; padding: 0; position: relative; }
 .pips button::before {
   content: ""; position: absolute; left: 0; top: 4px; width: 100%; height: 4px; border-radius: 2px;
   background: #ffffff24;
