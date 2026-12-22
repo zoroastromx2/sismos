@@ -116,10 +116,12 @@ def slab_xyz_grid(rows, step=0.05, lon0=-113.0, lon1=-79.0, lat0=3.0, lat1=27.0)
 
 
 def build_slab(force):
-    item = requests.get("https://www.sciencebase.gov/catalog/item/5aa31127e4b0b1c392ea3e68",
-                        params={"format": "json"}, headers=UA, timeout=60).json()
-    f = next(x for x in item["files"] if x["name"] == "cam_slab2_dep_02.24.18.xyz")
-    path = fetch(f["url"], "slab2_cam_dep.xyz", force=force)
+    path = RAW / "slab2_cam_dep.xyz"
+    if force or not path.exists() or path.stat().st_size == 0:
+        item = requests.get("https://www.sciencebase.gov/catalog/item/5aa31127e4b0b1c392ea3e68",
+                            params={"format": "json"}, headers=UA, timeout=90).json()
+        f = next(x for x in item["files"] if x["name"] == "cam_slab2_dep_02.24.18.xyz")
+        path = fetch(f["url"], "slab2_cam_dep.xyz", force=force)
     grid = slab_xyz_grid(path.read_text(encoding="utf-8").splitlines())
     # recorte a la caja: lon -113..-86, lat 27..14 (filas de norte a sur)
     c1 = int(round((-86.0 - (-113.0)) / 0.05)) + 1
@@ -389,6 +391,102 @@ def build_rupture(force):
     return {k: meta[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm", "maxSlip", "maxTrup", "duration")} | {"patches": len(patches)}
 
 
+def build_shakemaps(rows, terrain_meta, terrain_arr, force):
+    """ShakeMap (MMI) compacto para los sismos M6+ que lo tienen: grilla + contornos."""
+    raw_dir = RAW / "shakemaps"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    tm = terrain_meta
+    sel = [(i, r[1], r[2]) for i, r in enumerate(rows) if r[2] >= 6.0]
+    grids = bytearray()
+    events, contours = {}, {}
+    for i, eid, mag in sel:
+        det = RAW / "details" / f"{eid}.geojson"
+        if not det.exists() or det.stat().st_size == 0:
+            continue
+        d = json.loads(det.read_text(encoding="utf-8"))
+        sms = d["properties"].get("products", {}).get("shakemap", [])
+        cand = [p for p in sms if "download/coverage_mmi_low_res.covjson" in p.get("contents", {})
+                and "download/cont_mmi.json" in p.get("contents", {})]
+        if not cand:
+            continue
+        cand.sort(key=lambda p: p.get("properties", {}).get("process-timestamp", ""))
+        p = cand[-1]
+        cont = p["contents"]
+        cov_path = raw_dir / f"{eid}_cov.json"
+        cont_path = raw_dir / f"{eid}_cont.json"
+        for path, key in ((cov_path, "download/coverage_mmi_low_res.covjson"), (cont_path, "download/cont_mmi.json")):
+            if force or not path.exists() or path.stat().st_size == 0:
+                r = requests.get(cont[key]["url"], headers=UA, timeout=90)
+                r.raise_for_status()
+                path.write_bytes(r.content)
+        cov = json.loads(cov_path.read_text(encoding="utf-8"))
+        reg = cov["ranges"]["MMI"]
+        ax = cov["domain"]["axes"]
+        x0, x1, nx = float(ax["x"]["start"]), float(ax["x"]["stop"]), int(ax["x"]["num"])
+        y0, y1, ny = float(ax["y"]["start"]), float(ax["y"]["stop"]), int(ax["y"]["num"])
+        vals = np.array(reg["values"], dtype=np.float64)
+        if reg.get("axisNames") == ["x", "y"]:
+            vals = vals.reshape(nx, ny).T
+        else:
+            vals = vals.reshape(ny, nx)
+        dx = (x1 - x0) / (nx - 1)
+        dy = (y1 - y0) / (ny - 1)
+        q = np.clip(np.rint(vals * 10), 0, 127).astype(np.int8)
+        offset = len(grids)
+        grids.extend(q.tobytes())
+        # intensidad máxima sobre tierra (usando la rejilla de terreno)
+        lons = x0 + np.arange(nx) * dx
+        lats = y0 + np.arange(ny) * dy
+        ci = np.rint((lons - tm["lon0"]) / tm["step"]).astype(int)
+        ri = np.rint((tm["lat0"] - lats) / tm["step"]).astype(int)
+        vc = (ci >= 0) & (ci < tm["cols"])
+        vr = (ri >= 0) & (ri < tm["rows"])
+        max_land = None
+        if vc.any() and vr.any():
+            sub_elev = terrain_arr[np.ix_(ri[vr], ci[vc])]
+            sub_mmi = vals[np.ix_(vr, vc)]
+            mask = sub_elev > 0
+            if mask.any():
+                max_land = float(sub_mmi[mask].max())
+        events[str(i)] = {
+            "offset": offset, "cols": nx, "rows": ny,
+            "x0": round(x0, 5), "y0": round(y0, 5), "dx": round(dx, 6), "dy": round(dy, 6),
+            "maxLand": None if max_land is None else round(max_land, 1),
+            "maxGrid": round(float(vals.max()), 1),
+            "version": str(p.get("properties", {}).get("version", "")),
+            "timestamp": p.get("properties", {}).get("process-timestamp", ""),
+        }
+        cc = json.loads(cont_path.read_text(encoding="utf-8"))
+        lev = []
+        for f in cc.get("features", []):
+            v = float(f["properties"]["value"])
+            if v < 2.5 or v > 9.5:
+                continue
+            geom = f["geometry"]
+            lines = geom["coordinates"] if geom["type"] == "MultiLineString" else [geom["coordinates"]]
+            out_lines = []
+            for line in lines:
+                if len(line) < 2:
+                    continue
+                arr, last = [], None
+                for pt in line:
+                    p2 = [round(float(pt[0]), 3), round(float(pt[1]), 3)]
+                    if last is None or p2 != last:
+                        arr.extend(p2)
+                        last = p2
+                if len(arr) >= 4:
+                    out_lines.append(arr)
+            if out_lines:
+                lev.append({"v": v, "lines": out_lines})
+        contours[str(i)] = lev
+    (OUT / "shakemaps.bin").write_bytes(bytes(grids))
+    (OUT / "shakemaps.json").write_text(json.dumps({"events": events}, separators=(",", ":")), encoding="utf-8")
+    (OUT / "shakemaps_contours.json").write_text(json.dumps(contours, separators=(",", ":")), encoding="utf-8")
+    print(f"  sacudida: {len(events)} eventos con ShakeMap, {len(grids) / 1024:.0f} KB de grillas, "
+          f"{len((OUT / 'shakemaps_contours.json').read_bytes()) / 1024:.0f} KB de contornos")
+    return {"count": len(events)}
+
+
 def haversine_km(a, b):
     lon1, lat1 = a
     lon2, lat2 = b
@@ -464,6 +562,8 @@ def main():
     rows = build_quakes(args.force)
     slab = build_slab(args.force)
     terrain = build_terrain(args.force)
+    terrain_arr = np.frombuffer((OUT / "terrain.bin").read_bytes(), dtype="<i2").reshape(terrain["rows"], terrain["cols"])
+    shakemaps = build_shakemaps(rows, terrain, terrain_arr, args.force)
     volcanoes = build_layers(args.force, rows)
     mechs = build_mechanisms(rows, args.force)
     rupture = build_rupture(args.force)
@@ -566,6 +666,7 @@ def main():
         "history1985": history1985,
         "sep19": sep19_facts,
         "annual": annual_facts,
+        "shakemaps": shakemaps,
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -596,6 +697,8 @@ def main():
     assert annual_facts["maxYear"] == 2017 and annual_facts["max"] == 282, "año pico inesperado"
     assert annual_facts["minYear"] == 2003 and annual_facts["min"] == 61, "año mínimo inesperado"
     assert annual_facts["average"] == 116.0, "promedio anual inesperado"
+    assert shakemaps["count"] >= 70, f"ShakeMaps insuficientes: {shakemaps['count']}"
+    assert (OUT / "shakemaps.bin").stat().st_size > 500000, "grillas de sacudida vacías"
 
     scene = {
         "retrieved": retrieved,

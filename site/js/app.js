@@ -299,7 +299,9 @@ function selectVolcano(i) {
   if (selected >= 0) {
     selected = -1;
     scene.setSelected(-1);
+    scene.setShake(-1);
     $("#card").hidden = true;
+    updateShakeUI();
   }
   hideTip();
   const v = data.volcanoes[idx];
@@ -326,10 +328,12 @@ function selectEvent(i) {
   selected = i == null ? -1 : i;
   scene.setSelected(selected);
   const card = $("#card");
-  if (selected < 0) { card.hidden = true; return; }
+  if (selected < 0) { card.hidden = true; scene.setShake(-1); updateShakeUI(); return; }
   const hist = overlay || !!scene.state.history;
   const idx = overlay ? data.history.featured.mainshock : selected;
   const ds = hist ? data.history : data;
+  const shake = !hist ? data.shakemaps?.events?.[String(selected)] : null;
+  scene.setShake(!hist ? selected : -1);
   const mt = ds.magTypes?.[idx];
   $("#card-title").textContent = ds.places[idx] || "Sismo";
   $("#card-mag").textContent = "M " + ds.mag[idx].toFixed(1) + (mt ? " · " + mt : "");
@@ -360,6 +364,18 @@ function selectEvent(i) {
         : "≈ " + Math.abs(rel) + " km " + (rel > 0 ? "por debajo" : "por encima") + " de la losa (Slab2)";
     } else slabEl.hidden = true;
   }
+  // sacudida máxima en tierra (ShakeMap)
+  const shakeEl = $("#card-shake");
+  if (shakeEl) {
+    if (shake) {
+      shakeEl.hidden = false;
+      shakeEl.textContent = "Sacudida máxima en tierra: MMI " + (shake.maxLand ?? shake.maxGrid).toFixed(1) + " · USGS ShakeMap";
+    } else if (!hist && data.mag[idx] >= 6) {
+      shakeEl.hidden = false;
+      shakeEl.textContent = "Sin ShakeMap del USGS para este sismo";
+    } else shakeEl.hidden = true;
+  }
+  updateShakeUI();
   // hora local de Ciudad de México
   const locEl = $("#card-local");
   if (locEl) {
@@ -417,8 +433,18 @@ function syncCutUI() {
   $("#cut-out").textContent = txt;
   pos.setAttribute("aria-valuetext", txt);
 }
+function updateShakeUI() {
+  const sg = $("#shake-group");
+  if (!sg || !scene) return;
+  const overlay = selected === data.n && scene.state.sep19;
+  const ev = selected >= 0 && !scene.state.history && !overlay
+    ? data.shakemaps?.events?.[String(selected)] : null;
+  const show = !!(ev && scene.state.layers.shaking);
+  sg.hidden = !show;
+  if (show) $("#shake-max").textContent = "MMI " + (ev.maxLand ?? ev.maxGrid).toFixed(1);
+}
 function syncAll() {
-  syncLayers(); syncDepth(); syncMinMag(); syncLift(); syncCutUI(); syncSpanButtons();
+  syncLayers(); syncDepth(); syncMinMag(); syncLift(); syncCutUI(); syncSpanButtons(); updateShakeUI();
 }
 function markView(name) {
   all("[data-view]").forEach((b) => press(b, b.dataset.view === name));
@@ -613,6 +639,7 @@ function wireUI() {
 
   all("[data-layer]").forEach((b) => b.addEventListener("change", () => {
     scene.setLayers({ [b.dataset.layer]: b.checked });
+    if (b.dataset.layer === "shaking") updateShakeUI();
   }));
   all("[data-depth]").forEach((b) => b.addEventListener("click", () => {
     scene.setDepthScale(+b.dataset.depth);

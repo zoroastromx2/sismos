@@ -53,6 +53,8 @@ export async function loadData(progress) {
   const files = [
     ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"], ["mechs.json", "json"],
     ["rupture.json", "json"], ["history1985.json", "json"],
+    ["shakemaps.json", "json"], ["shakemaps_contours.json", "json"],
+    ["shakemaps.bin", "arrayBuffer"],
     ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["terrain.bin", "arrayBuffer"],
   ];
   let done = 0;
@@ -63,7 +65,8 @@ export async function loadData(progress) {
     progress(++done / files.length);
     return value;
   };
-  const [meta, events, layers, mechs, rupture, history, qb, sb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
+  const [meta, events, layers, mechs, rupture, history, shakeMeta, shakeContours, shkBuf, qb, sb, tb] =
+    await Promise.all(files.map(([n, t]) => get(n, t)));
   const n = meta.count;
   const q = new DataView(qb);
   const lon = new Float32Array(n), lat = new Float32Array(n), depth = new Float32Array(n);
@@ -123,5 +126,6 @@ export async function loadData(progress) {
     mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])),
     mechCell: new Map(mechs.entries.map((e, k) => [e.i, k])), rupture,
     history: historyData,
+    shakemaps: { events: shakeMeta.events, contours: shakeContours, grid: new Int8Array(shkBuf) },
   };
 }

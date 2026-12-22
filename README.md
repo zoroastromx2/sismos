@@ -28,6 +28,10 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   sismos de M 6+ (tensores de momento; atlas `mechs.png`), ficha con tipo de
   falla (inversa, normal o transcurrente) y filtro de magnitud mínima
   (M 4.5+ / 5+ / 6+ / 7+).
+- **Sacudida (ShakeMap):** al seleccionar un sismo M 6+ con ShakeMap del USGS
+  (74 de 98) se pinta la intensidad de Mercalli sobre tierra y contornos finos
+  sobre el mar, con leyenda de colores e intensidad máxima en tierra en la
+  ficha. Capa «Sacudida» activada por defecto en Capas.
 - **Ruptura finita 2017:** modelo FFM del USGS para el M 8.2 de Tehuantepec
   (192 parches, 240 × 79 km, deslizamiento hasta 17.3 m, ~99 s); animación que
   enciende cada parche al iniciar su deslizamiento, con botón «Animar».
@@ -100,6 +104,7 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 | --- | --- | --- |
 | USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-22 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
 | USGS detalles de evento | mecanismos focales y ruptura finita | tensores de momento M 6+; FFM.geojson del M 8.2 de Tehuantepec (192 parches) |
+| USGS ShakeMap | sacudida (MMI) | grilla MMI de baja resolución + contornos `cont_mmi.json` de 74 sismos M 6+ |
 | USGS ComCat histórico | serie de 1985 | 33 sismos M 4.5+ del 19 sep al 31 dic 1985; mecanismo GCMT del M 8.0 |
 | Slab2, Central America (`cam`) | losa de Cocos | grilla 0.05°; Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
 | GMRT GridServer | relieve y batimetría | resolución `med`, remuestreada a 0.05°; Ryan et al. (2009) |

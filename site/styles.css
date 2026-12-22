@@ -220,6 +220,10 @@ optgroup, option { background: #0b1218; color: var(--ink); }
 .vstates i.hot { background: #ff5a26; box-shadow: 0 0 5px #ff5a26; }
 .vstates i.warm { background: #b06a45; }
 .vstates b { color: var(--soft); font-weight: 600; }
+.shake-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 7px; }
+.shake-legend span { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--soft); }
+.shake-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; box-shadow: 0 0 0 1px #0008; }
+#shake-group b { color: var(--soft); font-weight: 600; }
 #compass {
   position: absolute; right: 14px; bottom: 14px; z-index: 1; width: 40px; display: flex;
   flex-direction: column; align-items: center; gap: 1px; pointer-events: none; opacity: .88;

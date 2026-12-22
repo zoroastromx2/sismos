@@ -236,7 +236,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     depthScale: 1,
     lift: 0,
     cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
-    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false, volcanoLabels: false },
+    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false, volcanoLabels: false, shaking: true },
     history: false,
     sep19: false,
     viewName: "3d",
@@ -275,6 +275,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const tRows = Math.floor((tm.rows - 1) / STRIDE) + 1;
   const tPos = new Float32Array(tCols * tRows * 3);
   const tCol = new Float32Array(tCols * tRows * 3);
+  const tLon = new Float32Array(tCols * tRows);
+  const tLat = new Float32Array(tCols * tRows);
+  const tLand = new Uint8Array(tCols * tRows);
   const elevToY = m => clamp(m, -11000, 6000) / 1000 * RELIEF;
   for (let j = 0; j < tRows; j++) {
     const gr = j * STRIDE;
@@ -289,6 +292,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       tPos[k * 3 + 2] = zOf(lat);
       const c = terrainColor(h);
       tCol[k * 3] = c.r; tCol[k * 3 + 1] = c.g; tCol[k * 3 + 2] = c.b;
+      tLon[k] = lon; tLat[k] = lat; tLand[k] = h > 0 ? 1 : 0;
     }
   }
   const tIdx = new Uint32Array((tCols - 1) * (tRows - 1) * 6);
@@ -309,6 +313,100 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   clippedMats.push(terrainMat);
   const terrainMesh = new THREE.Mesh(tGeo, terrainMat);
   terrainGroup.add(terrainMesh);
+
+  // sacudida (ShakeMap): relleno de color sobre tierra + contornos finos sobre tierra y mar
+  const MMI_BANDS = [
+    [2.5, [191, 204, 255]], [3.5, [142, 232, 255]], [4.5, [122, 249, 192]], [5.5, [255, 255, 92]],
+    [6.5, [255, 195, 0]], [7.5, [255, 122, 0]], [8.5, [255, 42, 42]], [9.5, [255, 64, 255]],
+  ];
+  const mmiColor = (m) => {
+    let col = MMI_BANDS[0][1];
+    for (const [th, rgb] of MMI_BANDS) if (m >= th) col = rgb;
+    return col;
+  };
+  const mmiColorLinear = (m) => {
+    const c = mmiColor(m);
+    return new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+  };
+  const shakeGeo = new THREE.BufferGeometry();
+  shakeGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+  const shakeAttr = new THREE.BufferAttribute(new Float32Array(tCols * tRows * 4), 4);
+  shakeGeo.setAttribute("aShake", shakeAttr);
+  shakeGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
+  const shakeMat = new THREE.ShaderMaterial({
+    vertexShader: `attribute vec4 aShake; varying vec4 vShake;
+      void main() { vShake = aShake; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec4 vShake;
+      void main() { if (vShake.a < 0.02) discard; gl_FragColor = vec4(vShake.rgb, vShake.a); }`,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  clippedMats.push(shakeMat);
+  const shakeMesh = new THREE.Mesh(shakeGeo, shakeMat);
+  shakeMesh.visible = false;
+  shakeMesh.renderOrder = 1;
+  terrainGroup.add(shakeMesh);
+  const shakeLineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false });
+  clippedMats.push(shakeLineMat);
+  const shakeLines = new THREE.LineSegments(new THREE.BufferGeometry(), shakeLineMat);
+  shakeLines.visible = false;
+  shakeLines.renderOrder = 1;
+  terrainGroup.add(shakeLines);
+  let shakeIdx = -1;
+  function applyShake() {
+    const ev = state.layers.shaking && shakeIdx >= 0 ? data.shakemaps?.events?.[String(shakeIdx)] : null;
+    if (!ev) { shakeMesh.visible = false; shakeLines.visible = false; return; }
+    const grid = data.shakemaps.grid;
+    const { offset, cols, rows, x0, y0, dx, dy } = ev;
+    const sample = (lo, la) => {
+      const fx = (lo - x0) / dx, fy = (la - y0) / dy;
+      if (fx < 0 || fy < 0 || fx > cols - 1 || fy > rows - 1) return 0;
+      const c0 = Math.min(cols - 2, Math.floor(fx)), r0 = Math.min(rows - 2, Math.floor(fy));
+      const a = fx - c0, b = fy - r0, i00 = offset + r0 * cols + c0;
+      return ((grid[i00] * (1 - a) + grid[i00 + 1] * a) * (1 - b)
+        + (grid[i00 + cols] * (1 - a) + grid[i00 + cols + 1] * a) * b) / 10;
+    };
+    const arr = shakeAttr.array, nv = tCols * tRows;
+    for (let k = 0; k < nv; k++) {
+      const o = k * 4;
+      if (!tLand[k]) { arr[o + 3] = 0; continue; }
+      const m = sample(tLon[k], tLat[k]);
+      if (m < 2.5) { arr[o + 3] = 0; continue; }
+      const c = mmiColor(m);
+      arr[o] = c[0] / 255; arr[o + 1] = c[1] / 255; arr[o + 2] = c[2] / 255; arr[o + 3] = 0.62;
+    }
+    shakeAttr.needsUpdate = true;
+    shakeMesh.visible = true;
+    const levels = data.shakemaps.contours?.[String(shakeIdx)] || [];
+    const pos = [], col = [];
+    for (const lev of levels) {
+      const c = mmiColorLinear(lev.v);
+      for (const line of lev.lines) {
+        let prev = null;
+        for (let p = 0; p < line.length; p += 2) {
+          const lo = line[p], la = line[p + 1];
+          const e = data.elevAt(lo, la) / 1000 * RELIEF;
+          const v = [xOf(lo), (e > 0 ? e : 0) + 6, zOf(la)];
+          if (prev) {
+            pos.push(prev[0], prev[1], prev[2], v[0], v[1], v[2]);
+            col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+          }
+          prev = v;
+        }
+      }
+    }
+    if (pos.length) {
+      shakeLines.geometry.dispose();
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      shakeLines.geometry = g;
+      shakeLines.visible = true;
+    } else shakeLines.visible = false;
+  }
+  function setShake(i) {
+    shakeIdx = i == null ? -1 : i;
+    applyShake();
+  }
 
   // línea de costa (queda a nivel del mar cuando se levanta la superficie)
   const coastGroup = new THREE.Group();
@@ -1161,6 +1259,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     overlay1985.visible = state.sep19;
     overlay1985.material.depthTest = !topdown;
     applySlabVisibility();
+    applyShake();
     updateStem();
   }
   function setHistory(on) {
@@ -1725,7 +1824,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory, setSep19,
-    setView, setViewFast, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano,
+    setView, setViewFast, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake,
     state, view, LIFT_MAX,
   };
 }

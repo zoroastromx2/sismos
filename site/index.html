@@ -63,6 +63,7 @@
         </dl>
         <p id="card-mech" class="card-mech" hidden></p>
         <p id="card-slab" class="card-note" hidden></p>
+        <p id="card-shake" class="card-note" hidden></p>
         <p id="card-local" class="card-note" hidden></p>
         <div id="card-beach" class="card-beach" hidden role="img" aria-label="Mecanismo focal, esfera inferior"></div>
         <a id="card-link" href="#" target="_blank" rel="noopener">Ver ficha en USGS →</a>
@@ -96,6 +97,7 @@
           <label><input type="checkbox" data-layer="plates" checked> Placas</label>
           <label><input type="checkbox" data-layer="labels" checked> Etiquetas</label>
           <label title="Mecanismos focales del USGS para M 6 o más"><input type="checkbox" data-layer="mechanisms"> Mecanismos</label>
+          <label title="Colorea la sacudida del USGS (ShakeMap) al seleccionar un sismo"><input type="checkbox" data-layer="shaking" checked> Sacudida</label>
           <label class="wide" title="Mostrar los nombres de los volcanes visibles"><input type="checkbox" data-layer="volcanoLabels"> Nombres de volcanes</label>
         </div>
       </section>
@@ -150,6 +152,21 @@
           <button type="button" data-view="map" aria-pressed="false">Mapa</button>
           <button type="button" data-view="section" aria-pressed="false">Sección</button>
         </div>
+      </section>
+
+      <section class="group" id="shake-group" hidden>
+        <h3>Sacudida · ShakeMap (Mercalli)</h3>
+        <div class="shake-legend">
+          <span><i style="background:#bfccff"></i>II–III</span>
+          <span><i style="background:#8ee8ff"></i>IV</span>
+          <span><i style="background:#7af9c0"></i>V</span>
+          <span><i style="background:#ffff5c"></i>VI</span>
+          <span><i style="background:#ffc300"></i>VII</span>
+          <span><i style="background:#ff7a00"></i>VIII</span>
+          <span><i style="background:#ff2a2a"></i>IX</span>
+          <span><i style="background:#ff40ff"></i>X+</span>
+        </div>
+        <p class="lg-note">Color sobre tierra y líneas finas sobre el mar. Intensidad máxima en tierra: <b id="shake-max"></b> (USGS ShakeMap).</p>
       </section>
 
       <section class="group" id="rupture-group">
