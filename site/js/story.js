@@ -188,4 +188,21 @@ export const CHAPTERS = [
       c.sep19(true);
     },
   },
+  {
+    kicker: "13 · El catálogo en el tiempo",
+    title: "Veintiséis años en una línea de tiempo",
+    body: "El catálogo reúne 3,015 sismos M 4.5+ entre 2000 y 2025: un promedio de 116 al año. La mayoría de los años ronda entre 80 y 130, pero algunos se disparan: 2017 tuvo 282 (9.4 % del total) por los sismos de Tehuantepec y Puebla y sus réplicas; 2012 llegó a 189 y 2007 a 149. El año más tranquilo fue 2003, con 61. La animación recorre los 26 años mes a mes; pulsa «Reproducir» para verlo de nuevo.",
+    facts: ["3,015 sismos · 116 al año en promedio", "2017: 282 sismos (9.4 %)", "Mínimo: 61 en 2003 · máximo: 282 en 2017"],
+    apply(c) {
+      c.cut({ on: false, dir: "ew", lat: 15.4, lon: -97 });
+      c.depthScale(1);
+      c.lift(0);
+      c.layers({ terrain: true, slab: false, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false });
+      c.minMag(4.5);
+      c.span("all");
+      c.select(null);
+      c.view("map");
+      c.playAll();
+    },
+  },
 ];

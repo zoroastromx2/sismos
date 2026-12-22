@@ -136,6 +136,27 @@
    "pAnyPairSameDay": 0.167,
    "pFixedDateTwo": 0.00049,
    "pFixedDateOne": 0.032
+  },
+  "annual": {
+   "average": 116.0,
+   "maxYear": 2017,
+   "max": 282,
+   "minYear": 2003,
+   "min": 61,
+   "top": [
+    [
+     2017,
+     282
+    ],
+    [
+     2012,
+     189
+    ],
+    [
+     2007,
+     149
+    ]
+   ]
   }
  },
  "featured": {

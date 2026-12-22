@@ -321,6 +321,13 @@ const ctrl = {
   rupture() { startRupture(); },
   lift(km) { scene.setLift(km); syncLift(); },
   span(key) { setSpan(key, "end"); },
+  playAll() {
+    stopPlay();
+    k = 0;
+    $("#time").value = 0;
+    applyTime();
+    startPlay();
+  },
   select(i) { selectEvent(i); },
   view(name) { scene.setView(name); markView(name); },
   get featured() { return data.meta.featured; },

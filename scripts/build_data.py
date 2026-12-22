@@ -529,6 +529,16 @@ def main():
         "pFixedDateOne": round(p_fixed_one, 3),
     }
 
+    year_counts = Counter(d.year for d in dt_list)
+    top_years = sorted(year_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    annual_facts = {
+        "average": round(len(rows) / len(year_counts), 1),
+        "maxYear": int(top_years[0][0]), "max": int(top_years[0][1]),
+        "minYear": int(min(year_counts, key=lambda y: (year_counts[y], y))),
+        "min": int(min(year_counts.values())),
+        "top": [[int(y), int(c)] for y, c in top_years[:3]],
+    }
+
     facts = {
         "total": len(rows),
         "shallow": counts_edges(depths),
@@ -555,6 +565,7 @@ def main():
         "rupture": rupture,
         "history1985": history1985,
         "sep19": sep19_facts,
+        "annual": annual_facts,
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -582,6 +593,9 @@ def main():
     assert 370 <= history1985["cdmxKm"] <= 400, "distancia a CDMX inesperada"
     assert sep19_facts["catalogCount"] == 19 and sep19_facts["m7Years"] == [2017, 2022], "19 de septiembre inesperado"
     assert sep19_facts["m7RepeatedDates"].get("09-19") == 2 and sep19_facts["m7RepeatedDates"].get("09-08") == 2, "fechas repetidas inesperadas"
+    assert annual_facts["maxYear"] == 2017 and annual_facts["max"] == 282, "año pico inesperado"
+    assert annual_facts["minYear"] == 2003 and annual_facts["min"] == 61, "año mínimo inesperado"
+    assert annual_facts["average"] == 116.0, "promedio anual inesperado"
 
     scene = {
         "retrieved": retrieved,
