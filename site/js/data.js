@@ -106,12 +106,22 @@ export async function loadData(progress) {
     mech: history.mech || {}, featured: history.featured,
     cdmxKm: history.cdmxKm, firstMonth: history.firstMonth,
   };
+  const slabArr = new Int16Array(sb);
+  const sm = meta.slab;
+  // Profundidad (km) del techo de la losa Slab2 en el punto más cercano, o null si no hay modelo.
+  const slabDepthAt = (lo, la) => {
+    const c = Math.round((lo - sm.lon0) / sm.step), r = Math.round((sm.lat0 - la) / sm.step);
+    if (r < 0 || r >= sm.rows || c < 0 || c >= sm.cols) return null;
+    const v = slabArr[r * sm.cols + c];
+    return v === -32768 ? null : v / 10;
+  };
   return {
     meta, n, lon, lat, depth, mag, time,
     ids: events.ids, places: events.places, magTypes: events.magTypes,
-    slab: new Int16Array(sb), terrain, elevAt,
+    slab: slabArr, terrain, elevAt, slabDepthAt,
     volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
-    mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])), rupture,
+    mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])),
+    mechCell: new Map(mechs.entries.map((e, k) => [e.i, k])), rupture,
     history: historyData,
   };
 }

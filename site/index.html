@@ -14,6 +14,7 @@
   <header class="top">
     <a class="brand" href="./">Sismos de México</a>
     <nav aria-label="Enlaces">
+      <button id="reset-map" type="button" title="Volver al inicio">Reiniciar</button>
       <a href="#fuentes">Fuentes y método</a>
       <button id="export" type="button" title="Descargar la vista actual como PNG">Descargar imagen</button>
       <a href="https://github.com/zoroastromx2/sismos" target="_blank" rel="noopener">GitHub</a>
@@ -61,7 +62,22 @@
           <div><dt>Fecha (UTC)</dt><dd id="card-date"></dd></div>
         </dl>
         <p id="card-mech" class="card-mech" hidden></p>
+        <p id="card-slab" class="card-note" hidden></p>
+        <p id="card-local" class="card-note" hidden></p>
+        <div id="card-beach" class="card-beach" hidden role="img" aria-label="Mecanismo focal, esfera inferior"></div>
         <a id="card-link" href="#" target="_blank" rel="noopener">Ver ficha en USGS →</a>
+      </div>
+      <div id="vcard" class="card" hidden>
+        <button id="vcard-close" class="x" type="button" aria-label="Cerrar ficha">×</button>
+        <p class="kicker">Volcán seleccionado</p>
+        <h3 id="vcard-title"></h3>
+        <dl>
+          <div><dt>País</dt><dd id="vcard-country"></dd></div>
+          <div><dt>Elevación</dt><dd id="vcard-elev"></dd></div>
+          <div><dt>Última erupción</dt><dd id="vcard-last"></dd></div>
+        </dl>
+        <p id="vcard-type" class="card-note"></p>
+        <a id="vcard-link" href="#" target="_blank" rel="noopener">Ver ficha en GVP →</a>
       </div>
       <div id="loading">
         <p>Cargando los sismos…</p>
@@ -82,6 +98,13 @@
           <label title="Mecanismos focales del USGS para M 6 o más"><input type="checkbox" data-layer="mechanisms"> Mecanismos</label>
           <label class="wide" title="Mostrar los nombres de los volcanes visibles"><input type="checkbox" data-layer="volcanoLabels"> Nombres de volcanes</label>
         </div>
+      </section>
+
+      <section class="group">
+        <h3><label for="volcanolist">Buscar volcán</label></h3>
+        <select id="volcanolist" aria-label="Buscar un volcán">
+          <option value="">Elige un volcán…</option>
+        </select>
       </section>
 
       <section class="group">
@@ -159,6 +182,7 @@
       </div>
       <div class="tl-bar">
         <svg id="hist" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path id="hist-path" d=""></path></svg>
+        <div id="big" class="big-marks" aria-hidden="true"></div>
         <input id="time" type="range" min="0" max="312" step="1" value="312" aria-label="Momento de la línea de tiempo">
         <div id="ticks" class="ticks" aria-hidden="true"></div>
       </div>

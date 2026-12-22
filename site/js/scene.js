@@ -219,7 +219,7 @@ void main() {
 }
 `;
 
-export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover }) {
+export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover, onVolcanoHover, onVolcanoPick }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x000000, 0);
@@ -646,6 +646,23 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     history: { pos: hPos, lon: hd.lon, lat: hd.lat, depth: hd.depth, mag: hd.mag, time: hd.time, n: hd.n },
   };
   const activeDs = () => (state.history ? datasets.history : datasets.catalog);
+
+  // brújula, barra de escala y pin de volcán seleccionado (overlays HTML)
+  const compassEl = document.createElement("div");
+  compassEl.id = "compass";
+  compassEl.setAttribute("aria-hidden", "true");
+  compassEl.innerHTML = '<svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 5 27 31 20 26 13 31Z"/></svg><span>N</span>';
+  stage.append(compassEl);
+  const scaleEl = document.createElement("div");
+  scaleEl.id = "scalebar";
+  scaleEl.setAttribute("aria-hidden", "true");
+  scaleEl.innerHTML = "<i><span></span></i>";
+  scaleEl.hidden = true;
+  stage.append(scaleEl);
+  const vpin = document.createElement("div");
+  vpin.id = "vpin";
+  vpin.hidden = true;
+  stage.append(vpin);
 
   // línea épicentro 1985 - Ciudad de México (solo en el capítulo especial)
   const cdmx = { lon: -99.1332, lat: 19.4326 };
@@ -1164,24 +1181,31 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   // ------------------------------------------------------------- controles
   const pointers = new Map();
   let dragMode = null, dragStart = null, moved = 0, pinchDist = 0, downTime = 0;
-  let hoverRaf = 0, hoverXY = null, hoverIdx = -1;
+  let hoverRaf = 0, hoverXY = null, hoverIdx = -1, hoverKind = null, volcanoSel = -1;
 
-  function setHover(idx, clientX, clientY) {
-    canvas.classList.toggle("hovering", idx >= 0);
-    if (idx < 0) {
-      if (hoverIdx >= 0) onHover?.(-1, 0, 0);
-      hoverIdx = -1;
-      return;
-    }
-    hoverIdx = idx;
-    onHover?.(idx, clientX, clientY);
+  function clearHover() {
+    canvas.classList.remove("hovering");
+    if (hoverKind === "quake") onHover?.(-1, 0, 0);
+    else if (hoverKind === "volcano") onVolcanoHover?.(-1, 0, 0);
+    hoverKind = null;
+    hoverIdx = -1;
   }
   function updateHover() {
     hoverRaf = 0;
     if (!hoverXY || pointers.size > 0) return;
     const rect = canvas.getBoundingClientRect();
-    const idx = pick(hoverXY.x - rect.left, hoverXY.y - rect.top);
-    setHover(idx, hoverXY.x, hoverXY.y);
+    const hit = nearestHit(hoverXY.x - rect.left, hoverXY.y - rect.top);
+    if (!hit) { if (hoverKind) clearHover(); return; }
+    canvas.classList.add("hovering");
+    if (hit.kind === "quake") {
+      if (hoverKind === "volcano") onVolcanoHover?.(-1, 0, 0);
+      hoverKind = "quake"; hoverIdx = hit.i;
+      onHover?.(hit.i, hoverXY.x, hoverXY.y);
+    } else {
+      if (hoverKind === "quake") onHover?.(-1, 0, 0);
+      hoverKind = "volcano"; hoverIdx = hit.i;
+      onVolcanoHover?.(hit.i, hoverXY.x, hoverXY.y);
+    }
   }
 
   function panBy(dx, dy) {
@@ -1204,7 +1228,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function onPointerDown(e) {
     hoverXY = null;
-    setHover(-1);
+    clearHover();
     try { canvas.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético o ya liberado */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
@@ -1254,9 +1278,12 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (pointers.size === 0) {
       const wasClick = dragMode === "rotate" && moved < 6 && performance.now() - downTime < 450 && p;
       dragMode = null;
-      if (wasClick && onPick) {
+      if (wasClick) {
         const rect = canvas.getBoundingClientRect();
-        onPick(pick(e.clientX - rect.left, e.clientY - rect.top));
+        const hit = nearestHit(e.clientX - rect.left, e.clientY - rect.top);
+        if (!hit) onPick?.(-1);
+        else if (hit.kind === "volcano") onVolcanoPick?.(hit.i);
+        else onPick?.(hit.i);
       }
     } else if (pointers.size === 1) {
       dragMode = "rotate";
@@ -1273,7 +1300,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   canvas.addEventListener("pointercancel", onPointerUp);
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-  canvas.addEventListener("pointerleave", () => { hoverXY = null; setHover(-1); });
+  canvas.addEventListener("pointerleave", () => { hoverXY = null; clearHover(); });
 
   // ------------------------------------------------------------- picking
   const tmpV = new THREE.Vector3();
@@ -1336,6 +1363,88 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       tmpV.set(ds.pos[i * 3], eventWorldY(ds, i), ds.pos[i * 3 + 2]).project(camera);
     }
     return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, visible: tmpV.z > -1 && tmpV.z < 1 };
+  }
+  function volcanoWorld(v) {
+    return [xOf(v.lon), data.elevAt(v.lon, v.lat) / 1000 * RELIEF + state.lift + 13, zOf(v.lat)];
+  }
+  function pickVolcano(px, py) {
+    if (!state.layers.volcanoes) return -1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const c = state.cut;
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < data.volcanoes.length; i++) {
+      const v = data.volcanoes[i];
+      const [x, y, z] = volcanoWorld(v);
+      if (c.on) {
+        const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
+        if (side < 0) continue;
+      }
+      tmpV.set(x, y, z).project(camera);
+      if (tmpV.z < -1 || tmpV.z > 1) continue;
+      const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
+      const d = Math.hypot(sx - px, sy - py);
+      if (d <= 11 && d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function nearestHit(px, py) {
+    const qi = pick(px, py), vi = pickVolcano(px, py);
+    if (qi < 0 && vi < 0) return null;
+    if (qi >= 0 && vi >= 0) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const ds = activeDs();
+      const special = qi === n && state.sep19;
+      tmpV.set(
+        special ? xOf(epi1985.lon) : ds.pos[qi * 3],
+        special ? depthY(hd.depth[main1985], state.depthScale) : eventWorldY(ds, qi),
+        special ? zOf(epi1985.lat) : ds.pos[qi * 3 + 2],
+      ).project(camera);
+      const qd = Math.hypot((tmpV.x * 0.5 + 0.5) * w - px, (-tmpV.y * 0.5 + 0.5) * h - py);
+      const vw = volcanoWorld(data.volcanoes[vi]);
+      tmpV.set(vw[0], vw[1], vw[2]).project(camera);
+      const vd = Math.hypot((tmpV.x * 0.5 + 0.5) * w - px, (-tmpV.y * 0.5 + 0.5) * h - py);
+      return vd < qd ? { kind: "volcano", i: vi } : { kind: "quake", i: qi };
+    }
+    return qi >= 0 ? { kind: "quake", i: qi } : { kind: "volcano", i: vi };
+  }
+  function setSelectedVolcano(i) {
+    volcanoSel = i == null ? -1 : i;
+  }
+  function updateVolcanoPin() {
+    if (volcanoSel < 0 || !state.layers.volcanoes) { vpin.hidden = true; return; }
+    const v = data.volcanoes[volcanoSel];
+    if (!v) { vpin.hidden = true; return; }
+    const [x, y, z] = volcanoWorld(v);
+    const c = state.cut;
+    if (c.on) {
+      const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
+      if (side < 0) { vpin.hidden = true; return; }
+    }
+    tmpV.set(x, y, z).project(camera);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (tmpV.z < -1 || tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) { vpin.hidden = true; return; }
+    vpin.hidden = false;
+    vpin.style.transform = `translate(${((tmpV.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-tmpV.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -50%)`;
+  }
+  function updateCompassScale() {
+    // brújula: dirección del norte en pantalla a partir de la cámara
+    const compV = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const vx = -compV.z;
+    compV.setFromMatrixColumn(camera.matrixWorld, 1);
+    const vy = -compV.z;
+    const mag = Math.hypot(vx, vy);
+    const showCompass = mag > 0.18 && state.viewName !== "section";
+    compassEl.style.display = showCompass ? "" : "none";
+    if (showCompass) compassEl.querySelector("svg").style.transform = `rotate(${Math.atan2(vx, vy)}rad)`;
+    const topdown = state.viewName === "map" || state.viewName === "map1985";
+    scaleEl.hidden = !topdown;
+    if (topdown) {
+      const kmPerPx = 2 * view.dist * Math.tan(FOV * D2R / 2) / canvas.clientHeight;
+      const nice = [2000, 1000, 500, 250, 200, 100, 50, 25, 10];
+      const km = nice.find((d) => d / kmPerPx <= 140) || 10;
+      scaleEl.style.width = (km / kmPerPx).toFixed(1) + "px";
+      scaleEl.querySelector("span").textContent = km + " km";
+    }
   }
 
   // ------------------------------------------------------------- etiquetas y bucle
@@ -1521,13 +1630,15 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     updateDepthLabels();
     updateSep19Labels();
     updateVolcanoLabels();
+    updateVolcanoPin();
+    updateCompassScale();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
 
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory, setSep19,
-    setView, setViewFast, pick, screenOf, captureBase,
+    setView, setViewFast, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano,
     state, view, LIFT_MAX,
   };
 }

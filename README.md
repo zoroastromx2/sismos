@@ -39,8 +39,17 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   septiembre de 1985. Cada capítulo tiene enlace propio (`#cap-1` … `#cap-13`).
 - **Descargar imagen:** botón en la cabecera que exporta la vista actual (mapa
   WebGL + etiquetas proyectadas + pie con capítulo y fuentes) como PNG.
-- **Ficha:** clic en un sismo muestra magnitud, profundidad, fecha UTC y enlace a
-  USGS; el sismo seleccionado se marca con un anillo y una línea vertical.
+- **Ficha del sismo:** clic en un sismo muestra magnitud, profundidad, fecha UTC,
+  hora local de Ciudad de México, posición relativa a la losa Slab2 (redondeada a
+  5 km), mecanismo focal con bola de playa impresa (M 6+) y enlace a USGS; el
+  sismo seleccionado se marca con un anillo y una línea vertical.
+- **Volcanes interactivos:** lista «Buscar volcán» en el panel, tooltip al pasar
+  el cursor y ficha al hacer clic (país, elevación, última erupción, tipo y
+  enlace al Smithsonian GVP), con pin de selección en el mapa.
+- **Mapa:** brújula que sigue la orientación de la cámara, barra de escala en las
+  vistas cenitales (Mapa) y botón «Reiniciar» en la cabecera.
+- **Línea de tiempo:** marcas clicables de los sismos M 7+ del periodo mostrado,
+  además del histograma y la reproducción.
 
 ## Estructura
 

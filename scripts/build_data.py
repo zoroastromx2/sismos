@@ -197,7 +197,7 @@ def build_layers(force, usgs_feats):
             continue
         if SOUTH <= lat <= NORTH and WEST <= lon <= EAST:
             volcanoes.append({
-                "name": p.get("Volcano_Name") or "", "lon": lon, "lat": lat,
+                "num": p.get("Volcano_Number"), "name": p.get("Volcano_Name") or "", "lon": lon, "lat": lat,
                 "elev": p.get("Elevation"), "country": p.get("Country") or "",
                 "last": p.get("Last_Eruption_Year"), "type": p.get("Primary_Volcano_Type") or "",
             })
