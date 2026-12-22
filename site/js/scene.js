@@ -1,0 +1,946 @@
+// Escena 3D: terreno GMRT, losa Slab2, sismos, volcanes, placas, corte y cámara.
+// Unidades: km. x = este, y = arriba (0 = nivel del mar), z = sur.
+import * as THREE from "../vendor/three.module.min.js";
+import {
+  HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf,
+  depthY, magDiameter,
+} from "./data.js";
+
+const FOV = 32;
+const D2R = Math.PI / 180;
+const UP_Y = new THREE.Vector3(0, 1, 0);
+const UP_MAP = new THREE.Vector3(0, 0, -1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, k) => a + (b - a) * k;
+
+const srgb = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+
+// Rampas de color del terreno (sRGB 0-255): océano por profundidad, tierra por altura.
+const OCEAN = [[-7000, [4, 14, 26]], [-4000, [8, 26, 44]], [-1500, [15, 44, 64]], [-200, [27, 68, 86]], [0, [44, 92, 104]]];
+const LAND = [[0, [86, 97, 74]], [600, [116, 114, 84]], [1800, [154, 136, 100]], [3200, [188, 168, 132]], [5000, [224, 208, 180]]];
+
+function rampColor(stops, v) {
+  if (v <= stops[0][0]) v = stops[0][0];
+  const last = stops[stops.length - 1];
+  if (v >= last[0]) return srgb(...last[1]);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [a, ca] = stops[i], [b, cb] = stops[i + 1];
+    if (v <= b) {
+      const k = (v - a) / (b - a);
+      return srgb(mix(ca[0], cb[0], k), mix(ca[1], cb[1], k), mix(ca[2], cb[2], k));
+    }
+  }
+  return srgb(...last[1]);
+}
+
+function terrainColor(h) {
+  return h <= 0 ? rampColor(OCEAN, h) : rampColor(LAND, h);
+}
+
+const QUAKE_VERT = /* glsl */`
+attribute float aDepth;
+attribute float aMag;
+attribute float aTime;
+attribute float aIdx;
+uniform float uDepthScale;
+uniform float uT0;
+uniform float uT1;
+uniform vec2 uCutN;
+uniform float uCutC;
+uniform float uCutOn;
+uniform float uSelected;
+uniform float uViewportH;
+uniform float uGhost;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vSel;
+
+float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
+
+vec3 ramp(float d) {
+  vec3 c = vec3(0.647, 0.247, 0.102);
+  c = mix(c, vec3(0.800, 0.357, 0.133), clamp(d / 35.0, 0.0, 1.0));
+  c = mix(c, vec3(0.925, 0.529, 0.204), clamp((d - 35.0) / 75.0, 0.0, 1.0));
+  c = mix(c, vec3(0.984, 0.678, 0.345), clamp((d - 110.0) / 115.0, 0.0, 1.0));
+  c = mix(c, vec3(1.000, 0.910, 0.741), clamp((d - 225.0) / 225.0, 0.0, 1.0));
+  return c;
+}
+
+void main() {
+  float side = dot(position.xz, uCutN) + uCutC;
+  if (aTime < uT0 || aTime > uT1 || (uCutOn > 0.5 && side < 0.0)) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    gl_PointSize = 0.0;
+    return;
+  }
+  float mapped = aDepth + (uDepthScale - 1.0) * gDepth(aDepth);
+  vec4 mv = modelViewMatrix * vec4(position.x, -mapped, position.z, 1.0);
+  gl_Position = projectionMatrix * mv;
+  bool sel = abs(aIdx - uSelected) < 0.5;
+  float diam = 16.0 + max(0.0, aMag - 4.5) * 12.0;
+  if (sel) diam *= 1.5;
+  float px = diam * projectionMatrix[1][1] * uViewportH * 0.5 / max(1.0, -mv.z);
+  gl_PointSize = clamp(px, 2.0, 72.0);
+  vColor = ramp(aDepth);
+  float behind = uCutOn * step(150.0, side);
+  float a = mix(1.0, 0.2, behind);
+  if (sel) a = 1.0;
+  vAlpha = a * mix(1.0, 0.26, uGhost);
+  vSel = (sel && uGhost < 0.5) ? 1.0 : 0.0;
+}
+`;
+
+const QUAKE_FRAG = /* glsl */`
+varying vec3 vColor;
+varying float vAlpha;
+varying float vSel;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float disc = 1.0 - smoothstep(0.88, 1.0, r);
+  vec3 dark = vec3(0.02, 0.035, 0.05);
+  float rim = smoothstep(0.66, 0.88, r);
+  vec3 col = mix(vColor, dark, rim * 0.72);
+  float hl = 1.0 - smoothstep(0.0, 0.8, length(p - vec2(-0.28, -0.28)));
+  col = mix(col, vec3(1.0), hl * 0.2);
+  float a = disc * vAlpha;
+  if (vSel > 0.5) {
+    float ring = smoothstep(0.78, 0.86, r) * (1.0 - smoothstep(0.94, 1.0, r));
+    col = mix(col, vec3(1.0), ring);
+    a = max(a, ring);
+  }
+  gl_FragColor = vec4(col, a);
+}
+`;
+
+export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.localClippingEnabled = true;
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 40000);
+  scene.add(new THREE.HemisphereLight(0xcfe0ee, 0x0a1016, 1.25));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 2.1);
+  sun.position.set(-1600, 2400, -1200);
+  scene.add(sun);
+
+  // ------------------------------------------------------------------ estado
+  const state = {
+    depthScale: 1,
+    lift: 0,
+    cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
+    layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true },
+    viewName: "3d",
+    selected: -1,
+    t0: 0,
+    t1: 1e9,
+  };
+
+  const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  const clippedMats = [];
+  function applyClipping() {
+    const planes = state.cut.on ? [clipPlane] : null;
+    for (const m of clippedMats) {
+      m.clippingPlanes = planes;
+      m.needsUpdate = true;
+    }
+  }
+  function updateClipPlane() {
+    const c = state.cut;
+    if (c.dir === "ew") {
+      // plano a lo largo de un paralelo; se conserva el norte (lat >= latCut)
+      clipPlane.set(new THREE.Vector3(0, 0, -1), zOf(c.lat));
+    } else {
+      // plano a lo largo de un meridiano; se conserva el este (lon >= lonCut)
+      clipPlane.set(new THREE.Vector3(1, 0, 0), -xOf(c.lon));
+    }
+  }
+
+  // ------------------------------------------------------------- terreno
+  const terrainGroup = new THREE.Group();
+  scene.add(terrainGroup);
+  const tm = data.meta.terrain;
+  const STRIDE = 2;
+  const tCols = Math.floor((tm.cols - 1) / STRIDE) + 1;
+  const tRows = Math.floor((tm.rows - 1) / STRIDE) + 1;
+  const tPos = new Float32Array(tCols * tRows * 3);
+  const tCol = new Float32Array(tCols * tRows * 3);
+  const elevToY = m => clamp(m, -11000, 6000) / 1000 * RELIEF;
+  for (let j = 0; j < tRows; j++) {
+    const gr = j * STRIDE;
+    const lat = tm.lat0 - gr * tm.step;
+    for (let i = 0; i < tCols; i++) {
+      const gc = i * STRIDE;
+      const lon = tm.lon0 + gc * tm.step;
+      const h = data.terrain[gr * tm.cols + gc];
+      const k = (j * tCols + i);
+      tPos[k * 3] = xOf(lon);
+      tPos[k * 3 + 1] = elevToY(h);
+      tPos[k * 3 + 2] = zOf(lat);
+      const c = terrainColor(h);
+      tCol[k * 3] = c.r; tCol[k * 3 + 1] = c.g; tCol[k * 3 + 2] = c.b;
+    }
+  }
+  const tIdx = new Uint32Array((tCols - 1) * (tRows - 1) * 6);
+  let ii = 0;
+  for (let j = 0; j < tRows - 1; j++) {
+    for (let i = 0; i < tCols - 1; i++) {
+      const a = j * tCols + i, b = a + 1, c = a + tCols, d = c + 1;
+      tIdx[ii++] = a; tIdx[ii++] = c; tIdx[ii++] = b;
+      tIdx[ii++] = b; tIdx[ii++] = c; tIdx[ii++] = d;
+    }
+  }
+  const tGeo = new THREE.BufferGeometry();
+  tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+  tGeo.setAttribute("color", new THREE.BufferAttribute(tCol, 3));
+  tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
+  tGeo.computeVertexNormals();
+  const terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  clippedMats.push(terrainMat);
+  const terrainMesh = new THREE.Mesh(tGeo, terrainMat);
+  terrainGroup.add(terrainMesh);
+
+  // línea de costa (queda a nivel del mar cuando se levanta la superficie)
+  const coastGroup = new THREE.Group();
+  scene.add(coastGroup);
+  {
+    const pts = [];
+    for (const line of data.coast) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const [lo0, la0] = line[i], [lo1, la1] = line[i + 1];
+        pts.push(xOf(lo0), 0.8, zOf(la0), xOf(lo1), 0.8, zOf(la1));
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.LineBasicMaterial({ color: 0xd6e7ee, transparent: true, opacity: 0.48, depthWrite: false });
+    clippedMats.push(m);
+    coastGroup.add(new THREE.LineSegments(g, m));
+  }
+
+  // fronteras de placas, dibujadas sobre el relieve
+  const plateGroup = new THREE.Group();
+  terrainGroup.add(plateGroup);
+  {
+    const pts = [];
+    for (const line of data.plates) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const [lo0, la0] = line[i], [lo1, la1] = line[i + 1];
+        pts.push(xOf(lo0), data.elevAt(lo0, la0) / 1000 * RELIEF + 3.2, zOf(la0),
+          xOf(lo1), data.elevAt(lo1, la1) / 1000 * RELIEF + 3.2, zOf(la1));
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.LineBasicMaterial({ color: 0xc6d3d9, transparent: true, opacity: 0.55, depthWrite: false });
+    clippedMats.push(m);
+    plateGroup.add(new THREE.LineSegments(g, m));
+  }
+
+  // volcanes (conos fuera de escala)
+  const volcanoGroup = new THREE.Group();
+  terrainGroup.add(volcanoGroup);
+  {
+    const geo = new THREE.ConeGeometry(9, 26, 4);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xff8f5a });
+    clippedMats.push(mat);
+    const mesh = new THREE.InstancedMesh(geo, mat, data.volcanoes.length);
+    const dummy = new THREE.Object3D();
+    data.volcanoes.forEach((v, i) => {
+      dummy.position.set(xOf(v.lon), data.elevAt(v.lon, v.lat) / 1000 * RELIEF + 13, zOf(v.lat));
+      dummy.rotation.y = Math.PI / 4;
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    volcanoGroup.add(mesh);
+  }
+
+  // ------------------------------------------------------------- losa Slab2
+  const slabGroup = new THREE.Group();
+  scene.add(slabGroup);
+  let slabMesh = null, slabContours = null, slabBoundary = null, slabProfile = null;
+  const slabMat = new THREE.MeshBasicMaterial({
+    color: 0x4e9fbe, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false,
+  });
+  const contourMat = new THREE.LineBasicMaterial({ color: 0x8fd3e8, transparent: true, opacity: 0.6, depthWrite: false });
+  const slabEdgeMat = new THREE.LineBasicMaterial({ color: 0x9bd8ea, transparent: true, opacity: 0.4, depthWrite: false });
+  const profileMat = new THREE.MeshBasicMaterial({
+    color: 0x86d0e6, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false,
+  });
+  clippedMats.push(slabMat, contourMat, slabEdgeMat);
+
+  function buildSlabProfile() {
+    if (slabProfile) { slabGroup.remove(slabProfile); slabProfile.geometry.dispose(); slabProfile = null; }
+    if (!state.cut.on) return;
+    const sm = data.meta.slab, g = data.slab, k = state.depthScale, c = state.cut;
+    const cols = sm.cols, rows = sm.rows, step = sm.step;
+    const valid = (r, cc) => r >= 0 && r < rows && cc >= 0 && cc < cols && g[r * cols + cc] !== -32768;
+    const dep = (r, cc) => g[r * cols + cc] / 10;
+    const samples = [];
+    if (c.dir === "ew") {
+      const rf = (sm.lat0 - c.lat) / step;
+      const r0 = Math.floor(rf), t = rf - r0;
+      if (r0 < 0 || r0 >= rows - 1) return;
+      for (let cc = 0; cc < cols; cc++) {
+        if (!valid(r0, cc) || !valid(r0 + 1, cc)) { samples.push(null); continue; }
+        samples.push({ a: xOf(sm.lon0 + cc * step), y: depthY(mix(dep(r0, cc), dep(r0 + 1, cc), t), k) });
+      }
+    } else {
+      const cf = (c.lon - sm.lon0) / step;
+      const c0 = Math.floor(cf), t = cf - c0;
+      if (c0 < 0 || c0 >= cols - 1) return;
+      for (let r = 0; r < rows; r++) {
+        if (!valid(r, c0) || !valid(r, c0 + 1)) { samples.push(null); continue; }
+        samples.push({ a: zOf(sm.lat0 - r * step), y: depthY(mix(dep(r, c0), dep(r, c0 + 1), t), k) });
+      }
+    }
+    const half = 4.5; // km de grosor vertical de la cinta
+    const pos = [];
+    const emit = (s0, s1) => {
+      if (!s0 || !s1) return;
+      if (c.dir === "ew") {
+        const z = zOf(c.lat) + 0.9;
+        pos.push(s0.a, s0.y + half, z, s0.a, s0.y - half, z, s1.a, s1.y - half, z);
+        pos.push(s0.a, s0.y + half, z, s1.a, s1.y - half, z, s1.a, s1.y + half, z);
+      } else {
+        const x = xOf(c.lon) - 0.9;
+        pos.push(x, s0.y + half, s0.a, x, s1.y - half, s1.a, x, s0.y - half, s0.a);
+        pos.push(x, s0.y + half, s0.a, x, s1.y + half, s1.a, x, s1.y - half, s1.a);
+      }
+    };
+    for (let i = 0; i < samples.length - 1; i++) emit(samples[i], samples[i + 1]);
+    if (!pos.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    slabProfile = new THREE.Mesh(geo, profileMat);
+    slabProfile.renderOrder = 1;
+    slabGroup.add(slabProfile);
+  }
+
+  function applySlabVisibility() {
+    const on = state.layers.slab;
+    const section = state.viewName === "section" && state.cut.on;
+    if (slabMesh) slabMesh.visible = on && !section;
+    if (slabContours) slabContours.visible = on && !section;
+    if (slabBoundary) slabBoundary.visible = on && !section;
+    if (slabProfile) slabProfile.visible = on && state.cut.on;
+  }
+
+  function buildSlab() {
+    for (const o of [slabMesh, slabContours, slabBoundary]) if (o) { slabGroup.remove(o); o.geometry.dispose(); }
+    const sm = data.meta.slab, g = data.slab, k = state.depthScale;
+    const cols = sm.cols, rows = sm.rows, step = sm.step;
+    const pos = [];
+    const valid = (r, c) => g[r * cols + c] !== -32768;
+    const at = (r, c) => g[r * cols + c] / 10;
+    const lonAt = c => sm.lon0 + c * step;
+    const latAt = r => sm.lat0 - r * step;
+    const push = (lon, lat, dep) => pos.push(xOf(lon), depthY(dep, k), zOf(lat));
+
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols - 1; c++) {
+        if (!(valid(r, c) && valid(r, c + 1) && valid(r + 1, c) && valid(r + 1, c + 1))) continue;
+        const lo0 = lonAt(c), lo1 = lonAt(c + 1), la0 = latAt(r), la1 = latAt(r + 1);
+        const d00 = at(r, c), d01 = at(r, c + 1), d10 = at(r + 1, c), d11 = at(r + 1, c + 1);
+        push(lo0, la0, d00); push(lo0, la1, d10); push(lo1, la0, d01);
+        push(lo1, la0, d01); push(lo0, la1, d10); push(lo1, la1, d11);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    slabMesh = new THREE.Mesh(geo, slabMat);
+    slabMesh.renderOrder = 0;
+    slabGroup.add(slabMesh);
+
+    // contornos cada 50 km (marching squares sobre la rejilla)
+    const levels = [];
+    for (let d = 50; d <= 350; d += 50) levels.push(d);
+    const cpos = [], epos = [];
+    for (const L of levels) {
+      const y = depthY(L, k) + 0.5;
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols - 1; c++) {
+          if (!(valid(r, c) && valid(r, c + 1) && valid(r + 1, c) && valid(r + 1, c + 1))) continue;
+          const lo0 = lonAt(c), lo1 = lonAt(c + 1), la0 = latAt(r), la1 = latAt(r + 1);
+          const corners = [
+            [lo0, la0, at(r, c)], [lo1, la0, at(r, c + 1)],
+            [lo1, la1, at(r + 1, c + 1)], [lo0, la1, at(r + 1, c)],
+          ];
+          const cross = [];
+          for (let e = 0; e < 4; e++) {
+            const a = corners[e], b = corners[(e + 1) % 4];
+            if (a[2] === b[2]) continue;
+            if ((a[2] < L && b[2] > L) || (a[2] > L && b[2] < L)) {
+              const t = (L - a[2]) / (b[2] - a[2]);
+              cross.push([mix(a[0], b[0], t), mix(a[1], b[1], t)]);
+            }
+          }
+          if (cross.length >= 2) {
+            for (let q = 0; q + 1 < cross.length; q += 2) {
+              cpos.push(xOf(cross[q][0]), y, zOf(cross[q][1]), xOf(cross[q + 1][0]), y, zOf(cross[q + 1][1]));
+            }
+          }
+          // borde del modelo (celdas válidas junto a celdas sin dato): contorno del límite
+          const nb = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]];
+          for (let e = 0; e < 4; e++) {
+            const [nr, nc] = nb[e];
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && valid(nr, nc)) continue;
+            const a = corners[e], b = corners[(e + 1) % 4];
+            epos.push(xOf(a[0]), depthY(a[2], k) + 0.8, zOf(a[1]), xOf(b[0]), depthY(b[2], k) + 0.8, zOf(b[1]));
+          }
+        }
+      }
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute("position", new THREE.Float32BufferAttribute(cpos, 3));
+    slabContours = new THREE.LineSegments(cg, contourMat);
+    slabContours.renderOrder = 0;
+    slabGroup.add(slabContours);
+
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute("position", new THREE.Float32BufferAttribute(epos, 3));
+    slabBoundary = new THREE.LineSegments(eg, slabEdgeMat);
+    slabBoundary.renderOrder = 0;
+    slabGroup.add(slabBoundary);
+    buildSlabProfile();
+    applySlabVisibility();
+  }
+
+  // ------------------------------------------------------------- marco del bloque
+  const frameMat = new THREE.LineBasicMaterial({ color: 0x9db4be, transparent: true, opacity: 0.15, depthWrite: false });
+  clippedMats.push(frameMat);
+  const frameLines = new THREE.LineSegments(new THREE.BufferGeometry(), frameMat);
+  scene.add(frameLines);
+  function buildFrame() {
+    const b = depthY(FLOOR, state.depthScale), X = HALF_X, Z = HALF_Z, top = 0.5;
+    const corners = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]];
+    const p = [];
+    for (let i = 0; i < 4; i++) {
+      const [x0, z0] = corners[i], [x1, z1] = corners[(i + 1) % 4];
+      p.push(x0, b, z0, x1, b, z1);
+      p.push(x0, b, z0, x0, top, z0);
+    }
+    frameLines.geometry.dispose();
+    frameLines.geometry = new THREE.BufferGeometry();
+    frameLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  }
+
+  // ------------------------------------------------------------- rejilla del corte
+  const cutGridMat = new THREE.LineBasicMaterial({ color: 0xd7e6ee, transparent: true, opacity: 0.17, depthWrite: false });
+  const cutGrid = new THREE.LineSegments(new THREE.BufferGeometry(), cutGridMat);
+  cutGrid.renderOrder = 1;
+  cutGrid.visible = false;
+  scene.add(cutGrid);
+  function buildCutGrid() {
+    if (!state.cut.on) { cutGrid.visible = false; return; }
+    const c = state.cut, k = state.depthScale, b = depthY(FLOOR, k), X = HALF_X, Z = HALF_Z;
+    const p = [];
+    const stepAlong = 200;
+    if (c.dir === "ew") {
+      const z = zOf(c.lat) + 0.4;
+      for (let d = 0; d <= FLOOR; d += 100) {
+        const y = depthY(d, k);
+        p.push(-X, y, z, X, y, z);
+      }
+      const start = Math.ceil(-X / stepAlong) * stepAlong;
+      for (let x = start; x <= X; x += stepAlong) p.push(x, 0, z, x, b, z);
+    } else {
+      const x = xOf(c.lon) - 0.4;
+      for (let d = 0; d <= FLOOR; d += 100) {
+        const y = depthY(d, k);
+        p.push(x, y, -Z, x, y, Z);
+      }
+      const start = Math.ceil(-Z / stepAlong) * stepAlong;
+      for (let z = start; z <= Z; z += stepAlong) p.push(x, 0, z, x, b, z);
+    }
+    cutGrid.geometry.dispose();
+    cutGrid.geometry = new THREE.BufferGeometry();
+    cutGrid.geometry.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+    cutGrid.visible = true;
+  }
+
+  // ------------------------------------------------------------- sismos
+  const n = data.n;
+  const qPos = new Float32Array(n * 3);
+  const qDepth = new Float32Array(n), qMag = new Float32Array(n), qTime = new Float32Array(n), qIdx = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    qPos[i * 3] = xOf(data.lon[i]);
+    qPos[i * 3 + 2] = zOf(data.lat[i]);
+    qDepth[i] = data.depth[i];
+    qMag[i] = data.mag[i];
+    qTime[i] = data.time[i];
+    qIdx[i] = i;
+  }
+  const qGeo = new THREE.BufferGeometry();
+  qGeo.setAttribute("position", new THREE.BufferAttribute(qPos, 3));
+  qGeo.setAttribute("aDepth", new THREE.BufferAttribute(qDepth, 1));
+  qGeo.setAttribute("aMag", new THREE.BufferAttribute(qMag, 1));
+  qGeo.setAttribute("aTime", new THREE.BufferAttribute(qTime, 1));
+  qGeo.setAttribute("aIdx", new THREE.BufferAttribute(qIdx, 1));
+
+  const shared = {
+    uDepthScale: { value: 1 },
+    uT0: { value: 0 },
+    uT1: { value: 1e9 },
+    uCutN: { value: new THREE.Vector2(0, -1) },
+    uCutC: { value: 0 },
+    uCutOn: { value: 0 },
+    uSelected: { value: -1 },
+    uViewportH: { value: 1 },
+  };
+  const quakeMat = new THREE.ShaderMaterial({
+    uniforms: { ...shared, uGhost: { value: 0 } },
+    vertexShader: QUAKE_VERT, fragmentShader: QUAKE_FRAG,
+    transparent: true, depthWrite: false, depthTest: true,
+  });
+  const ghostMat = new THREE.ShaderMaterial({
+    uniforms: { ...shared, uGhost: { value: 1 } },
+    vertexShader: QUAKE_VERT, fragmentShader: QUAKE_FRAG,
+    transparent: true, depthWrite: false, depthTest: true, depthFunc: THREE.GreaterDepth,
+  });
+  const quakePoints = new THREE.Points(qGeo, quakeMat);
+  const ghostPoints = new THREE.Points(qGeo, ghostMat);
+  quakePoints.frustumCulled = false;
+  ghostPoints.frustumCulled = false;
+  quakePoints.renderOrder = 3;
+  ghostPoints.renderOrder = 2;
+  scene.add(ghostPoints, quakePoints);
+
+  // marcador y línea vertical del sismo seleccionado (siempre por encima del relieve)
+  const selGeo = new THREE.BufferGeometry();
+  const selPos = new Float32Array(3), selDepth = new Float32Array(1);
+  const selMag = new Float32Array(1), selTime = new Float32Array(1);
+  selGeo.setAttribute("position", new THREE.BufferAttribute(selPos, 3));
+  selGeo.setAttribute("aDepth", new THREE.BufferAttribute(selDepth, 1));
+  selGeo.setAttribute("aMag", new THREE.BufferAttribute(selMag, 1));
+  selGeo.setAttribute("aTime", new THREE.BufferAttribute(selTime, 1));
+  selGeo.setAttribute("aIdx", new THREE.BufferAttribute(new Float32Array([0]), 1));
+  const selMat = new THREE.ShaderMaterial({
+    uniforms: { ...shared, uGhost: { value: 0 }, uSelected: { value: 0 } },
+    vertexShader: QUAKE_VERT, fragmentShader: QUAKE_FRAG,
+    transparent: true, depthWrite: false, depthTest: false,
+  });
+  const selPoint = new THREE.Points(selGeo, selMat);
+  selPoint.frustumCulled = false; selPoint.renderOrder = 10; selPoint.visible = false;
+  scene.add(selPoint);
+
+  const stemGeo = new THREE.BufferGeometry();
+  stemGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  const stemMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false });
+  const stemLine = new THREE.LineSegments(stemGeo, stemMat);
+  stemLine.frustumCulled = false; stemLine.renderOrder = 9; stemLine.visible = false;
+  scene.add(stemLine);
+
+  function updateStem() {
+    const i = state.selected;
+    if (i < 0) { stemLine.visible = false; return; }
+    const x = qPos[i * 3], z = qPos[i * 3 + 2];
+    const c = state.cut;
+    if (data.time[i] < state.t0 || data.time[i] > state.t1) { stemLine.visible = false; return; }
+    if (c.on && ((c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) < 0)) {
+      stemLine.visible = false; return;
+    }
+    const surf = state.layers.terrain
+      ? data.elevAt(data.lon[i], data.lat[i]) / 1000 * RELIEF + state.lift + 2
+      : Math.max(state.lift, 0) + 2;
+    const y = depthY(data.depth[i], state.depthScale);
+    const p = stemGeo.attributes.position.array;
+    p[0] = x; p[1] = Math.max(surf, 2); p[2] = z;
+    p[3] = x; p[4] = y; p[5] = z;
+    stemGeo.attributes.position.needsUpdate = true;
+    stemLine.visible = true;
+  }
+
+  // ------------------------------------------------------------- etiquetas HTML
+  const labels = data.labels.map((l) => {
+    const el = document.createElement("div");
+    el.className = "lbl lbl-" + l.kind;
+    el.textContent = l.t;
+    labelBox.append(el);
+    return { ...l, el, x: xOf(l.lon), z: zOf(l.lat), elev: data.elevAt(l.lon, l.lat) / 1000 * RELIEF };
+  });
+
+  // ------------------------------------------------------------- cámara
+  const view = {
+    target: new THREE.Vector3(0, -85, 40), dist: 5200, theta: -0.52, phi: 1.06, up: UP_Y.clone(),
+  };
+  let tween = null;
+  let dirtyView = false;
+
+  function snapshot() {
+    return {
+      target: view.target.clone(), dist: view.dist, theta: view.theta, phi: view.phi, up: view.up.clone(),
+    };
+  }
+  function applyPose(p) {
+    view.target.copy(p.target);
+    view.dist = p.dist;
+    view.theta = p.theta;
+    view.phi = p.phi;
+    view.up.copy(p.up);
+  }
+  function updateCamera() {
+    const sp = Math.sin(view.phi), cp = Math.cos(view.phi);
+    camera.position.set(
+      view.target.x + view.dist * sp * Math.sin(view.theta),
+      view.target.y + view.dist * cp,
+      view.target.z + view.dist * sp * Math.cos(view.theta),
+    );
+    camera.up.copy(view.up);
+    camera.lookAt(view.target);
+    camera.updateMatrixWorld();
+  }
+
+  function pose3d() {
+    const aspect = Math.max(0.4, camera.aspect);
+    return {
+      target: new THREE.Vector3(0, -80, 40),
+      dist: Math.max(6376 / aspect, 4600),
+      theta: -0.52, phi: 1.06, up: UP_Y.clone(),
+    };
+  }
+  function poseMap() {
+    const aspect = Math.max(0.4, camera.aspect);
+    const halfFov = Math.tan(FOV * D2R / 2);
+    const dist = Math.max(HALF_X / (halfFov * aspect), HALF_Z / halfFov) * 1.16;
+    return { target: new THREE.Vector3(0, 0, 0), dist, theta: 0, phi: 0.00015, up: UP_MAP.clone() };
+  }
+  function poseSection() {
+    const aspect = Math.max(0.4, camera.aspect);
+    const halfFov = Math.tan(FOV * D2R / 2);
+    const k = state.depthScale, c = state.cut;
+    const floorY = depthY(FLOOR, k);
+    const topY = 40;
+    const yMid = (topY + floorY) / 2;
+    const height = (topY - floorY) * 1.06;
+    const ew = c.dir === "ew";
+    let width, target;
+    if (ew) {
+      // ventana tropical: donde se concentra la sismicidad y la losa bajo México
+      const lonA = -106.8, lonB = -88.6;
+      width = (lonB - lonA) * KM_LON * 1.05;
+      target = new THREE.Vector3(xOf((lonA + lonB) / 2), yMid, zOf(c.lat));
+    } else {
+      const latA = 23.2, latB = 14.1;
+      width = (latA - latB) * 111.195 * 1.05;
+      target = new THREE.Vector3(xOf(c.lon), yMid, (zOf(latA) + zOf(latB)) / 2);
+    }
+    const dist = Math.max(height / 2 / halfFov, width / 2 / (halfFov * aspect)) * 1.06;
+    const phi = Math.PI / 2 - 0.0015;
+    const theta = ew ? 0 : -Math.PI / 2;
+    return { target, dist, theta, phi, up: UP_Y.clone() };
+  }
+  function presetPose(name) {
+    return name === "map" ? poseMap() : name === "section" ? poseSection() : pose3d();
+  }
+
+  function setView(name, { fly = true } = {}) {
+    state.viewName = name;
+    dirtyView = false;
+    refreshVisibility();
+    const to = presetPose(name);
+    if (!fly) { tween = null; applyPose(to); return; }
+    tween = { from: snapshot(), to, t0: performance.now(), dur: 850 };
+  }
+
+  // ------------------------------------------------------------- API de estado
+  function refreshVisibility() {
+    terrainMesh.visible = state.layers.terrain;
+    plateGroup.visible = state.layers.plates;
+    volcanoGroup.visible = state.layers.volcanoes;
+    slabGroup.visible = state.layers.slab;
+    labelBox.classList.toggle("off", !state.layers.labels);
+    coastGroup.visible = true;
+    const map = state.viewName === "map";
+    quakeMat.depthTest = !map;
+    ghostPoints.visible = state.layers.terrain && state.lift < LIFT_MAX * 0.85 && !map;
+    applySlabVisibility();
+    updateStem();
+  }
+
+  function setLayers(patch) {
+    Object.assign(state.layers, patch);
+    refreshVisibility();
+  }
+  function setLift(km) {
+    state.lift = clamp(km, 0, LIFT_MAX);
+    terrainGroup.position.y = state.lift;
+    refreshVisibility();
+  }
+  function setDepthScale(k) {
+    k = k === 2 ? 2 : 1;
+    if (state.depthScale === k) return;
+    state.depthScale = k;
+    shared.uDepthScale.value = k;
+    buildSlab();
+    buildCutGrid();
+    buildFrame();
+    refreshVisibility();
+    if (state.viewName === "section" && !dirtyView) setView("section", { fly: false });
+    renderer.render(scene, camera);
+  }
+  function setTime(t0, t1) {
+    state.t0 = t0; state.t1 = t1;
+    shared.uT0.value = t0; shared.uT1.value = t1;
+    updateStem();
+  }
+  function setSelected(i) {
+    state.selected = i == null ? -1 : i;
+    shared.uSelected.value = state.selected;
+    if (state.selected >= 0) {
+      selPos[0] = qPos[state.selected * 3];
+      selPos[2] = qPos[state.selected * 3 + 2];
+      selDepth[0] = data.depth[state.selected];
+      selMag[0] = data.mag[state.selected];
+      selTime[0] = data.time[state.selected];
+      selGeo.attributes.position.needsUpdate = true;
+      selGeo.attributes.aDepth.needsUpdate = true;
+      selGeo.attributes.aMag.needsUpdate = true;
+      selGeo.attributes.aTime.needsUpdate = true;
+      selPoint.visible = true;
+    } else {
+      selPoint.visible = false;
+    }
+    updateStem();
+  }
+  function updateCutUniforms() {
+    const c = state.cut;
+    if (c.dir === "ew") {
+      // conserva norte: side = zCut - z  ->  n = (0, -1), c = zCut
+      shared.uCutN.value.set(0, -1);
+      shared.uCutC.value = zOf(c.lat);
+    } else {
+      // conserva este: side = x - xCut -> n = (1, 0), c = -xCut
+      shared.uCutN.value.set(1, 0);
+      shared.uCutC.value = -xOf(c.lon);
+    }
+    shared.uCutOn.value = c.on ? 1 : 0;
+  }
+  function setCut(patch) {
+    Object.assign(state.cut, patch);
+    updateClipPlane();
+    updateCutUniforms();
+    applyClipping();
+    buildCutGrid();
+    buildSlabProfile();
+    refreshVisibility();
+    if (state.cut.on && state.viewName === "section" && !dirtyView) setView("section", { fly: false });
+  }
+  function setViewFast(name) {
+    if (name === "section" && state.cut.on) {
+      applyPose(presetPose("section"));
+      state.viewName = "section";
+      refreshVisibility();
+    } else if (name === "map" || name === "3d") {
+      applyPose(presetPose(name));
+      state.viewName = name;
+      refreshVisibility();
+    }
+  }
+
+  // ------------------------------------------------------------- controles
+  const pointers = new Map();
+  let dragMode = null, dragStart = null, moved = 0, pinchDist = 0, downTime = 0;
+
+  function panBy(dx, dy) {
+    const h = canvas.clientHeight;
+    const k = 2 * view.dist * Math.tan(FOV * D2R / 2) / h;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    view.target.addScaledVector(right, -dx * k);
+    view.target.addScaledVector(up, dy * k);
+  }
+  function beginFreeOrbit() {
+    if (view.up.distanceTo(UP_Y) > 0.01) {
+      view.up.copy(UP_Y);
+      view.phi = Math.max(view.phi, 0.22);
+      view.theta = 0;
+      state.viewName = "3d";
+      dirtyView = true;
+      refreshVisibility();
+    }
+  }
+  function onPointerDown(e) {
+    try { canvas.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético o ya liberado */ }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragStart = { x: e.clientX, y: e.clientY };
+      moved = 0; downTime = performance.now();
+      dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "rotate";
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      dragMode = "pinch";
+    }
+  }
+  function onPointerMove(e) {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved < 3) return;
+      tween = null; dirtyView = true;
+      onUserMove?.();
+      if (dragMode === "pan") {
+        panBy(dx, dy);
+      } else {
+        beginFreeOrbit();
+        view.theta -= dx * 0.0045;
+        view.phi = clamp(view.phi + dy * 0.0042, 0.001, 1.555);
+        if (view.phi > 0.04) view.up.copy(UP_Y);
+      }
+    } else if (pointers.size === 2 && dragMode === "pinch") {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDist > 0) view.dist = clamp(view.dist * pinchDist / Math.max(1, d), 300, 14000);
+      pinchDist = d; tween = null; dirtyView = true; onUserMove?.();
+    }
+  }
+  function onPointerUp(e) {
+    const p = pointers.get(e.pointerId);
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      const wasClick = dragMode === "rotate" && moved < 6 && performance.now() - downTime < 450 && p;
+      dragMode = null;
+      if (wasClick && onPick) {
+        const rect = canvas.getBoundingClientRect();
+        onPick(pick(e.clientX - rect.left, e.clientY - rect.top));
+      }
+    } else if (pointers.size === 1) {
+      dragMode = "rotate";
+    }
+  }
+  function onWheel(e) {
+    e.preventDefault();
+    tween = null; dirtyView = true; onUserMove?.();
+    view.dist = clamp(view.dist * Math.exp(e.deltaY * 0.0011), 250, 14000);
+  }
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("wheel", onWheel, { passive: false });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // ------------------------------------------------------------- picking
+  const tmpV = new THREE.Vector3();
+  function eventWorldY(i) {
+    return depthY(data.depth[i], state.depthScale);
+  }
+  function sizePx(i, dist) {
+    const focal = canvas.clientHeight / (2 * Math.tan(FOV * D2R / 2));
+    return magDiameter(data.mag[i]) * focal / Math.max(1, dist);
+  }
+  function pick(px, py) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    let best = -1, bestScore = Infinity;
+    const c = state.cut;
+    for (let i = 0; i < n; i++) {
+      if (data.time[i] < state.t0 || data.time[i] > state.t1) continue;
+      const x = qPos[i * 3], z = qPos[i * 3 + 2];
+      if (c.on) {
+        const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
+        if (side < 0) continue;
+      }
+      tmpV.set(x, eventWorldY(i), z).project(camera);
+      if (tmpV.z < -1 || tmpV.z > 1) continue;
+      const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
+      const d = Math.hypot(sx - px, sy - py);
+      const dist = camera.position.distanceTo(new THREE.Vector3(x, eventWorldY(i), z));
+      const r = Math.max(9, sizePx(i, dist) * 0.55);
+      if (d <= r) {
+        const score = d - data.mag[i] * 0.6;
+        if (score < bestScore) { bestScore = score; best = i; }
+      }
+    }
+    return best;
+  }
+  function screenOf(i) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    tmpV.set(qPos[i * 3], eventWorldY(i), qPos[i * 3 + 2]).project(camera);
+    return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, visible: tmpV.z > -1 && tmpV.z < 1 };
+  }
+
+  // ------------------------------------------------------------- etiquetas y bucle
+  function updateLabels() {
+    if (!state.layers.labels) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const c = state.cut;
+    const lift = state.lift;
+    for (const l of labels) {
+      let side = 1;
+      if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - l.z) : (l.x - xOf(c.lon));
+      if (side < 0) { l.el.style.display = "none"; continue; }
+      const y = l.elev + lift + 14;
+      tmpV.set(l.x, y, l.z).project(camera);
+      if (tmpV.z < -1 || tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) {
+        l.el.style.display = "none";
+        continue;
+      }
+      l.el.style.display = "";
+      if (!l.w) l.w = l.el.offsetWidth;
+      if (l.w > w - 8) { l.el.style.display = "none"; continue; }
+      const px = clamp((tmpV.x * 0.5 + 0.5) * w, l.w / 2 + 4, w - l.w / 2 - 4);
+      const py = (-tmpV.y * 0.5 + 0.5) * h;
+      l.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -50%)`;
+      l.el.classList.toggle("dim", side > 150);
+    }
+  }
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pr);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    shared.uViewportH.value = renderer.domElement.height;
+    if (!dirtyView) applyPose(presetPose(state.viewName));
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  // ------------------------------------------------------------- inicialización
+  updateClipPlane();
+  updateCutUniforms();
+  applyClipping();
+  buildSlab();
+  buildCutGrid();
+  buildFrame();
+  refreshVisibility();
+  resize();
+  applyPose(presetPose("3d"));
+  updateCamera();
+
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (tween) {
+      const k = clamp((now - tween.t0) / tween.dur, 0, 1);
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      view.target.lerpVectors(tween.from.target, tween.to.target, e);
+      view.dist = mix(tween.from.dist, tween.to.dist, e);
+      view.theta = mix(tween.from.theta, tween.to.theta, e);
+      view.phi = mix(tween.from.phi, tween.to.phi, e);
+      view.up.copy(tween.from.up).lerp(tween.to.up, e).normalize();
+      if (k >= 1) tween = null;
+    }
+    updateCamera();
+    updateLabels();
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    setLayers, setLift, setDepthScale, setTime, setSelected, setCut, setView, setViewFast,
+    pick, screenOf,
+    state, view, LIFT_MAX,
+  };
+}

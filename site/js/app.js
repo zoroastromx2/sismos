@@ -1,0 +1,312 @@
+// Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
+import {
+  loadData, secs, toDate, fmtDate, fmtDateTime, fmtInt, depthHex, magDiameter, EPOCH,
+} from "./data.js";
+import { createScene } from "./scene.js";
+import { CHAPTERS } from "./story.js";
+
+const $ = (s) => document.querySelector(s);
+const all = (s) => [...document.querySelectorAll(s)];
+const press = (b, on) => b.setAttribute("aria-pressed", String(on));
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+};
+
+const spans = {
+  all: {
+    t0: secs(2000), t1: secs(2026), steps: 312, seconds: 34, unit: "mes",
+    at: (k) => secs(2000) + k * (secs(2026) - secs(2000)) / 312,
+    ticks: [2000, 2005, 2010, 2015, 2020, 2025].map((y) => [secs(y), String(y)]),
+  },
+  "2025": {
+    t0: secs(2025), t1: secs(2026), steps: 365, seconds: 16, unit: "día",
+    at: (k) => secs(2025) + k * 86400,
+    ticks: ["ene", "mar", "may", "jul", "sep", "nov"].map((s, i) => [secs(2025, i * 2), s]),
+  },
+  sep2017: {
+    t0: secs(2017, 8), t1: secs(2017, 9), steps: 120, seconds: 18, unit: "6 h",
+    at: (k) => secs(2017, 8) + k * 21600,
+    ticks: [[1, "1 sep"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2017, 8, d), s]),
+  },
+};
+
+const fmtMonthYear = new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" });
+
+let data, scene;
+let span, k = 0, playing = null, chapter = 0, selected = -1;
+
+// ------------------------------------------------------------------ timeline
+function buildHistogram() {
+  const bins = span.key === "all" ? span.steps : 120;
+  const counts = new Array(bins).fill(0);
+  for (let i = 0; i < data.n; i++) {
+    const t = data.time[i];
+    if (t < span.t0 || t >= span.t1) continue;
+    counts[Math.min(bins - 1, Math.floor((t - span.t0) / (span.t1 - span.t0) * bins))]++;
+  }
+  const top = Math.sqrt(Math.max(1, ...counts)), w = 1000 / bins;
+  const d = counts.map((c, i) => c
+    ? "M" + (i * w + w * 0.12).toFixed(2) + " 100V" + (100 - 100 * Math.sqrt(c) / top).toFixed(2)
+      + "H" + ((i + 1) * w - w * 0.12).toFixed(2) + "V100Z"
+    : "").join("");
+  $("#hist-path").setAttribute("d", d);
+}
+
+function buildTicks() {
+  const box = $("#ticks");
+  box.replaceChildren(...span.ticks.map(([t, text]) => {
+    const s = el("span", { textContent: text });
+    const pct = Math.max(0, Math.min(1, (t - span.t0) / (span.t1 - span.t0))) * 100;
+    s.style.left = `clamp(12px, ${pct}%, calc(100% - 12px))`;
+    return s;
+  }));
+}
+
+function timeText(now) {
+  if (span.key === "all") return k >= span.steps ? "2000 – 2025" : "hasta " + fmtMonthYear.format(toDate(now)).replace(".", "");
+  if (span.key === "2025") return fmtDate(k >= span.steps ? span.t1 - 43200 : now);
+  return fmtDateTime(k >= span.steps ? span.t1 - 60 : now);
+}
+
+function applyTime() {
+  const now = span.at(k);
+  const t1 = k >= span.steps ? span.t1 : Math.max(now, span.t0);
+  scene.setTime(span.t0, t1);
+  $("#time-label").textContent = timeText(now);
+}
+
+function stopPlay() {
+  if (!playing) return;
+  cancelAnimationFrame(playing.raf);
+  playing = null;
+  press($("#play"), false);
+  $("#play").textContent = "▶ Reproducir";
+}
+
+function tickPlay(now) {
+  if (!playing) return;
+  const f = (now - playing.start) / 1000 / span.seconds;
+  k = Math.min(span.steps, playing.from + f * span.steps);
+  $("#time").value = Math.round(k);
+  applyTime();
+  if (k >= span.steps) {
+    k = span.steps; $("#time").value = span.steps; applyTime(); stopPlay();
+    return;
+  }
+  playing.raf = requestAnimationFrame(tickPlay);
+}
+
+function startPlay() {
+  if (playing) return;
+  if (k >= span.steps) { k = 0; $("#time").value = 0; applyTime(); }
+  playing = { from: k, start: performance.now(), raf: 0 };
+  press($("#play"), true);
+  $("#play").textContent = "❚❚ Pausa";
+  playing.raf = requestAnimationFrame(tickPlay);
+}
+
+function setSpan(key, where = "end") {
+  stopPlay();
+  span = spans[key];
+  span.key = key;
+  all("[data-span]").forEach((b) => press(b, b.dataset.span === key));
+  $("#time").max = span.steps;
+  buildHistogram();
+  buildTicks();
+  k = where === "start" ? 0 : span.steps;
+  $("#time").value = k;
+  applyTime();
+  $("#time").setAttribute("aria-valuetext", $("#time-label").textContent);
+}
+
+// ------------------------------------------------------------------ selección
+function selectEvent(i) {
+  selected = i == null ? -1 : i;
+  scene.setSelected(selected);
+  const card = $("#card");
+  if (selected < 0) { card.hidden = true; return; }
+  const mt = data.magTypes?.[selected];
+  $("#card-title").textContent = data.places[selected] || "Sismo";
+  $("#card-mag").textContent = "M " + data.mag[selected].toFixed(1) + (mt ? " · " + mt : "");
+  $("#card-depth").textContent = data.depth[selected].toFixed(1) + " km";
+  $("#card-date").textContent = fmtDateTime(data.time[selected]);
+  $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + data.ids[selected];
+  card.hidden = false;
+}
+
+// ------------------------------------------------------------------ UI
+function syncLayers() {
+  for (const b of all("[data-layer]")) b.checked = !!scene.state.layers[b.dataset.layer];
+}
+function syncDepth() {
+  all("[data-depth]").forEach((b) => press(b, +b.dataset.depth === scene.state.depthScale));
+}
+function syncLift() {
+  const v = scene.state.lift;
+  $("#lift").value = v;
+  const txt = v < 1 ? "En su sitio" : Math.round(v) + " km";
+  $("#lift-out").textContent = txt;
+  $("#lift").setAttribute("aria-valuetext", txt);
+}
+function cutLabel(c) {
+  return c.dir === "ew"
+    ? "Lat " + Math.abs(c.lat).toFixed(2) + "°N · se conserva el norte"
+    : "Lon " + Math.abs(c.lon).toFixed(1) + "°O · se conserva el este";
+}
+function syncCutUI() {
+  const c = scene.state.cut;
+  $("#cut-on").checked = c.on;
+  $("#cut-group").classList.toggle("off", !c.on);
+  all("[data-cutdir]").forEach((b) => { press(b, b.dataset.cutdir === c.dir); b.disabled = !c.on; });
+  const pos = $("#cut-pos");
+  pos.disabled = !c.on;
+  if (c.dir === "ew") { pos.min = 14.35; pos.max = 26; pos.step = 0.05; pos.value = c.lat; }
+  else { pos.min = -112; pos.max = -88; pos.step = 0.1; pos.value = c.lon; }
+  const txt = c.on ? cutLabel(c) : "Corte desactivado";
+  $("#cut-out").textContent = txt;
+  pos.setAttribute("aria-valuetext", txt);
+}
+function syncAll() {
+  syncLayers(); syncDepth(); syncLift(); syncCutUI();
+}
+function markView(name) {
+  all("[data-view]").forEach((b) => press(b, b.dataset.view === name));
+}
+
+function buildLegend() {
+  const f = data.meta.facts, s = f.shallow;
+  const rows = [
+    ["0–70 km", s.lt70, depthHex[1], false],
+    ["70–150 km", s.d70_150, depthHex[2], false],
+    ["150–300 km", s.d150_300, depthHex[3], false],
+    ["300 km o más", s.ge300, depthHex[4], s.ge300 === 0],
+  ];
+  $("#legend-depth").replaceChildren(...rows.map(([name, count, color, zero]) => {
+    const li = el("li", zero ? { className: "zero" } : {});
+    const dot = el("i", { className: "dot" });
+    dot.style.background = color;
+    li.append(dot, el("span", { textContent: name }), el("span", { className: "count", textContent: fmtInt(count) }));
+    return li;
+  }));
+  $("#legend-mag").replaceChildren(...[4.5, 5, 6, 7].map((m) => {
+    const dot = el("i");
+    const d = Math.round(magDiameter(m) * 0.56);
+    dot.style.width = dot.style.height = d + "px";
+    return el("span", {}, dot, document.createTextNode("M " + m));
+  }));
+}
+
+// ------------------------------------------------------------------ historia
+const ctrl = {
+  layers(patch) { scene.setLayers(patch); syncLayers(); },
+  cut(patch) { scene.setCut(patch); syncCutUI(); },
+  depthScale(kk) { scene.setDepthScale(kk); syncDepth(); },
+  lift(km) { scene.setLift(km); syncLift(); },
+  span(key) { setSpan(key, "end"); },
+  select(i) { selectEvent(i); },
+  view(name) { scene.setView(name); markView(name); },
+  get featured() { return data.meta.featured; },
+};
+
+function renderChapter() {
+  const ch = CHAPTERS[chapter];
+  $("#ch-kicker").textContent = ch.kicker;
+  $("#ch-title").textContent = ch.title;
+  $("#ch-body").textContent = ch.body;
+  $("#ch-facts").replaceChildren(...ch.facts.map((t) => el("li", { textContent: t })));
+  $("#prev").disabled = chapter === 0;
+  $("#next").disabled = chapter === CHAPTERS.length - 1;
+  $("#pips").replaceChildren(...CHAPTERS.map((_, i) => {
+    const b = el("button", { type: "button" });
+    b.setAttribute("aria-label", "Capítulo " + (i + 1));
+    b.setAttribute("aria-current", String(i === chapter));
+    b.addEventListener("click", () => goChapter(i));
+    return b;
+  }));
+}
+
+function goChapter(i) {
+  if (i < 0 || i >= CHAPTERS.length) return;
+  chapter = i;
+  CHAPTERS[chapter].apply(ctrl);
+  renderChapter();
+  markView(scene.state.viewName);
+  syncAll();
+}
+
+// ------------------------------------------------------------------ eventos de UI
+function wireUI() {
+  const hideHint = () => $("#hint").classList.add("gone");
+  $("#canvas").addEventListener("pointerdown", hideHint, { once: true });
+  setTimeout(hideHint, 9000);
+
+  all("[data-layer]").forEach((b) => b.addEventListener("change", () => {
+    scene.setLayers({ [b.dataset.layer]: b.checked });
+  }));
+  all("[data-depth]").forEach((b) => b.addEventListener("click", () => {
+    scene.setDepthScale(+b.dataset.depth);
+    syncDepth();
+  }));
+  $("#lift").addEventListener("input", (e) => {
+    scene.setLift(+e.target.value);
+    syncLift();
+  });
+  $("#cut-on").addEventListener("change", (e) => {
+    scene.setCut({ on: e.target.checked });
+    syncCutUI();
+  });
+  all("[data-cutdir]").forEach((b) => b.addEventListener("click", () => {
+    scene.setCut({ dir: b.dataset.cutdir });
+    syncCutUI();
+    if (scene.state.viewName === "section") scene.setView("section", { fly: false });
+  }));
+  $("#cut-pos").addEventListener("input", (e) => {
+    const v = +e.target.value;
+    scene.setCut(scene.state.cut.dir === "ew" ? { lat: v } : { lon: v });
+    syncCutUI();
+  });
+  all("[data-view]").forEach((b) => b.addEventListener("click", () => {
+    const name = b.dataset.view;
+    if (name === "section" && !scene.state.cut.on) {
+      scene.setCut({ on: true });
+      syncCutUI();
+    }
+    scene.setView(name);
+    markView(name);
+  }));
+  $("#prev").addEventListener("click", () => goChapter(chapter - 1));
+  $("#next").addEventListener("click", () => goChapter(chapter + 1));
+  all("[data-span]").forEach((b) => b.addEventListener("click", () => setSpan(b.dataset.span, "end")));
+  $("#play").addEventListener("click", () => { if (playing) stopPlay(); else startPlay(); });
+  $("#time").addEventListener("input", (e) => {
+    stopPlay();
+    k = +e.target.value;
+    applyTime();
+  });
+  $("#card-close").addEventListener("click", () => selectEvent(null));
+}
+
+// ------------------------------------------------------------------ arranque
+loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
+  .then((d) => {
+    data = d;
+    buildLegend();
+    scene = createScene({
+      canvas: $("#canvas"), stage: $("#stage"), labelBox: $("#labels"), data,
+      onPick: (i) => selectEvent(i),
+      onUserMove: () => all("[data-view]").forEach((b) => press(b, false)),
+    });
+    if (new URLSearchParams(location.search).has("debug")) window.__sismos = { scene, data };
+    wireUI();
+    goChapter(0);
+    $("#loading").hidden = true;
+  })
+  .catch((err) => {
+    console.error(err);
+    $("#loading").hidden = true;
+    const box = $("#error");
+    box.hidden = false;
+    box.textContent = "No se pudo cargar el mapa: " + err.message;
+  });

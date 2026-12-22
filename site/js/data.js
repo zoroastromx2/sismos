@@ -1,0 +1,98 @@
+// Carga de datos y matemática de la escena. Unidades del mundo: kilómetros.
+// x corre al este, y hacia arriba (0 = nivel del mar), z hacia el sur.
+
+export const BOUNDS = { west: -118, east: -86, south: 14, north: 33 };
+export const LON0 = (BOUNDS.west + BOUNDS.east) / 2; // -102
+export const LAT0 = (BOUNDS.south + BOUNDS.north) / 2; // 23.5
+export const KM_LAT = 111.195;
+export const KM_LON = KM_LAT * Math.cos(LAT0 * Math.PI / 180); // 101.97 km/grado
+export const HALF_X = (BOUNDS.east - BOUNDS.west) / 2 * KM_LON; // ~1632 km
+export const HALF_Z = (BOUNDS.north - BOUNDS.south) / 2 * KM_LAT; // ~1056 km
+export const FLOOR = 400; // profundidad del fondo del bloque, en km
+export const RELIEF = 6; // exageración del relieve
+export const LIFT_MAX = 120; // km que se puede levantar la superficie
+
+export const xOf = lon => (lon - LON0) * KM_LON;
+export const zOf = lat => (LAT0 - lat) * KM_LAT;
+export const lonOf = x => LON0 + x / KM_LON;
+export const latOf = z => LAT0 - z / KM_LAT;
+
+export const EPOCH = Date.UTC(2000, 0, 1);
+export const DAY = 86400;
+export const secs = (y, m = 0, d = 1, h = 0) => (Date.UTC(y, m, d, h) - EPOCH) / 1000;
+export const toDate = t => new Date(EPOCH + t * 1000);
+
+// Clases y rampa de profundidad (km). Los mismos cortes y colores se usan en el shader.
+export const depthBreaks = [70, 150, 300, Infinity];
+export const depthNames = ["0–70 km", "70–150 km", "150–300 km", "300 km o más"];
+export const depthClass = d => depthBreaks.findIndex(b => d < b);
+export const depthStops = [0, 35, 110, 225, 450];
+export const depthHex = ["#a53f1a", "#cc5b22", "#ec8734", "#fbad58", "#ffe8bd"];
+
+// La profundidad se estira a ×2 con una transición suave en los primeros 100 km,
+// para que los sismos someros sigan bajo el relieve exagerado.
+const gDepth = d => (d < 100 ? d * d / 200 : d - 50);
+export const depthY = (d, k) => -(d + (k - 1) * gDepth(d));
+
+// Diámetro del símbolo en km (el shader lo convierte a píxeles con la perspectiva).
+export const magDiameter = m => 16 + Math.max(0, m - 4.5) * 12;
+
+const nf = new Intl.NumberFormat("es-MX");
+export const fmtInt = n => nf.format(n);
+
+export const fmtDate = t => new Intl.DateTimeFormat("es-MX", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+}).format(toDate(t)).replace(".", "");
+
+export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
+  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+  hourCycle: "h23", timeZone: "UTC",
+}).format(toDate(t)).replace(".", "") + " UTC";
+
+export async function loadData(progress) {
+  const files = [
+    ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"],
+    ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["terrain.bin", "arrayBuffer"],
+  ];
+  let done = 0;
+  const get = async (name, type) => {
+    const res = await fetch("data/" + name);
+    if (!res.ok) throw new Error("No se pudo cargar data/" + name + " (" + res.status + ")");
+    const value = await res[type]();
+    progress(++done / files.length);
+    return value;
+  };
+  const [meta, events, layers, qb, sb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
+  const n = meta.count;
+  const q = new DataView(qb);
+  const lon = new Float32Array(n), lat = new Float32Array(n), depth = new Float32Array(n);
+  const mag = new Float32Array(n), time = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    lon[i] = q.getFloat32(i * 20, true);
+    lat[i] = q.getFloat32(i * 20 + 4, true);
+    depth[i] = q.getFloat32(i * 20 + 8, true);
+    mag[i] = q.getFloat32(i * 20 + 12, true);
+    time[i] = q.getUint32(i * 20 + 16, true);
+  }
+  const terrain = new Int16Array(tb);
+  const tm = meta.terrain;
+  // Elevación (m) interpolada bilinealmente desde la rejilla de terreno.
+  const elevAt = (lo, la) => {
+    const fx = (lo - tm.lon0) / tm.step;
+    const fy = (tm.lat0 - la) / tm.step;
+    const i = Math.max(0, Math.min(tm.cols - 2, Math.floor(fx)));
+    const j = Math.max(0, Math.min(tm.rows - 2, Math.floor(fy)));
+    const a = Math.max(0, Math.min(1, fx - i)), b = Math.max(0, Math.min(1, fy - j));
+    const v = terrain[j * tm.cols + i] * (1 - a) * (1 - b)
+      + terrain[j * tm.cols + i + 1] * a * (1 - b)
+      + terrain[(j + 1) * tm.cols + i] * (1 - a) * b
+      + terrain[(j + 1) * tm.cols + i + 1] * a * b;
+    return v;
+  };
+  return {
+    meta, n, lon, lat, depth, mag, time,
+    ids: events.ids, places: events.places, magTypes: events.magTypes,
+    slab: new Int16Array(sb), terrain, elevAt,
+    volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
+  };
+}

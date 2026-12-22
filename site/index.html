@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bajo México · Sismos y profundidad</title>
+<meta name="description" content="Sismos de magnitud 4.5 y más, 2000–2025, en México y Centroamérica, a la profundidad donde comenzaron. Bloque 3D interactivo con datos del USGS, Slab2 y GMRT.">
+<meta name="theme-color" content="#080d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23080d12'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ec8734'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffe8bd'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="brand" href="./">Sismos de México</a>
+    <nav aria-label="Enlaces">
+      <a href="#fuentes">Fuentes y método</a>
+      <a href="https://github.com/zoroastromx2/sismos" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <aside id="story" aria-label="Historia">
+      <div class="story-head">
+        <p class="overline">Sismos de México · 2000–2025</p>
+        <h1>Bajo México</h1>
+        <p class="lede">Sismos de magnitud 4.5 y más, 2000–2025, a la profundidad donde comenzaron.</p>
+      </div>
+      <section class="chapter" aria-live="polite">
+        <p id="ch-kicker" class="kicker"></p>
+        <h2 id="ch-title"></h2>
+        <p id="ch-body" class="body"></p>
+        <ul id="ch-facts" class="facts"></ul>
+      </section>
+      <div class="chnav">
+        <button id="prev" type="button" aria-label="Capítulo anterior" title="Capítulo anterior">←</button>
+        <div id="pips" class="pips" aria-label="Capítulos"></div>
+        <button id="next" type="button" aria-label="Capítulo siguiente" title="Capítulo siguiente">→</button>
+      </div>
+      <details class="notes">
+        <summary>Cómo leer el mapa</summary>
+        <p>Cada esfera marca dónde comenzó un sismo: su epicentro a la profundidad hipocentral. El color indica la profundidad bajo el nivel del mar y el tamaño, la magnitud reportada por el catálogo (que mezcla tipos de magnitud). Los puntos tenues son sismos ocultos bajo el relieve; «Levantar superficie» o desactivar «Tierra» los deja a la vista.</p>
+        <p>El corte es un plano vertical: quita un lado del bloque y muestra los sismos de los 150 km posteriores al plano en color pleno; los más lejanos se atenúan. «Sección» mira de frente al corte y «Mapa» mira desde arriba con el norte hacia arriba. La rejilla del corte va cada 100 km de profundidad y 200 km a lo largo.</p>
+        <p>La superficie es relieve GMRT exagerado seis veces; la profundidad es real o el doble con «Profundidad ×2», con una transición suave en los primeros 100 km. La losa es el modelo Slab2 (región Central America) con contornos cada 50 km; no incluye un modelo propio para la placa Rivera. Los conos son volcanes activos en el Holoceno según el Smithsonian y no están a escala.</p>
+      </details>
+    </aside>
+
+    <section id="stage" aria-label="Mapa 3D de sismos">
+      <canvas id="canvas" tabindex="0" aria-label="Bloque 3D de sismos de México y Centroamérica. Arrastra para girar, usa la rueda para acercar y haz clic en un sismo para ver su ficha."></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <div id="hint">Arrastra para girar · Mayús + arrastra para mover · Rueda para acercar · Clic en un sismo</div>
+      <div id="card" class="card" hidden>
+        <button id="card-close" class="x" type="button" aria-label="Cerrar ficha">×</button>
+        <p class="kicker">Sismo seleccionado</p>
+        <h3 id="card-title"></h3>
+        <dl>
+          <div><dt>Magnitud</dt><dd id="card-mag"></dd></div>
+          <div><dt>Profundidad</dt><dd id="card-depth"></dd></div>
+          <div><dt>Fecha (UTC)</dt><dd id="card-date"></dd></div>
+        </dl>
+        <a id="card-link" href="#" target="_blank" rel="noopener">Ver ficha en USGS →</a>
+      </div>
+      <div id="loading">
+        <p>Cargando los sismos…</p>
+        <div class="bar"><i id="loadbar"></i></div>
+      </div>
+      <div id="error" class="error" hidden></div>
+    </section>
+
+    <aside id="panel" aria-label="Capas y controles">
+      <section class="group">
+        <h3>Capas</h3>
+        <div class="checks">
+          <label><input type="checkbox" data-layer="terrain" checked> Tierra</label>
+          <label><input type="checkbox" data-layer="slab" checked> Losa (Slab2)</label>
+          <label><input type="checkbox" data-layer="volcanoes" checked> Volcanes</label>
+          <label><input type="checkbox" data-layer="plates" checked> Placas</label>
+          <label><input type="checkbox" data-layer="labels" checked> Etiquetas</label>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3>Profundidad</h3>
+        <div class="seg" role="group" aria-label="Escala de profundidad">
+          <button type="button" data-depth="1" aria-pressed="true">×1</button>
+          <button type="button" data-depth="2" aria-pressed="false">×2</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3><label for="lift">Levantar superficie</label></h3>
+        <input id="lift" type="range" min="0" max="120" step="1" value="0">
+        <output id="lift-out" for="lift">En su sitio</output>
+      </section>
+
+      <section class="group" id="cut-group">
+        <h3>Corte</h3>
+        <label class="check"><input id="cut-on" type="checkbox"> Cortar el bloque</label>
+        <div class="seg" role="group" aria-label="Dirección del corte">
+          <button type="button" data-cutdir="ew" aria-pressed="true">E–O</button>
+          <button type="button" data-cutdir="ns" aria-pressed="false">N–S</button>
+        </div>
+        <input id="cut-pos" type="range" min="14.35" max="26" step="0.05" value="15.4" aria-label="Posición del corte">
+        <output id="cut-out" for="cut-pos"></output>
+        <div class="seg views" role="group" aria-label="Vista">
+          <button type="button" data-view="3d" aria-pressed="true">3D</button>
+          <button type="button" data-view="map" aria-pressed="false">Mapa</button>
+          <button type="button" data-view="section" aria-pressed="false">Sección</button>
+        </div>
+      </section>
+
+      <section class="group legend">
+        <h3>Leyenda</h3>
+        <p class="lg-title">Color = profundidad bajo el nivel del mar (km)</p>
+        <ul id="legend-depth" class="legend-depth"></ul>
+        <p class="lg-title">Tamaño = magnitud (no es intensidad)</p>
+        <div id="legend-mag" class="legend-mag"></div>
+        <p class="lg-note">El color cambia de forma continua: cada muestra es el color del centro de su rango. El catálogo mezcla tipos de magnitud (mb, Mww, Mw…).</p>
+      </section>
+    </aside>
+
+    <section id="timeline" aria-label="Línea de tiempo">
+      <div class="tl-top">
+        <div class="spans" role="group" aria-label="Periodo">
+          <button type="button" data-span="all" aria-pressed="true">2000–2025</button>
+          <button type="button" data-span="2025" aria-pressed="false">2025</button>
+          <button type="button" data-span="sep2017" aria-pressed="false">sep 2017</button>
+        </div>
+        <button id="play" type="button" aria-pressed="false">▶ Reproducir</button>
+        <output id="time-label" for="time"></output>
+      </div>
+      <div class="tl-bar">
+        <svg id="hist" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path id="hist-path" d=""></path></svg>
+        <input id="time" type="range" min="0" max="312" step="1" value="312" aria-label="Momento de la línea de tiempo">
+        <div id="ticks" class="ticks" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="fuentes">
+    <p><strong>Fuentes:</strong> USGS ComCat, consultado el 22 dic 2026 · Slab2, región Central America (Hayes et al., 2018) · GMRT (Ryan et al., 2009) · Volcanes: Global Volcanism Program, Smithsonian · Fronteras de placas: Bird (2003), PB2002 · Costa: Natural Earth.</p>
+    <p>Proyección plana local con longitudes escaladas a 23.5°N (los bordes se estiran hasta ~8 %). Hecho con Three.js. El catálogo y el modelo de losa son interpretaciones: no es un pronóstico sísmico.</p>
+  </footer>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+{
+ "retrieved": "2026-12-22",
+ "bounds": {
+  "west": -118.0,
+  "east": -86.0,
+  "south": 14.0,
+  "north": 33.0
+ },
+ "start": "2000-01-01T00:00:00",
+ "end": "2026-01-01T00:00:00",
+ "magMin": 4.5,
+ "count": 3015,
+ "slab": {
+  "lon0": -113.0,
+  "lat0": 27.0,
+  "step": 0.05,
+  "cols": 541,
+  "rows": 261,
+  "maxDepth": 393.8
+ },
+ "terrain": {
+  "lon0": -118.0,
+  "lat0": 33.0,
+  "step": 0.05,
+  "cols": 641,
+  "rows": 381
+ },
+ "facts": {
+  "total": 3015,
+  "shallow": {
+   "lt70": 2445,
+   "d70_150": 395,
+   "d150_300": 175,
+   "ge300": 0
+  },
+  "mag": {
+   "ge5": 941,
+   "ge6": 98,
+   "ge7": 12
+  },
+  "years": {
+   "2017": 282,
+   "2025": 99,
+   "sep2017": 158
+  },
+  "deepest": {
+   "depth": 283.7,
+   "place": "Guatemala",
+   "id": "usp000d2k3"
+  },
+  "deepestMexico": {
+   "depth": 261.0,
+   "place": "5 km NNE of Nuevo León, Mexico",
+   "id": "us7000px7i"
+  },
+  "largest": {
+   "mag": 8.2,
+   "depth": 47.4,
+   "place": "2017 Tehuantepec, Mexico Earthquake",
+   "id": "us2000ahv0"
+  },
+  "intermediateSouth": 548,
+  "intermediateNorth": 2,
+  "volcanoes": 46
+ },
+ "featured": {
+  "tehuantepec": 1948,
+  "puebla": 2070,
+  "michoacan": 2660
+ }
+}

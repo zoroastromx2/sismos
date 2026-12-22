@@ -1,0 +1,101 @@
+# Bajo México
+
+Bloque 3D interactivo de los sismos de magnitud 4.5 y más registrados entre 2000 y
+2025 en México y Centroamérica (caja 14–33°N, 118–86°O), colocados a la
+profundidad donde comenzaron. Inspirado en [Beneath Japan](https://buschbrian.github.io/projects/beneath-japan/).
+
+Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`).
+
+## Qué incluye
+
+- **Catálogo:** 3,015 sismos del USGS ComCat (M 4.5+, 2000–2025). Color continuo por
+  profundidad (0–300 km), tamaño por magnitud; los ocultos bajo el relieve se ven
+  tenues y se revelan al levantar la superficie o apagar «Tierra».
+- **Relieve:** GMRT (tierra y batimetría), exagerado ×6, con línea de costa a nivel
+  del mar.
+- **Losa:** Slab2 región *Central America* (`cam`) con contornos cada 50 km; en la
+  vista de sección se dibuja el perfil de la losa en el plano de corte.
+- **Capas:** Tierra, Losa, Volcanes (46 holocenos, GVP Smithsonian), Placas (Bird,
+  2003), Etiquetas, y línea de costa.
+- **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
+  levantar superficie (0–120 km), corte E–O o N–S con posición ajustable y rejilla
+  de 100 km en profundidad / 200 km a lo largo, vistas 3D, Mapa y Sección.
+- **Historia:** 5 capítulos con navegación; cada uno fija capas, corte, tiempo y
+  vista. La línea de tiempo reproduce 2000–2025, 2025 o septiembre de 2017.
+- **Ficha:** clic en un sismo muestra magnitud, profundidad, fecha UTC y enlace a
+  USGS; el sismo seleccionado se marca con un anillo y una línea vertical.
+
+## Estructura
+
+```
+site/                 sitio estático (lo que se publica)
+  index.html
+  styles.css
+  js/data.js          carga de datos y proyección
+  js/scene.js         Three.js: terreno, losa, sismos, corte, cámara
+  js/story.js         capítulos de la historia
+  js/app.js           línea de tiempo, controles, ficha, leyenda
+  data/               datos procesados (binarios + JSON)
+  vendor/             three.module.min.js (r170)
+  assets/             fuente Inter
+scripts/build_data.py pipeline de descarga y preproceso
+data/raw/             descargas originales y sources.json
+SPEC.md               especificación y verificación de fuentes
+```
+
+## Correr localmente
+
+```powershell
+python -m http.server 8765 --directory site
+# abrir http://localhost:8765/
+```
+
+Cualquier servidor estático sirve; no uses `file://` porque los módulos y `fetch`
+requieren HTTP. En esta máquina el Python con GDAL/numpy es el de QGIS:
+`E:\Program Files\QGIS 4.2.3\apps\Python312\python.exe`.
+
+## Regenerar los datos
+
+```powershell
+python scripts/build_data.py            # usa data/raw si ya existe
+python scripts/build_data.py --force    # vuelve a descargar todo
+```
+
+Requiere Python 3.10+, `numpy`, `requests` y GDAL (`osgeo`). El script descarga
+USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
+`site/data/*` y `data/raw/sources.json`, y comprueba la integridad de los datos
+(conteos, formas de las rejillas, eventos destacados).
+
+## Datos y método
+
+| Fuente | Uso | Nota |
+| --- | --- | --- |
+| USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-22 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
+| Slab2, Central America (`cam`) | losa de Cocos | grilla 0.05°; Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
+| GMRT GridServer | relieve y batimetría | resolución `med`, remuestreada a 0.05°; Ryan et al. (2009) |
+| GVP Smithsonian | volcanes holocenos | 46 en la caja |
+| PB2002 (Bird, 2003) | fronteras de placas | vía `fraxen/tectonicplates` |
+| Natural Earth | costa 1:50m | |
+
+La caja incluye México, Guatemala, El Salvador y Honduras (por eso entra el M 7.3
+de Guanaja, 2009). Proyección plana local con longitudes escaladas a 23.5°N; los
+bordes se estiran hasta ~8 %. El catálogo y la losa son interpretaciones, no un
+pronóstico sísmico.
+
+## Despliegue en GitHub Pages
+
+El flujo `.github/workflows/pages.yml` publica `site/` con GitHub Actions en cada
+push a `main`. En el repositorio: **Settings → Pages → Build and deployment →
+Source: GitHub Actions**. El workflow también se puede lanzar a mano
+(`workflow_dispatch`).
+
+## Próximos pasos
+
+- Mecanismos focales (tensores de momento) para M ≥ 6.
+- Ruptura finita del M 8.2 de Tehuantepec (2017) o del M 7.1 de Puebla.
+- Filtro por magnitud en la línea de tiempo y exportación de imagen/póster.
+
+## Créditos
+
+Datos: U.S. Geological Survey, Slab2, GMRT, Smithsonian Global Volcanism Program,
+Natural Earth. Código: Three.js (MIT), fuente Inter (OFL).
