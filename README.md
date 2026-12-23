@@ -135,7 +135,13 @@ Source: GitHub Actions**. El workflow también se puede lanzar a mano
 
 - Más capítulos si los datos lo ameritan, o plantillas de póster.
 
-## Créditos
+## Créditos y licencia
 
 Datos: U.S. Geological Survey, Slab2, GMRT, Smithsonian Global Volcanism Program,
 Natural Earth. Código: Three.js (MIT), fuente Inter (OFL).
+
+El código de este proyecto se comparte bajo licencia MIT (ver `LICENSE`). Los
+datos y modelos conservan las licencias y condiciones de sus fuentes.
+
+La ficha lista para el registro comunitario [México 3D](https://github.com/CoyStan/mexico-3d)
+está en `pr/bajo-mexico-sismos.json`.
