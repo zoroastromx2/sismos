@@ -230,6 +230,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.1);
   sun.position.set(-1600, 2400, -1200);
   scene.add(sun);
+  // luz tenue desde abajo para que el relieve se lea al orbitar por debajo del bloque
+  const under = new THREE.DirectionalLight(0xa9c0cf, 1.25);
+  under.position.set(700, -1400, 500);
+  scene.add(under);
 
   // ------------------------------------------------------------------ estado
   const state = {
@@ -309,7 +313,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   tGeo.setAttribute("color", new THREE.BufferAttribute(tCol, 3));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
-  const terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   clippedMats.push(terrainMat);
   const terrainMesh = new THREE.Mesh(tGeo, terrainMat);
   terrainGroup.add(terrainMesh);
@@ -339,6 +343,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     fragmentShader: `varying vec4 vShake;
       void main() { if (vShake.a < 0.02) discard; gl_FragColor = vec4(vShake.rgb, vShake.a); }`,
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    side: THREE.DoubleSide,
   });
   clippedMats.push(shakeMat);
   const shakeMesh = new THREE.Mesh(shakeGeo, shakeMat);
@@ -1448,7 +1453,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       } else {
         beginFreeOrbit();
         view.theta -= dx * 0.0045;
-        view.phi = clamp(view.phi + dy * 0.0042, 0.001, 1.555);
+        view.phi = clamp(view.phi + dy * 0.0042, 0.001, Math.PI - 0.03);
         if (view.phi > 0.04) view.up.copy(UP_Y);
       }
     } else if (pointers.size === 2 && dragMode === "pinch") {

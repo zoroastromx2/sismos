@@ -53,7 +53,9 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   el cursor y ficha al hacer clic (país, elevación, última erupción, tipo y
   enlace al Smithsonian GVP), con pin de selección en el mapa.
 - **Mapa:** brújula que sigue la orientación de la cámara, barra de escala en las
-  vistas cenitales (Mapa) y botón «Reiniciar» en la cabecera.
+  vistas cenitales (Mapa), botón «Reiniciar» en la cabecera y órbita completa
+  (arrastrando se puede mirar el bloque desde abajo, con el relieve iluminado
+  por una luz inferior).
 - **Línea de tiempo:** marcas clicables de los sismos M 7+ del periodo mostrado,
   además del histograma y la reproducción.
 
