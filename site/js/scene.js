@@ -2,8 +2,8 @@
 // Unidades: km. x = este, y = arriba (0 = nivel del mar), z = sur.
 import * as THREE from "../vendor/three.module.min.js";
 import {
-  HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf,
-  depthY, magDiameter,
+  HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf, lonOf, latOf,
+  depthY, magDiameter, cutNormal, cutExtent, cutGeometry,
 } from "./data.js";
 
 const FOV = 32;
@@ -122,7 +122,8 @@ const MECH_VERT = /* glsl */`
 attribute float aDepth;
 attribute float aMag;
 attribute float aTime;
-attribute vec2 aCell;
+attribute vec3 aM1;
+attribute vec3 aM2;
 uniform float uDepthScale;
 uniform float uT0;
 uniform float uT1;
@@ -133,7 +134,8 @@ uniform float uViewportH;
 uniform float uGhost;
 uniform float uMinMag;
 uniform vec4 uClassOn;
-varying vec2 vCell;
+varying vec3 vM1;
+varying vec3 vM2;
 varying float vAlpha;
 
 float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
@@ -141,9 +143,11 @@ float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
+  vM1 = aM1; vM2 = aM2;
   if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
+    vAlpha = 0.0;
     return;
   }
   float mapped = aDepth + (uDepthScale - 1.0) * gDepth(aDepth);
@@ -152,22 +156,64 @@ void main() {
   float diam = 56.0 + max(0.0, aMag - 6.0) * 14.0;
   float px = diam * projectionMatrix[1][1] * uViewportH * 0.5 / max(1.0, -mv.z);
   gl_PointSize = clamp(px, 13.0, 76.0);
-  vCell = aCell;
   float behind = uCutOn * step(150.0, side);
   vAlpha = mix(1.0, 0.22, behind) * mix(1.0, 0.34, uGhost);
 }
 `;
 
+// Bola de playa de esfera completa: el cuadrante comprimido/dilatado se evalúa
+// con el tensor de momento sobre la normal de la esfera que mira a la cámara.
 const MECH_FRAG = /* glsl */`
-uniform sampler2D uAtlas;
-uniform vec2 uCellSize;
-varying vec2 vCell;
+varying vec3 vM1;
+varying vec3 vM2;
 varying float vAlpha;
 void main() {
-  vec2 uv = vCell + vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y) * uCellSize;
-  vec4 c = texture2D(uAtlas, uv);
-  if (c.a < 0.03) discard;
-  gl_FragColor = vec4(c.rgb, c.a * vAlpha);
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(p, p);
+  if (r2 > 1.0) discard;
+  float r = sqrt(r2);
+  vec3 nView = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - r2)));
+  // mundo: x=este, y=arriba, z=sur; tensor en ejes (r=arriba, t=sur, p=este)
+  vec3 nW = vec3(dot(viewMatrix[0].xyz, nView), dot(viewMatrix[1].xyz, nView), dot(viewMatrix[2].xyz, nView));
+  vec3 u = vec3(nW.y, nW.z, nW.x);
+  float q = dot(vM1, u * u) + 2.0 * dot(vM2, vec3(u.x * u.y, u.x * u.z, u.y * u.z));
+  vec3 comp = vec3(0.976, 0.573, 0.310);
+  vec3 dil = vec3(0.910, 0.937, 0.947);
+  vec3 col = q > 0.0 ? comp : dil;
+  vec3 lightDir = normalize(vec3(-0.38, 0.48, 0.82));
+  float shade = 0.72 + 0.34 * max(dot(nView, lightDir), 0.0);
+  col *= shade;
+  float rim = smoothstep(0.84, 1.0, r);
+  col = mix(col, vec3(0.045, 0.070, 0.095), rim * 0.82);
+  float a = (1.0 - smoothstep(0.95, 1.0, r)) * vAlpha;
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(col, a);
+}
+`;
+
+const SLAB_VERT = /* glsl */`
+#include <clipping_planes_pars_vertex>
+varying vec3 vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vec4 mvPosition = viewMatrix * w;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <clipping_planes_vertex>
+}
+`;
+
+const SLAB_FRAG = /* glsl */`
+#include <clipping_planes_pars_fragment>
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform float uHatch;
+varying vec3 vW;
+void main() {
+  #include <clipping_planes_fragment>
+  float t = (vW.x * 0.55 + vW.z * 0.55 + vW.y * 1.25) / 56.0;
+  float stripe = smoothstep(0.17, 0.06, abs(fract(t) - 0.5));
+  gl_FragColor = vec4(uColor, clamp(uOpacity + stripe * uHatch, 0.0, 1.0));
 }
 `;
 
@@ -224,7 +270,7 @@ void main() {
 }
 `;
 
-export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover, onVolcanoHover, onVolcanoPick }) {
+export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover, onVolcanoHover, onVolcanoPick, onCutChange }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x000000, 0);
@@ -244,7 +290,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const state = {
     depthScale: 1,
     lift: 0,
-    cut: { on: false, dir: "ew", lat: 15.4, lon: -97 },
+    cut: { on: false, az: 0, offset: -zOf(15.4) },
     layers: { terrain: true, slab: true, volcanoes: true, plates: true, labels: true, mechanisms: false, rupture: false, volcanoLabels: false, shaking: true },
     history: false,
     sep19: false,
@@ -257,9 +303,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   };
 
   const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  const clipPlanesOn = [clipPlane];
   const clippedMats = [];
+  let clipState = null;
   function applyClipping() {
-    const planes = state.cut.on ? [clipPlane] : null;
+    const planes = state.cut.on ? clipPlanesOn : null;
+    if (planes === clipState) return;
+    clipState = planes;
     for (const m of clippedMats) {
       m.clippingPlanes = planes;
       m.needsUpdate = true;
@@ -267,13 +317,12 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function updateClipPlane() {
     const c = state.cut;
-    if (c.dir === "ew") {
-      // plano a lo largo de un paralelo; se conserva el norte (lat >= latCut)
-      clipPlane.set(new THREE.Vector3(0, 0, -1), zOf(c.lat));
-    } else {
-      // plano a lo largo de un meridiano; se conserva el este (lon >= lonCut)
-      clipPlane.set(new THREE.Vector3(1, 0, 0), -xOf(c.lon));
-    }
+    const [nx, nz] = cutNormal(c.az);
+    clipPlane.set(new THREE.Vector3(nx, 0, nz), -c.offset);
+  }
+  function cutSideAt(c, x, z) {
+    const [nx, nz] = cutNormal(c.az);
+    return nx * x + nz * z - c.offset;
   }
 
   // ------------------------------------------------------------- terreno
@@ -586,61 +635,64 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   // ------------------------------------------------------------- losa Slab2
   const slabGroup = new THREE.Group();
   scene.add(slabGroup);
-  let slabMesh = null, slabContours = null, slabBoundary = null, slabProfile = null;
-  const slabMat = new THREE.MeshBasicMaterial({
-    color: 0x4e9fbe, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false,
-  });
+  let slabMesh = null, slabBottom = null, slabWall = null, slabContours = null, slabBoundary = null, slabProfile = null;
+  function slabSkin(hex, opacity, hatch, clip = true) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(hex) }, uOpacity: { value: opacity }, uHatch: { value: hatch } },
+      vertexShader: SLAB_VERT, fragmentShader: SLAB_FRAG,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: clip,
+    });
+    if (clip) clippedMats.push(m);
+    return m;
+  }
+  const slabMat = slabSkin(0x4e9fbe, 0.16, 0.0);
+  const slabBottomMat = slabSkin(0x2c6b84, 0.24, 0.3);
+  const slabWallMat = slabSkin(0x4f9bb8, 0.38, 0.46);
   const contourMat = new THREE.LineBasicMaterial({ color: 0x8fd3e8, transparent: true, opacity: 0.6, depthWrite: false });
   const slabEdgeMat = new THREE.LineBasicMaterial({ color: 0x9bd8ea, transparent: true, opacity: 0.4, depthWrite: false });
-  const profileMat = new THREE.MeshBasicMaterial({
-    color: 0x86d0e6, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false,
-  });
-  clippedMats.push(slabMat, contourMat, slabEdgeMat);
+  const profileMat = slabSkin(0x86d0e6, 0.62, 0.38, false);
+  clippedMats.push(contourMat, slabEdgeMat);
+
+  function slabBilinear(arr, sm, lon, lat) {
+    const fx = (lon - sm.lon0) / sm.step, fy = (sm.lat0 - lat) / sm.step;
+    const c = Math.floor(fx), r = Math.floor(fy);
+    if (r < 0 || r >= sm.rows - 1 || c < 0 || c >= sm.cols - 1) return null;
+    const i00 = r * sm.cols + c, i10 = i00 + sm.cols;
+    const v00 = arr[i00], v10 = arr[i10], v01 = arr[i00 + 1], v11 = arr[i10 + 1];
+    if (v00 === -32768 || v10 === -32768 || v01 === -32768 || v11 === -32768) return null;
+    const a = fx - c, b = fy - r;
+    return ((v00 * (1 - a) + v01 * a) * (1 - b) + (v10 * (1 - a) + v11 * a) * b) / 10;
+  }
 
   function buildSlabProfile() {
     if (slabProfile) { slabGroup.remove(slabProfile); slabProfile.geometry.dispose(); slabProfile = null; }
     if (!state.cut.on) return;
-    const sm = data.meta.slab, g = data.slab, k = state.depthScale, c = state.cut;
-    const cols = sm.cols, rows = sm.rows, step = sm.step;
-    const valid = (r, cc) => r >= 0 && r < rows && cc >= 0 && cc < cols && g[r * cols + cc] !== -32768;
-    const dep = (r, cc) => g[r * cols + cc] / 10;
-    const samples = [];
-    if (c.dir === "ew") {
-      const rf = (sm.lat0 - c.lat) / step;
-      const r0 = Math.floor(rf), t = rf - r0;
-      if (r0 < 0 || r0 >= rows - 1) return;
-      for (let cc = 0; cc < cols; cc++) {
-        if (!valid(r0, cc) || !valid(r0 + 1, cc)) { samples.push(null); continue; }
-        samples.push({ a: xOf(sm.lon0 + cc * step), y: depthY(mix(dep(r0, cc), dep(r0 + 1, cc), t), k) });
-      }
-    } else {
-      const cf = (c.lon - sm.lon0) / step;
-      const c0 = Math.floor(cf), t = cf - c0;
-      if (c0 < 0 || c0 >= cols - 1) return;
-      for (let r = 0; r < rows; r++) {
-        if (!valid(r, c0) || !valid(r, c0 + 1)) { samples.push(null); continue; }
-        samples.push({ a: zOf(sm.lat0 - r * step), y: depthY(mix(dep(r, c0), dep(r, c0 + 1), t), k) });
-      }
-    }
-    const half = 4.5; // km de grosor vertical de la cinta
+    const sm = data.meta.slab, k = state.depthScale, c = state.cut;
+    const geo = cutGeometry(c.az, c.offset);
+    if (!geo) return;
+    const n = Math.max(2, Math.ceil(geo.len / 6));
     const pos = [];
-    const emit = (s0, s1) => {
-      if (!s0 || !s1) return;
-      if (c.dir === "ew") {
-        const z = zOf(c.lat) + 0.9;
-        pos.push(s0.a, s0.y + half, z, s0.a, s0.y - half, z, s1.a, s1.y - half, z);
-        pos.push(s0.a, s0.y + half, z, s1.a, s1.y - half, z, s1.a, s1.y + half, z);
-      } else {
-        const x = xOf(c.lon) - 0.9;
-        pos.push(x, s0.y + half, s0.a, x, s1.y - half, s1.a, x, s0.y - half, s0.a);
-        pos.push(x, s0.y + half, s0.a, x, s1.y + half, s1.a, x, s1.y - half, s1.a);
+    let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const s = geo.s0 + (geo.s1 - geo.s0) * i / n;
+      const wx = geo.nx * c.offset + geo.tx * s, wz = geo.nz * c.offset + geo.tz * s;
+      const dep = slabBilinear(data.slab, sm, lonOf(wx), latOf(wz));
+      const th = slabBilinear(data.slabThk, sm, lonOf(wx), latOf(wz));
+      if (dep == null || th == null) { prev = null; continue; }
+      const cur = {
+        x: wx - geo.nx * 0.9, z: wz - geo.nz * 0.9,
+        yT: depthY(dep, k), yB: depthY(dep + Math.max(4, th), k),
+      };
+      if (prev) {
+        pos.push(prev.x, prev.yT, prev.z, prev.x, prev.yB, prev.z, cur.x, cur.yB, cur.z);
+        pos.push(prev.x, prev.yT, prev.z, cur.x, cur.yB, cur.z, cur.x, cur.yT, cur.z);
       }
-    };
-    for (let i = 0; i < samples.length - 1; i++) emit(samples[i], samples[i + 1]);
+      prev = cur;
+    }
     if (!pos.length) return;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    slabProfile = new THREE.Mesh(geo, profileMat);
+    const geoP = new THREE.BufferGeometry();
+    geoP.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    slabProfile = new THREE.Mesh(geoP, profileMat);
     slabProfile.renderOrder = 1;
     slabGroup.add(slabProfile);
   }
@@ -648,37 +700,67 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function applySlabVisibility() {
     const on = state.layers.slab;
     const section = state.viewName === "section" && state.cut.on;
-    if (slabMesh) slabMesh.visible = on && !section;
-    if (slabContours) slabContours.visible = on && !section;
-    if (slabBoundary) slabBoundary.visible = on && !section;
+    for (const o of [slabMesh, slabBottom, slabWall, slabContours, slabBoundary]) {
+      if (o) o.visible = on && !section;
+    }
     if (slabProfile) slabProfile.visible = on && state.cut.on;
   }
 
   function buildSlab() {
-    for (const o of [slabMesh, slabContours, slabBoundary]) if (o) { slabGroup.remove(o); o.geometry.dispose(); }
-    const sm = data.meta.slab, g = data.slab, k = state.depthScale;
+    for (const o of [slabMesh, slabBottom, slabWall, slabContours, slabBoundary]) if (o) { slabGroup.remove(o); o.geometry.dispose(); }
+    const sm = data.meta.slab, g = data.slab, thk = data.slabThk, k = state.depthScale;
     const cols = sm.cols, rows = sm.rows, step = sm.step;
-    const pos = [];
-    const valid = (r, c) => g[r * cols + c] !== -32768;
+    const topPos = [], botPos = [], wallPos = [];
+    const valid = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && g[r * cols + c] !== -32768;
+    const thkValid = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && thk[r * cols + c] !== -32768;
     const at = (r, c) => g[r * cols + c] / 10;
+    const thkAt = (r, c) => thk[r * cols + c] / 10;
     const lonAt = c => sm.lon0 + c * step;
     const latAt = r => sm.lat0 - r * step;
-    const push = (lon, lat, dep) => pos.push(xOf(lon), depthY(dep, k), zOf(lat));
+    const nb = [[r0 => r0 - 1, c0 => c0], [r0 => r0, c0 => c0 + 1], [r0 => r0 + 1, c0 => c0], [r0 => r0, c0 => c0 - 1]];
 
     for (let r = 0; r < rows - 1; r++) {
       for (let c = 0; c < cols - 1; c++) {
         if (!(valid(r, c) && valid(r, c + 1) && valid(r + 1, c) && valid(r + 1, c + 1))) continue;
-        const lo0 = lonAt(c), lo1 = lonAt(c + 1), la0 = latAt(r), la1 = latAt(r + 1);
-        const d00 = at(r, c), d01 = at(r, c + 1), d10 = at(r + 1, c), d11 = at(r + 1, c + 1);
-        push(lo0, la0, d00); push(lo0, la1, d10); push(lo1, la0, d01);
-        push(lo1, la0, d01); push(lo0, la1, d10); push(lo1, la1, d11);
+        const vs = [
+          [lonAt(c), latAt(r), at(r, c), thkAt(r, c)],
+          [lonAt(c + 1), latAt(r), at(r, c + 1), thkAt(r, c + 1)],
+          [lonAt(c + 1), latAt(r + 1), at(r + 1, c + 1), thkAt(r + 1, c + 1)],
+          [lonAt(c), latAt(r + 1), at(r + 1, c), thkAt(r + 1, c)],
+        ];
+        const pushTop = (v, dep) => topPos.push(xOf(v[0]), depthY(dep, k), zOf(v[1]));
+        for (const [i, j, l] of [[0, 3, 1], [1, 3, 2]]) {
+          pushTop(vs[i], vs[i][2]); pushTop(vs[j], vs[j][2]); pushTop(vs[l], vs[l][2]);
+        }
+        const hasThk = thkValid(r, c) && thkValid(r, c + 1) && thkValid(r + 1, c) && thkValid(r + 1, c + 1);
+        if (hasThk) {
+          const pushBot = (v) => botPos.push(xOf(v[0]), depthY(v[2] + v[3], k), zOf(v[1]));
+          for (const [i, j, l] of [[0, 3, 1], [1, 3, 2]]) {
+            pushBot(vs[i]); pushBot(vs[j]); pushBot(vs[l]);
+          }
+          for (let e = 0; e < 4; e++) {
+            const nr = nb[e][0](r), nc = nb[e][1](c);
+            if (valid(nr, nc) && thkValid(nr, nc)) continue;
+            const a = vs[e], b = vs[(e + 1) % 4];
+            const ax = xOf(a[0]), az = zOf(a[1]), bx = xOf(b[0]), bz = zOf(b[1]);
+            const aT = depthY(a[2], k), aB = depthY(a[2] + a[3], k), bT = depthY(b[2], k), bB = depthY(b[2] + b[3], k);
+            wallPos.push(ax, aT, az, ax, aB, az, bx, bB, bz, ax, aT, az, bx, bB, bz, bx, bT, bz);
+          }
+        }
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    slabMesh = new THREE.Mesh(geo, slabMat);
-    slabMesh.renderOrder = 0;
-    slabGroup.add(slabMesh);
+    const mkSlabMesh = (arr, mat) => {
+      if (!arr.length) return null;
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+      const mesh = new THREE.Mesh(bg, mat);
+      mesh.renderOrder = 0;
+      slabGroup.add(mesh);
+      return mesh;
+    };
+    slabMesh = mkSlabMesh(topPos, slabMat);
+    slabBottom = mkSlabMesh(botPos, slabBottomMat);
+    slabWall = mkSlabMesh(wallPos, slabWallMat);
 
     // contornos cada 50 km (marching squares sobre la rejilla)
     const levels = [];
@@ -761,25 +843,20 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   scene.add(cutGrid);
   function buildCutGrid() {
     if (!state.cut.on) { cutGrid.visible = false; return; }
-    const c = state.cut, k = state.depthScale, b = depthY(FLOOR, k), X = HALF_X, Z = HALF_Z;
+    const c = state.cut, k = state.depthScale, b = depthY(FLOOR, k);
+    const geo = cutGeometry(c.az, c.offset);
+    if (!geo) { cutGrid.visible = false; return; }
     const p = [];
     const stepAlong = 200;
-    if (c.dir === "ew") {
-      const z = zOf(c.lat) + 0.4;
-      for (let d = 0; d <= FLOOR; d += 100) {
-        const y = depthY(d, k);
-        p.push(-X, y, z, X, y, z);
-      }
-      const start = Math.ceil(-X / stepAlong) * stepAlong;
-      for (let x = start; x <= X; x += stepAlong) p.push(x, 0, z, x, b, z);
-    } else {
-      const x = xOf(c.lon) - 0.4;
-      for (let d = 0; d <= FLOOR; d += 100) {
-        const y = depthY(d, k);
-        p.push(x, y, -Z, x, y, Z);
-      }
-      const start = Math.ceil(-Z / stepAlong) * stepAlong;
-      for (let z = start; z <= Z; z += stepAlong) p.push(x, 0, z, x, b, z);
+    const [ax, az] = geo.a, [bx, bz] = geo.b;
+    for (let d = 0; d <= FLOOR; d += 100) {
+      const y = depthY(d, k);
+      p.push(ax, y, az, bx, y, bz);
+    }
+    const start = Math.ceil(geo.s0 / stepAlong) * stepAlong;
+    for (let s = start; s <= geo.s1; s += stepAlong) {
+      const x = geo.nx * c.offset + geo.tx * s, z = geo.nz * c.offset + geo.tz * s;
+      p.push(x, 0, z, x, b, z);
     }
     cutGrid.geometry.dispose();
     cutGrid.geometry = new THREE.BufferGeometry();
@@ -882,6 +959,51 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   vpin.hidden = true;
   stage.append(vpin);
 
+  // agarre del corte en la vista Mapa: arrastrar el tirador desplaza el plano
+  const cutGrip = document.createElement("div");
+  cutGrip.id = "cutgrip";
+  cutGrip.hidden = true;
+  cutGrip.innerHTML = '<svg aria-hidden="true"><title>Arrastra para mover el corte</title>'
+    + '<line class="cut-grip-line" x1="0" y1="0" x2="0" y2="0"></line>'
+    + '<g class="cut-grip-handle"><circle class="cut-grip-hit" r="20"></circle><circle r="12"></circle>'
+    + '<path d="M-5 0H5M-5 0L-2 -3M-5 0L-2 3M5 0L2 -3M5 0L2 3"></path></g></svg>';
+  stage.append(cutGrip);
+  const cutGripLine = cutGrip.querySelector("line");
+  const cutGripHandle = cutGrip.querySelector(".cut-grip-handle");
+  let gripPointer = null;
+  const gripRay = new THREE.Raycaster();
+  const gripNdc = new THREE.Vector2();
+  const gripPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const gripHit = new THREE.Vector3();
+  function moveCutFromPointer(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    gripNdc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    gripRay.setFromCamera(gripNdc, camera);
+    if (!gripRay.ray.intersectPlane(gripPlane, gripHit)) return;
+    const [nx, nz] = cutNormal(state.cut.az);
+    const ext = cutExtent(state.cut.az);
+    setCut({ offset: clamp(nx * gripHit.x + nz * gripHit.z, -ext * 0.98, ext * 0.98) });
+    onCutChange?.();
+  }
+  cutGripHandle.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    gripPointer = e.pointerId;
+    try { cutGripHandle.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético */ }
+    stage.classList.add("cut-dragging");
+  });
+  cutGripHandle.addEventListener("pointermove", (e) => {
+    if (gripPointer !== e.pointerId) return;
+    e.preventDefault(); e.stopPropagation();
+    moveCutFromPointer(e.clientX, e.clientY);
+  });
+  const endGrip = (e) => {
+    if (gripPointer !== e.pointerId) return;
+    gripPointer = null;
+    stage.classList.remove("cut-dragging");
+  };
+  cutGripHandle.addEventListener("pointerup", endGrip);
+  cutGripHandle.addEventListener("pointercancel", endGrip);
+
   // línea épicentro 1985 - Ciudad de México (solo en el capítulo especial)
   const cdmx = { lon: -99.1332, lat: 19.4326 };
   const main1985 = hd.featured.mainshock;
@@ -932,36 +1054,30 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return pts;
   })();
 
-  // mecanismos focales (M>=6): bolas de playa desde un atlas PNG
+  // mecanismos focales (M>=6): bola de playa de esfera completa evaluada con el tensor
   const mechEntries = data.mechs?.entries || [];
-  const mechAtlas = new THREE.TextureLoader().load("data/mechs.png");
-  mechAtlas.minFilter = THREE.LinearFilter;
-  mechAtlas.magFilter = THREE.LinearFilter;
-  mechAtlas.generateMipmaps = false;
-  const cellSize = new THREE.Vector2(1 / data.mechs.cols, 1 / data.mechs.rows);
   const mPos = new Float32Array(mechEntries.length * 3);
   const mDepth = new Float32Array(mechEntries.length), mMag = new Float32Array(mechEntries.length);
-  const mTime = new Float32Array(mechEntries.length), mCell = new Float32Array(mechEntries.length * 2);
+  const mTime = new Float32Array(mechEntries.length);
+  const mM1 = new Float32Array(mechEntries.length * 3), mM2 = new Float32Array(mechEntries.length * 3);
   mechEntries.forEach((e, k) => {
-    const i = e.i;
+    const i = e.i, m = e.m || [0, 0, 0, 0, 0, 0];
     mPos[k * 3] = qPos[i * 3];
     mPos[k * 3 + 2] = qPos[i * 3 + 2];
     mDepth[k] = data.depth[i];
     mMag[k] = data.mag[i];
     mTime[k] = data.time[i];
-    const col = k % data.mechs.cols, row = Math.floor(k / data.mechs.cols);
-    mCell[k * 2] = col / data.mechs.cols;
-    mCell[k * 2 + 1] = 1 - (row + 1) / data.mechs.rows;
+    mM1[k * 3] = m[0]; mM1[k * 3 + 1] = m[1]; mM1[k * 3 + 2] = m[2];
+    mM2[k * 3] = m[3]; mM2[k * 3 + 1] = m[4]; mM2[k * 3 + 2] = m[5];
   });
   const mGeo = new THREE.BufferGeometry();
   mGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
   mGeo.setAttribute("aDepth", new THREE.BufferAttribute(mDepth, 1));
   mGeo.setAttribute("aMag", new THREE.BufferAttribute(mMag, 1));
   mGeo.setAttribute("aTime", new THREE.BufferAttribute(mTime, 1));
-  mGeo.setAttribute("aCell", new THREE.BufferAttribute(mCell, 2));
-  const mechUniforms = {
-    ...shared, uAtlas: { value: mechAtlas }, uCellSize: { value: cellSize }, uGhost: { value: 0 },
-  };
+  mGeo.setAttribute("aM1", new THREE.BufferAttribute(mM1, 3));
+  mGeo.setAttribute("aM2", new THREE.BufferAttribute(mM2, 3));
+  const mechUniforms = { ...shared, uGhost: { value: 0 } };
   const mechMat = new THREE.ShaderMaterial({
     uniforms: mechUniforms, vertexShader: MECH_VERT, fragmentShader: MECH_FRAG,
     transparent: true, depthWrite: false, depthTest: true,
@@ -978,46 +1094,63 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   mechGhost.renderOrder = 1;
   scene.add(mechGhost, mechPoints);
 
-  // ruptura finita 2017 (parches de la falla; se iluminan con uNow = segundos desde el origen)
-  const rup = data.rupture;
-  const rpatches = rup?.patches || [];
-  const rPos = new Float32Array(rpatches.length * 18);
-  const rDep = new Float32Array(rpatches.length * 6);
-  const rSlip = new Float32Array(rpatches.length * 6);
-  const rT0 = new Float32Array(rpatches.length * 6);
-  const rRise = new Float32Array(rpatches.length * 6);
-  {
-    const order = [0, 1, 2, 0, 2, 3];
-    let k = 0;
-    for (const p of rpatches) {
-      for (const ci of order) {
-        const c = p.c[ci];
-        rPos[k * 3] = xOf(c[0]);
-        rPos[k * 3 + 2] = zOf(c[1]);
-        rDep[k] = c[2];
-        rSlip[k] = p.s;
-        rT0[k] = p.t;
-        rRise[k] = p.r;
-        k++;
-      }
-    }
-  }
-  const rGeo = new THREE.BufferGeometry();
-  rGeo.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
-  rGeo.setAttribute("aDepth", new THREE.BufferAttribute(rDep, 1));
-  rGeo.setAttribute("aSlip", new THREE.BufferAttribute(rSlip, 1));
-  rGeo.setAttribute("aT0", new THREE.BufferAttribute(rT0, 1));
-  rGeo.setAttribute("aRise", new THREE.BufferAttribute(rRise, 1));
-  const rupUniforms = { ...shared, uNow: { value: 1e9 }, uMaxSlip: { value: rup?.maxSlip || 1 } };
+  // ruptura finita (un modelo FFM a la vez; los parches se iluminan con uNow = segundos desde el origen)
+  const rupUniforms = { ...shared, uNow: { value: 1e9 }, uMaxSlip: { value: 1 } };
   const ruptureMat = new THREE.ShaderMaterial({
     uniforms: rupUniforms, vertexShader: RUP_VERT, fragmentShader: RUP_FRAG,
     transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
   });
-  const ruptureMesh = new THREE.Mesh(rGeo, ruptureMat);
+  const ruptureMesh = new THREE.Mesh(new THREE.BufferGeometry(), ruptureMat);
   ruptureMesh.frustumCulled = false;
   ruptureMesh.renderOrder = 1;
   ruptureMesh.visible = false;
   scene.add(ruptureMesh);
+  let ruptureFocus = { x: 0, z: 0, radius: 120, minDepth: 0, maxDepth: 60, midDepth: 30 };
+  function buildRuptureGeometry(model) {
+    const patches = model?.patches || [];
+    const rPos = new Float32Array(patches.length * 18);
+    const rDep = new Float32Array(patches.length * 6);
+    const rSlip = new Float32Array(patches.length * 6);
+    const rT0 = new Float32Array(patches.length * 6);
+    const rRise = new Float32Array(patches.length * 6);
+    const order = [0, 1, 2, 0, 2, 3];
+    let k = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    let minD = Infinity, maxD = -Infinity;
+    for (const p of patches) {
+      for (const ci of order) {
+        const c = p.c[ci];
+        const x = xOf(c[0]), z = zOf(c[1]);
+        rPos[k * 3] = x; rPos[k * 3 + 1] = 0; rPos[k * 3 + 2] = z;
+        rDep[k] = c[2]; rSlip[k] = p.s; rT0[k] = p.t; rRise[k] = p.r;
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+        minD = Math.min(minD, c[2]); maxD = Math.max(maxD, c[2]);
+        k++;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
+    g.setAttribute("aDepth", new THREE.BufferAttribute(rDep, 1));
+    g.setAttribute("aSlip", new THREE.BufferAttribute(rSlip, 1));
+    g.setAttribute("aT0", new THREE.BufferAttribute(rT0, 1));
+    g.setAttribute("aRise", new THREE.BufferAttribute(rRise, 1));
+    ruptureMesh.geometry.dispose();
+    ruptureMesh.geometry = g;
+    rupUniforms.uMaxSlip.value = model?.maxSlip || 1;
+    if (patches.length) {
+      const rx = (maxX - minX) / 2, rz = (maxZ - minZ) / 2, rd = (maxD - minD) / 2;
+      ruptureFocus = {
+        x: (minX + maxX) / 2, z: (minZ + maxZ) / 2,
+        radius: Math.max(20, Math.hypot(rx, rz, rd)),
+        minDepth: minD, maxDepth: maxD, midDepth: (minD + maxD) / 2,
+      };
+    }
+  }
+  function setRuptureModel(model) {
+    buildRuptureGeometry(model);
+    rupUniforms.uNow.value = model ? model.duration + 2 : 1e9;
+  }
+  setRuptureModel(data.rupture);
 
   // marcador y línea vertical del sismo seleccionado (siempre por encima del relieve)
   const selGeo = new THREE.BufferGeometry();
@@ -1068,7 +1201,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       }
     }
     const c = state.cut;
-    if (c.on && ((c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) < 0)) {
+    if (c.on && cutSideAt(c, x, z) < 0) {
       stemLine.visible = false; return;
     }
     const surf = state.layers.terrain
@@ -1214,21 +1347,15 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     const topY = 40;
     const yMid = (topY + floorY) / 2;
     const height = (topY - floorY) * 1.06;
-    const ew = c.dir === "ew";
-    let width, target;
-    if (ew) {
-      // ventana tropical: donde se concentra la sismicidad y la losa bajo México
-      const lonA = -106.8, lonB = -88.6;
-      width = (lonB - lonA) * KM_LON * 1.05;
-      target = new THREE.Vector3(xOf((lonA + lonB) / 2), yMid, zOf(c.lat));
-    } else {
-      const latA = 23.2, latB = 14.1;
-      width = (latA - latB) * 111.195 * 1.05;
-      target = new THREE.Vector3(xOf(c.lon), yMid, (zOf(latA) + zOf(latB)) / 2);
-    }
+    const geo = cutGeometry(c.az, c.offset);
+    const width = Math.min(geo ? geo.len : 1900, 2100) * 1.05;
+    const target = geo
+      ? new THREE.Vector3(geo.mid[0], yMid, geo.mid[1])
+      : new THREE.Vector3(0, yMid, 0);
     const dist = Math.max(height / 2 / halfFov, width / 2 / (halfFov * aspect)) * 1.06;
     const phi = Math.PI / 2 - 0.0015;
-    const theta = ew ? 0 : -Math.PI / 2;
+    const [nx, nz] = cutNormal(c.az);
+    const theta = Math.atan2(-nx, -nz); // cámara del lado que quita el corte, mirando hacia la cara
     return { target, dist, theta, phi, up: UP_Y.clone(), fov: FOV };
   }
   function poseGulf() {
@@ -1241,11 +1368,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     };
   }
   function poseRupture() {
-    // Tehuantepec 2017: plano de falla casi vertical visto desde el suroeste
+    // modelo de ruptura activo, visto desde el suroeste
     const aspect = Math.max(0.4, camera.aspect);
+    const f = ruptureFocus;
+    const halfFov = Math.tan(FOV * D2R / 2);
     return {
-      target: new THREE.Vector3(xOf(-94.55), -46, zOf(15.5)),
-      dist: Math.max(900, 800 / aspect),
+      target: new THREE.Vector3(f.x, depthY(f.midDepth, state.depthScale), f.z),
+      dist: Math.max(480, f.radius * 1.65 / (halfFov * Math.min(1, aspect))),
       theta: -0.55, phi: 1.22, up: UP_Y.clone(), fov: FOV,
     };
   }
@@ -1382,25 +1511,31 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function updateCutUniforms() {
     const c = state.cut;
-    if (c.dir === "ew") {
-      // conserva norte: side = zCut - z  ->  n = (0, -1), c = zCut
-      shared.uCutN.value.set(0, -1);
-      shared.uCutC.value = zOf(c.lat);
-    } else {
-      // conserva este: side = x - xCut -> n = (1, 0), c = -xCut
-      shared.uCutN.value.set(1, 0);
-      shared.uCutC.value = -xOf(c.lon);
-    }
+    const [nx, nz] = cutNormal(c.az);
+    shared.uCutN.value.set(nx, nz);
+    shared.uCutC.value = -c.offset;
     shared.uCutOn.value = c.on ? 1 : 0;
   }
   function setCut(patch) {
-    Object.assign(state.cut, patch);
+    const p = { ...patch };
+    if (p.dir) {
+      if (p.dir === "ew") { p.az = 0; if (p.lat != null) p.offset = -zOf(p.lat); }
+      else if (p.dir === "ns") { p.az = 90; if (p.lon != null) p.offset = xOf(p.lon); }
+      delete p.dir; delete p.lat; delete p.lon;
+    }
+    if (p.az != null) p.az = ((p.az % 360) + 360) % 360;
+    if (p.offset != null) {
+      const ext = cutExtent(p.az ?? state.cut.az);
+      p.offset = clamp(p.offset, -ext, ext);
+    }
+    Object.assign(state.cut, p);
     updateClipPlane();
     updateCutUniforms();
     applyClipping();
     buildCutGrid();
     buildSlabProfile();
-    refreshVisibility();
+    applySlabVisibility();
+    updateStem();
     if (state.cut.on && state.viewName === "section" && !dirtyView) setView("section", { fly: false });
   }
   function setViewFast(name) {
@@ -1565,10 +1700,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     for (let i = 0; i < ds.n; i++) {
       if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag || !classOnForDepth(ds.depth[i])) continue;
       const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
-      if (c.on) {
-        const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
-        if (side < 0) continue;
-      }
+      if (c.on && cutSideAt(c, x, z) < 0) continue;
       const y = eventWorldY(ds, i);
       tmpV.set(x, y, z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) continue;
@@ -1584,7 +1716,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     // el M 8.0 de 1985 (punto overlay del capítulo 12) también se puede señalar/elegir
     if (state.sep19) {
       const x = xOf(epi1985.lon), z = zOf(epi1985.lat);
-      const side = c.on ? (c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) : 1;
+      const side = c.on ? cutSideAt(c, x, z) : 1;
       if (side >= 0 && classOnForDepth(hd.depth[main1985])) {
         const y = depthY(hd.depth[main1985], state.depthScale);
         tmpV.set(x, y, z).project(camera);
@@ -1621,10 +1753,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     for (let i = 0; i < data.volcanoes.length; i++) {
       const v = data.volcanoes[i];
       const [x, y, z] = volcanoWorld(v);
-      if (c.on) {
-        const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
-        if (side < 0) continue;
-      }
+      if (c.on && cutSideAt(c, x, z) < 0) continue;
       tmpV.set(x, y, z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) continue;
       const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
@@ -1662,15 +1791,27 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (!v) { vpin.hidden = true; return; }
     const [x, y, z] = volcanoWorld(v);
     const c = state.cut;
-    if (c.on) {
-      const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
-      if (side < 0) { vpin.hidden = true; return; }
-    }
+    if (c.on && cutSideAt(c, x, z) < 0) { vpin.hidden = true; return; }
     tmpV.set(x, y, z).project(camera);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (tmpV.z < -1 || tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) { vpin.hidden = true; return; }
     vpin.hidden = false;
     vpin.style.transform = `translate(${((tmpV.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-tmpV.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -50%)`;
+  }
+  function updateCutGrip() {
+    const show = state.cut.on && (state.viewName === "map" || state.viewName === "map1985");
+    const geo = show ? cutGeometry(state.cut.az, state.cut.offset) : null;
+    if (!geo) { cutGrip.hidden = true; return; }
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const proj = (x, z) => {
+      tmpV.set(x, 0, z).project(camera);
+      return [(tmpV.x * 0.5 + 0.5) * w, (-tmpV.y * 0.5 + 0.5) * h];
+    };
+    const a = proj(geo.a[0], geo.a[1]), b = proj(geo.b[0], geo.b[1]), m = proj(geo.mid[0], geo.mid[1]);
+    cutGrip.hidden = false;
+    cutGripLine.setAttribute("x1", a[0].toFixed(1)); cutGripLine.setAttribute("y1", a[1].toFixed(1));
+    cutGripLine.setAttribute("x2", b[0].toFixed(1)); cutGripLine.setAttribute("y2", b[1].toFixed(1));
+    cutGripHandle.setAttribute("transform", `translate(${m[0].toFixed(1)} ${m[1].toFixed(1)})`);
   }
   function updateCompassScale() {
     // brújula: dirección del norte en pantalla a partir de la cámara
@@ -1713,8 +1854,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     }
     if (!state.layers.labels) return;
     for (const l of labels) {
-      let side = 1;
-      if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - l.z) : (l.x - xOf(c.lon));
+      const side = c.on ? cutSideAt(c, l.x, l.z) : 1;
       if (side < 0) { l.el.style.display = "none"; continue; }
       const y = l.elev + lift + 14;
       tmpV.set(l.x, y, l.z).project(camera);
@@ -1735,14 +1875,15 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function updateDepthLabels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const c = state.cut;
-    const ew = c.dir === "ew";
+    const geo = c.on ? cutGeometry(c.az, c.offset) : null;
     for (let i = 0; i < depthTicks.length; i++) {
       const el = depthEls[i];
-      if (!c.on) { el.style.display = "none"; continue; }
+      if (!c.on || !geo) { el.style.display = "none"; continue; }
+      const off = geo.len / 2 + 12;
       tmpV.set(
-        ew ? xOf(-88.6) + 6 : xOf(c.lon) - 1.2,
+        geo.mid[0] + geo.tx * off,
         depthY(depthTicks[i], state.depthScale),
-        ew ? zOf(c.lat) + 1.2 : zOf(14.1) + 6,
+        geo.mid[1] + geo.tz * off,
       ).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) { el.style.display = "none"; continue; }
       const py = (-tmpV.y * 0.5 + 0.5) * h;
@@ -1783,8 +1924,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     // los rótulos de lugares visibles también ocupan espacio
     if (state.layers.labels) {
       for (const l of labels) {
-        let side = 1;
-        if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - l.z) : (l.x - xOf(c.lon));
+        const side = c.on ? cutSideAt(c, l.x, l.z) : 1;
         if (side < 0) continue;
         tmpV.set(l.x, l.elev + lift + 14, l.z).project(camera);
         if (tmpV.z < -1 || tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) continue;
@@ -1794,8 +1934,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       }
     }
     for (const v of volcanoLabels) {
-      let side = 1;
-      if (c.on) side = c.dir === "ew" ? (zOf(c.lat) - v.z) : (v.x - xOf(c.lon));
+      const side = c.on ? cutSideAt(c, v.x, v.z) : 1;
       if (side < 0) { v.el.style.display = "none"; continue; }
       tmpV.set(v.x, v.elev + lift + 52, v.z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) { v.el.style.display = "none"; continue; }
@@ -1880,12 +2019,14 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     updateVolcanoLabels();
     updateVolcanoPin();
     updateCompassScale();
+    updateCutGrip();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setSelected, setCut, setHistory, setSep19,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setRuptureModel,
+    setSelected, setCut, setHistory, setSep19,
     setView, setViewFast, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake,
     state, view, LIFT_MAX,
   };

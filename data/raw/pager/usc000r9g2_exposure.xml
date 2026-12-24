@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<exposure
+	xmlns:georss="http://www.georss.org/georss"
+	xmlns:gml="http://www.opengis.net/gml"
+	xmlns:xlink="http://www.w3.org/1999/xlink"
+	code_version="0.3.0"
+	event_id="c000r9g2"
+	version="2"
+	timestamp="2014-06-29T11:00:30Z"
+	source="us"
+	status="RELEASED">
+<event 
+	type="ACTUAL"
+	id="urn:earthquake.usgs.gov:origin:c000r9g2:2"
+	magnitude="6.2" 
+	depth="5.0" 
+	latitude="18.787600" 
+	longitude="-107.469000" 
+	timestamp="2014-05-31T11:53:46Z" 
+	max_border_mmi="3.0" 
+	description="OFF THE COAST OF JALISCO, MEXICO" /> 
+<comment>
+<![CDATA[<blockTable style="historyhdrtablestyle" rowHeights="24" colWidths="42,30,25,45,38">
+		   <tr>
+		      <td><para alignment="LEFT" fontName="Helvetica-Bold" fontSize="9">Date (UTC)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Dist. (km)</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Mag.</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Max MMI(#)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Shaking Deaths</para></td>
+		   </tr>
+                 </blockTable>
+                 <blockTable style="historytablestyle" rowHeights="12,12,12" colWidths="42,30,25,45,38">
+                 <tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1989-08-29</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">207</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">6.5</para></td>
+		  <td background="#80ffff"><para alignment="CENTER" fontName="Helvetica" fontSize="9">IV(454k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">0</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">2003-01-22</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">356</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">7.5</para></td>
+		  <td background="#ffc800"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VII(300k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">29</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1995-10-09</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">341</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">8.0</para></td>
+		  <td background="#ff9100"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VIII(89k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">49</para></td>
+		</tr></blockTable><para style="commentstyle">Recent earthquakes in this area have caused secondary hazards such as landslides that might have contributed to losses.</para>]]>
+</comment>
+<shakemap 
+code_version="2"
+id="urn:earthquake.usgs.gov:shakemap:c000r9g2:2"
+version="2"
+timestamp="2014-06-29 10:57:48"
+source="us"
+status="RELEASED" />
+<georss:where>
+<gml:Envelope>
+<gml:lowerCorner>15.946600 -110.469000</gml:lowerCorner>
+<gml:upperCorner>21.628600 -104.469000</gml:upperCorner>
+</gml:Envelope>
+</georss:where>
+<features>
+	<feature type="ACTUAL" name="San Patricio" id="urn:earthquake.usgs.gov:feature:ACTUAL:1">
+		<georss:point>19.224720 -104.703410</georss:point>
+		<measure type="population" value="6713" units="people" />
+		<measure type="MMI" value="3.1500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Juan de Abajo" id="urn:earthquake.usgs.gov:feature:ACTUAL:2">
+		<georss:point>20.814840 -105.191540</georss:point>
+		<measure type="population" value="9015" units="people" />
+		<measure type="MMI" value="3.1300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cihuatlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:3">
+		<georss:point>19.236600 -104.565120</georss:point>
+		<measure type="population" value="16520" units="people" />
+		<measure type="MMI" value="3.1000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Blas" id="urn:earthquake.usgs.gov:feature:ACTUAL:4">
+		<georss:point>21.543740 -105.284580</georss:point>
+		<measure type="population" value="9016" units="people" />
+		<measure type="MMI" value="3.0700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Purificacion" id="urn:earthquake.usgs.gov:feature:ACTUAL:5">
+		<georss:point>19.717380 -104.605340</georss:point>
+		<measure type="population" value="4740" units="people" />
+		<measure type="MMI" value="3.0600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Valle de Banderas" id="urn:earthquake.usgs.gov:feature:ACTUAL:6">
+		<georss:point>20.806820 -105.248020</georss:point>
+		<measure type="population" value="5656" units="people" />
+		<measure type="MMI" value="3.0500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Zacualpan" id="urn:earthquake.usgs.gov:feature:ACTUAL:7">
+		<georss:point>21.247150 -105.165670</georss:point>
+		<measure type="population" value="5236" units="people" />
+		<measure type="MMI" value="3.0100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Las Juntas" id="urn:earthquake.usgs.gov:feature:ACTUAL:8">
+		<georss:point>19.430280 -104.706340</georss:point>
+		<measure type="population" value="6259" units="people" />
+		<measure type="MMI" value="3.0100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tomatlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:9">
+		<georss:point>19.936580 -105.249540</georss:point>
+		<measure type="population" value="8360" units="people" />
+		<measure type="MMI" value="3.0000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mascota" id="urn:earthquake.usgs.gov:feature:ACTUAL:10">
+		<georss:point>20.525760 -104.787820</georss:point>
+		<measure type="population" value="8322" units="people" />
+		<measure type="MMI" value="2.9800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Bucerias" id="urn:earthquake.usgs.gov:feature:ACTUAL:11">
+		<georss:point>20.755020 -105.334220</georss:point>
+		<measure type="population" value="9037" units="people" />
+		<measure type="MMI" value="2.9600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ixtapa" id="urn:earthquake.usgs.gov:feature:ACTUAL:12">
+		<georss:point>20.716230 -105.204080</georss:point>
+		<measure type="population" value="18717" units="people" />
+		<measure type="MMI" value="2.9400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Huerta" id="urn:earthquake.usgs.gov:feature:ACTUAL:13">
+		<georss:point>19.484400 -104.643780</georss:point>
+		<measure type="population" value="7601" units="people" />
+		<measure type="MMI" value="2.8400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Compostela" id="urn:earthquake.usgs.gov:feature:ACTUAL:14">
+		<georss:point>21.237770 -104.900100</georss:point>
+		<measure type="population" value="16162" units="people" />
+		<measure type="MMI" value="2.8400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro Lagunillas" id="urn:earthquake.usgs.gov:feature:ACTUAL:15">
+		<georss:point>21.219200 -104.752280</georss:point>
+		<measure type="population" value="3793" units="people" />
+		<measure type="MMI" value="2.8100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Salto" id="urn:earthquake.usgs.gov:feature:ACTUAL:16">
+		<georss:point>20.333330 -104.500000</georss:point>
+		<measure type="population" value="22550" units="people" />
+		<measure type="MMI" value="2.8100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Las Varas" id="urn:earthquake.usgs.gov:feature:ACTUAL:17">
+		<georss:point>21.179420 -105.135310</georss:point>
+		<measure type="population" value="12837" units="people" />
+		<measure type="MMI" value="2.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ahuacatlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:18">
+		<georss:point>21.054140 -104.484480</georss:point>
+		<measure type="population" value="6450" units="people" />
+		<measure type="MMI" value="2.7800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Talpa de Allende" id="urn:earthquake.usgs.gov:feature:ACTUAL:19">
+		<georss:point>20.380840 -104.822130</georss:point>
+		<measure type="population" value="7665" units="people" />
+		<measure type="MMI" value="2.7600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Puerto Vallarta" id="urn:earthquake.usgs.gov:feature:ACTUAL:20">
+		<georss:point>20.620410 -105.230660</georss:point>
+		<measure type="population" value="187134" units="people" />
+		<measure type="MMI" value="2.7400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lo Arado" id="urn:earthquake.usgs.gov:feature:ACTUAL:21">
+		<georss:point>19.616670 -104.583330</georss:point>
+		<measure type="population" value="4005" units="people" />
+		<measure type="MMI" value="2.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Jalcocotan" id="urn:earthquake.usgs.gov:feature:ACTUAL:22">
+		<georss:point>21.480710 -105.100640</georss:point>
+		<measure type="population" value="4370" units="people" />
+		<measure type="MMI" value="2.7000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Maria del Oro" id="urn:earthquake.usgs.gov:feature:ACTUAL:23">
+		<georss:point>21.333900 -104.586960</georss:point>
+		<measure type="population" value="3596" units="people" />
+		<measure type="MMI" value="2.6200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Puga" id="urn:earthquake.usgs.gov:feature:ACTUAL:24">
+		<georss:point>21.584430 -104.823180</georss:point>
+		<measure type="population" value="6361" units="people" />
+		<measure type="MMI" value="2.6100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tepic" id="urn:earthquake.usgs.gov:feature:ACTUAL:25">
+		<georss:point>21.500000 -104.900000</georss:point>
+		<measure type="population" value="280592" units="people" />
+		<measure type="MMI" value="2.5100" units="mmi" />
+	</feature>
+</features>
+<summary type="MMI" units="mmi">
+	<bin label="I" value="1" range="[0.5,1.5]" keywords="incomplete">
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="II" value="2" range="[1.5,2.5]" keywords="incomplete">
+		<measure type="population" value="8565" units="people" />
+	</bin>
+	<bin label="III" value="3" range="[2.5,3.5]" keywords="incomplete">
+		<measure type="population" value="1157216" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid1" />
+		<feature xlink:href="#urn:feature:city:uniqueid2" />
+		<feature xlink:href="#urn:feature:city:uniqueid3" />
+		<feature xlink:href="#urn:feature:city:uniqueid4" />
+		<feature xlink:href="#urn:feature:city:uniqueid5" />
+		<feature xlink:href="#urn:feature:city:uniqueid6" />
+		<feature xlink:href="#urn:feature:city:uniqueid7" />
+		<feature xlink:href="#urn:feature:city:uniqueid8" />
+		<feature xlink:href="#urn:feature:city:uniqueid9" />
+		<feature xlink:href="#urn:feature:city:uniqueid10" />
+		<feature xlink:href="#urn:feature:city:uniqueid11" />
+		<feature xlink:href="#urn:feature:city:uniqueid12" />
+		<feature xlink:href="#urn:feature:city:uniqueid13" />
+		<feature xlink:href="#urn:feature:city:uniqueid14" />
+		<feature xlink:href="#urn:feature:city:uniqueid15" />
+		<feature xlink:href="#urn:feature:city:uniqueid16" />
+		<feature xlink:href="#urn:feature:city:uniqueid17" />
+		<feature xlink:href="#urn:feature:city:uniqueid18" />
+		<feature xlink:href="#urn:feature:city:uniqueid19" />
+		<feature xlink:href="#urn:feature:city:uniqueid20" />
+		<feature xlink:href="#urn:feature:city:uniqueid21" />
+		<feature xlink:href="#urn:feature:city:uniqueid22" />
+		<feature xlink:href="#urn:feature:city:uniqueid23" />
+		<feature xlink:href="#urn:feature:city:uniqueid24" />
+		<feature xlink:href="#urn:feature:capital:uniqueid25" />
+	</bin>
+	<bin label="IV" value="4" range="[3.5,4.5]" >
+		<measure type="population" value="293" units="people" />
+	</bin>
+	<bin label="V" value="5" range="[4.5,5.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VI" value="6" range="[5.5,6.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VII" value="7" range="[6.5,7.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VIII" value="8" range="[7.5,8.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="IX" value="9" range="[8.5,9.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="X" value="10" range="[9.5,10.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+</summary>
+</exposure>

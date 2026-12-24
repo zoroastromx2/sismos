@@ -16,7 +16,9 @@
   "step": 0.05,
   "cols": 541,
   "rows": 261,
-  "maxDepth": 393.8
+  "maxDepth": 393.8,
+  "thkMin": 24.4,
+  "thkMax": 59.1
  },
  "terrain": {
   "lon0": -118.0,
@@ -102,7 +104,64 @@
    "maxSlip": 17.286,
    "maxTrup": 92.4,
    "duration": 98.8,
-   "patches": 192
+   "patches": 192,
+   "models": 9,
+   "events": [
+    {
+     "i": 266,
+     "id": "usp000bnyr",
+     "mag": 7.6,
+     "patches": 465
+    },
+    {
+     "i": 1262,
+     "id": "usp000jghj",
+     "mag": 7.4,
+     "patches": 459
+    },
+    {
+     "i": 1560,
+     "id": "usb000pq41",
+     "mag": 7.2,
+     "patches": 285
+    },
+    {
+     "i": 1948,
+     "id": "us2000ahv0",
+     "mag": 8.2,
+     "patches": 192
+    },
+    {
+     "i": 2070,
+     "id": "us2000ar20",
+     "mag": 7.1,
+     "patches": 375
+    },
+    {
+     "i": 2171,
+     "id": "us2000d3km",
+     "mag": 7.2,
+     "patches": 357
+    },
+    {
+     "i": 2412,
+     "id": "us6000ah9t",
+     "mag": 7.4,
+     "patches": 256
+    },
+    {
+     "i": 2541,
+     "id": "us7000f93v",
+     "mag": 7.0,
+     "patches": 255
+    },
+    {
+     "i": 2660,
+     "id": "us7000i9bw",
+     "mag": 7.6,
+     "patches": 540
+    }
+   ]
   },
   "history1985": {
    "count": 33,
@@ -160,6 +219,9 @@
   },
   "shakemaps": {
    "count": 74
+  },
+  "pager": {
+   "count": 46
   },
   "eruptions": {
    "count": 18,

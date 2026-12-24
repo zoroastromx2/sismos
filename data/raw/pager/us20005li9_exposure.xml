@@ -1,0 +1,1156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<exposure
+	xmlns:georss="http://www.georss.org/georss"
+	xmlns:gml="http://www.opengis.net/gml"
+	xmlns:xlink="http://www.w3.org/1999/xlink"
+	code_version="0.3.0"
+	event_id="20005li9"
+	version="3"
+	timestamp="2016-06-02T09:02:17Z"
+	source="us"
+	status="RELEASED">
+<event 
+	type="ACTUAL"
+	id="urn:earthquake.usgs.gov:origin:20005li9:3"
+	magnitude="6.0" 
+	depth="16.0" 
+	latitude="14.479000" 
+	longitude="-93.150900" 
+	timestamp="2016-04-25T07:07:08Z" 
+	max_border_mmi="4.0" 
+	description="OFFSHORE CHIAPAS, MEXICO" /> 
+<comment>
+<![CDATA[<blockTable style="historyhdrtablestyle" rowHeights="24" colWidths="42,30,25,45,38">
+		   <tr>
+		      <td><para alignment="LEFT" fontName="Helvetica-Bold" fontSize="9">Date (UTC)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Dist. (km)</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Mag.</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Max MMI(#)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Shaking Deaths</para></td>
+		   </tr>
+                 </blockTable>
+                 <blockTable style="historytablestyle" rowHeights="12,12,12" colWidths="42,30,25,45,38">
+                 <tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">2002-10-11</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">321</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">5.5</para></td>
+		  <td background="#7aff93"><para alignment="CENTER" fontName="Helvetica" fontSize="9">V(125k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">0</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1975-11-05</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">278</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">5.0</para></td>
+		  <td background="#ffc800"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VII(515)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">1</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1993-09-10</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">63</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">7.2</para></td>
+		  <td background="#ff9100"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VIII(6k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">1</para></td>
+		</tr></blockTable><para style="commentstyle">Recent earthquakes in this area have caused secondary hazards such as landslides and fires that might have contributed to losses.</para>]]>
+</comment>
+<shakemap 
+code_version="3"
+id="urn:earthquake.usgs.gov:shakemap:20005li9:3"
+version="3"
+timestamp="2016-06-02 08:59:42"
+source="us"
+status="RELEASED" />
+<georss:where>
+<gml:Envelope>
+<gml:lowerCorner>12.543000 -95.150900</gml:lowerCorner>
+<gml:upperCorner>16.415000 -91.150900</gml:upperCorner>
+</gml:Envelope>
+</georss:where>
+<features>
+	<feature type="ACTUAL" name="Mazatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:1">
+		<georss:point>14.863110 -92.450780</georss:point>
+		<measure type="population" value="5938" units="people" />
+		<measure type="MMI" value="3.9600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Alvaro Obregon" id="urn:earthquake.usgs.gov:feature:ACTUAL:2">
+		<georss:point>14.922310 -92.378130</georss:point>
+		<measure type="population" value="4979" units="people" />
+		<measure type="MMI" value="3.7900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Libertad" id="urn:earthquake.usgs.gov:feature:ACTUAL:3">
+		<georss:point>14.591940 -92.192880</georss:point>
+		<measure type="population" value="4393" units="people" />
+		<measure type="MMI" value="3.7600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Puerto Madero" id="urn:earthquake.usgs.gov:feature:ACTUAL:4">
+		<georss:point>14.720760 -92.421460</georss:point>
+		<measure type="population" value="9652" units="people" />
+		<measure type="MMI" value="3.7400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ciudad Tecun Uman" id="urn:earthquake.usgs.gov:feature:ACTUAL:5">
+		<georss:point>14.666670 -92.150000</georss:point>
+		<measure type="population" value="11432" units="people" />
+		<measure type="MMI" value="3.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Acapetagua" id="urn:earthquake.usgs.gov:feature:ACTUAL:6">
+		<georss:point>15.281840 -92.690320</georss:point>
+		<measure type="population" value="6115" units="people" />
+		<measure type="MMI" value="3.6900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Villa Comaltitlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:7">
+		<georss:point>15.214010 -92.577270</georss:point>
+		<measure type="population" value="7944" units="people" />
+		<measure type="MMI" value="3.6400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Huixtla" id="urn:earthquake.usgs.gov:feature:ACTUAL:8">
+		<georss:point>15.139100 -92.464800</georss:point>
+		<measure type="population" value="29257" units="people" />
+		<measure type="MMI" value="3.6400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Frontera Hidalgo" id="urn:earthquake.usgs.gov:feature:ACTUAL:9">
+		<georss:point>14.778020 -92.178200</georss:point>
+		<measure type="population" value="3364" units="people" />
+		<measure type="MMI" value="3.6000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mapastepec" id="urn:earthquake.usgs.gov:feature:ACTUAL:10">
+		<georss:point>15.442240 -92.893950</georss:point>
+		<measure type="population" value="16082" units="people" />
+		<measure type="MMI" value="3.5800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tapachula" id="urn:earthquake.usgs.gov:feature:ACTUAL:11">
+		<georss:point>14.906960 -92.261850</georss:point>
+		<measure type="population" value="197961" units="people" />
+		<measure type="MMI" value="3.5400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Huehuetan" id="urn:earthquake.usgs.gov:feature:ACTUAL:12">
+		<georss:point>15.018730 -92.383330</georss:point>
+		<measure type="population" value="7265" units="people" />
+		<measure type="MMI" value="3.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Suchiate" id="urn:earthquake.usgs.gov:feature:ACTUAL:13">
+		<georss:point>14.536080 -92.223220</georss:point>
+		<measure type="population" value="13743" units="people" />
+		<measure type="MMI" value="3.5100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ocos" id="urn:earthquake.usgs.gov:feature:ACTUAL:14">
+		<georss:point>14.509440 -92.193330</georss:point>
+		<measure type="population" value="9463" units="people" />
+		<measure type="MMI" value="3.4700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Pajapita" id="urn:earthquake.usgs.gov:feature:ACTUAL:15">
+		<georss:point>14.716670 -92.033330</georss:point>
+		<measure type="population" value="8164" units="people" />
+		<measure type="MMI" value="3.4400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Veinte de Noviembre" id="urn:earthquake.usgs.gov:feature:ACTUAL:16">
+		<georss:point>14.977590 -92.265380</georss:point>
+		<measure type="population" value="4309" units="people" />
+		<measure type="MMI" value="3.4200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Escuintla" id="urn:earthquake.usgs.gov:feature:ACTUAL:17">
+		<georss:point>15.333330 -92.633330</georss:point>
+		<measure type="population" value="8989" units="people" />
+		<measure type="MMI" value="3.4100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Champerico" id="urn:earthquake.usgs.gov:feature:ACTUAL:18">
+		<georss:point>14.300000 -91.916670</georss:point>
+		<measure type="population" value="7761" units="people" />
+		<measure type="MMI" value="3.3900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Acacoyagua" id="urn:earthquake.usgs.gov:feature:ACTUAL:19">
+		<georss:point>15.340940 -92.675590</georss:point>
+		<measure type="population" value="6202" units="people" />
+		<measure type="MMI" value="3.3900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Catarina" id="urn:earthquake.usgs.gov:feature:ACTUAL:20">
+		<georss:point>14.850000 -92.083330</georss:point>
+		<measure type="population" value="3040" units="people" />
+		<measure type="MMI" value="3.3800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Pijijiapan" id="urn:earthquake.usgs.gov:feature:ACTUAL:21">
+		<georss:point>15.686180 -93.209380</georss:point>
+		<measure type="population" value="15101" units="people" />
+		<measure type="MMI" value="3.3800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tuxtla Chico" id="urn:earthquake.usgs.gov:feature:ACTUAL:22">
+		<georss:point>14.938040 -92.167950</georss:point>
+		<measure type="population" value="7287" units="people" />
+		<measure type="MMI" value="3.3600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cacahoatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:23">
+		<georss:point>14.992790 -92.166420</georss:point>
+		<measure type="population" value="14404" units="people" />
+		<measure type="MMI" value="3.3000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Malacatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:24">
+		<georss:point>14.900000 -92.050000</georss:point>
+		<measure type="population" value="14923" units="people" />
+		<measure type="MMI" value="3.2500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tres Picos" id="urn:earthquake.usgs.gov:feature:ACTUAL:25">
+		<georss:point>15.880720 -93.527360</georss:point>
+		<measure type="population" value="4881" units="people" />
+		<measure type="MMI" value="3.1900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Coatepeque" id="urn:earthquake.usgs.gov:feature:ACTUAL:26">
+		<georss:point>14.700000 -91.866670</georss:point>
+		<measure type="population" value="45654" units="people" />
+		<measure type="MMI" value="3.1300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pablo" id="urn:earthquake.usgs.gov:feature:ACTUAL:27">
+		<georss:point>14.933330 -92.000000</georss:point>
+		<measure type="population" value="13668" units="people" />
+		<measure type="MMI" value="3.1200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Rodeo" id="urn:earthquake.usgs.gov:feature:ACTUAL:28">
+		<georss:point>14.916670 -91.966670</georss:point>
+		<measure type="population" value="1887" units="people" />
+		<measure type="MMI" value="3.1200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Chicomuselo" id="urn:earthquake.usgs.gov:feature:ACTUAL:29">
+		<georss:point>15.742960 -92.285990</georss:point>
+		<measure type="population" value="4956" units="people" />
+		<measure type="MMI" value="3.1200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Retalhuleu" id="urn:earthquake.usgs.gov:feature:ACTUAL:30">
+		<georss:point>14.536110 -91.677780</georss:point>
+		<measure type="population" value="36656" units="people" />
+		<measure type="MMI" value="3.1000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Genova" id="urn:earthquake.usgs.gov:feature:ACTUAL:31">
+		<georss:point>14.616670 -91.833330</georss:point>
+		<measure type="population" value="3744" units="people" />
+		<measure type="MMI" value="3.0900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Motozintla de Mendoza" id="urn:earthquake.usgs.gov:feature:ACTUAL:32">
+		<georss:point>15.366430 -92.248120</georss:point>
+		<measure type="population" value="19092" units="people" />
+		<measure type="MMI" value="3.0800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Tumbador" id="urn:earthquake.usgs.gov:feature:ACTUAL:33">
+		<georss:point>14.866670 -91.933330</georss:point>
+		<measure type="population" value="7562" units="people" />
+		<measure type="MMI" value="3.0700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Flores Costa Cuca" id="urn:earthquake.usgs.gov:feature:ACTUAL:34">
+		<georss:point>14.650000 -91.816670</georss:point>
+		<measure type="population" value="11984" units="people" />
+		<measure type="MMI" value="3.0600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nuevo Progreso" id="urn:earthquake.usgs.gov:feature:ACTUAL:35">
+		<georss:point>14.800000 -91.916670</georss:point>
+		<measure type="population" value="8113" units="people" />
+		<measure type="MMI" value="3.0400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tacana" id="urn:earthquake.usgs.gov:feature:ACTUAL:36">
+		<georss:point>15.233330 -92.083330</georss:point>
+		<measure type="population" value="6438" units="people" />
+		<measure type="MMI" value="3.0200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Sebastian" id="urn:earthquake.usgs.gov:feature:ACTUAL:37">
+		<georss:point>14.566670 -91.650000</georss:point>
+		<measure type="population" value="14823" units="people" />
+		<measure type="MMI" value="3.0200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Rafael Pie de La Cuesta" id="urn:earthquake.usgs.gov:feature:ACTUAL:38">
+		<georss:point>14.933330 -91.916670</georss:point>
+		<measure type="population" value="4320" units="people" />
+		<measure type="MMI" value="3.0200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Paredon" id="urn:earthquake.usgs.gov:feature:ACTUAL:39">
+		<georss:point>16.051300 -93.866490</georss:point>
+		<measure type="population" value="6337" units="people" />
+		<measure type="MMI" value="3.0100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nuevo San Carlos" id="urn:earthquake.usgs.gov:feature:ACTUAL:40">
+		<georss:point>14.600000 -91.700000</georss:point>
+		<measure type="population" value="19162" units="people" />
+		<measure type="MMI" value="3.0000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cajola" id="urn:earthquake.usgs.gov:feature:ACTUAL:41">
+		<georss:point>14.916670 -91.616670</georss:point>
+		<measure type="population" value="2927" units="people" />
+		<measure type="MMI" value="3.0000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Asintal" id="urn:earthquake.usgs.gov:feature:ACTUAL:42">
+		<georss:point>14.600000 -91.733330</georss:point>
+		<measure type="population" value="6156" units="people" />
+		<measure type="MMI" value="2.9900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Miguel Siguila" id="urn:earthquake.usgs.gov:feature:ACTUAL:43">
+		<georss:point>14.900000 -91.616670</georss:point>
+		<measure type="population" value="7551" units="people" />
+		<measure type="MMI" value="2.9800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Angel Albino Corzo" id="urn:earthquake.usgs.gov:feature:ACTUAL:44">
+		<georss:point>15.871980 -92.723790</georss:point>
+		<measure type="population" value="8880" units="people" />
+		<measure type="MMI" value="2.9800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Pueblo Nuevo Tiquisate" id="urn:earthquake.usgs.gov:feature:ACTUAL:45">
+		<georss:point>14.283330 -91.366670</georss:point>
+		<measure type="population" value="18189" units="people" />
+		<measure type="MMI" value="2.9700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Quetzal" id="urn:earthquake.usgs.gov:feature:ACTUAL:46">
+		<georss:point>14.766670 -91.816670</georss:point>
+		<measure type="population" value="12122" units="people" />
+		<measure type="MMI" value="2.9700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nueva Concepcion" id="urn:earthquake.usgs.gov:feature:ACTUAL:47">
+		<georss:point>14.200000 -91.300000</georss:point>
+		<measure type="population" value="11121" units="people" />
+		<measure type="MMI" value="2.9600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Colomba" id="urn:earthquake.usgs.gov:feature:ACTUAL:48">
+		<georss:point>14.716670 -91.733330</georss:point>
+		<measure type="population" value="19115" units="people" />
+		<measure type="MMI" value="2.9600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nueva Palestina" id="urn:earthquake.usgs.gov:feature:ACTUAL:49">
+		<georss:point>15.806170 -92.751010</georss:point>
+		<measure type="population" value="8069" units="people" />
+		<measure type="MMI" value="2.9600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Cruz Mulua" id="urn:earthquake.usgs.gov:feature:ACTUAL:50">
+		<georss:point>14.583330 -91.616670</georss:point>
+		<measure type="population" value="2706" units="people" />
+		<measure type="MMI" value="2.9500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Marcos" id="urn:earthquake.usgs.gov:feature:ACTUAL:51">
+		<georss:point>14.963890 -91.794440</georss:point>
+		<measure type="population" value="25088" units="people" />
+		<measure type="MMI" value="2.9500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Palestina de los Altos" id="urn:earthquake.usgs.gov:feature:ACTUAL:52">
+		<georss:point>14.933330 -91.700000</georss:point>
+		<measure type="population" value="1691" units="people" />
+		<measure type="MMI" value="2.9500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Lorenzo" id="urn:earthquake.usgs.gov:feature:ACTUAL:53">
+		<georss:point>14.483330 -91.516670</georss:point>
+		<measure type="population" value="2165" units="people" />
+		<measure type="MMI" value="2.9400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santo Domingo Suchitepequez" id="urn:earthquake.usgs.gov:feature:ACTUAL:54">
+		<georss:point>14.466670 -91.483330</georss:point>
+		<measure type="population" value="6270" units="people" />
+		<measure type="MMI" value="2.9300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cuyotenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:55">
+		<georss:point>14.533330 -91.566670</georss:point>
+		<measure type="population" value="10825" units="people" />
+		<measure type="MMI" value="2.9300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Frontera Comalapa" id="urn:earthquake.usgs.gov:feature:ACTUAL:56">
+		<georss:point>15.650000 -92.133330</georss:point>
+		<measure type="population" value="14917" units="people" />
+		<measure type="MMI" value="2.9300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Andres Villa Seca" id="urn:earthquake.usgs.gov:feature:ACTUAL:57">
+		<georss:point>14.566670 -91.583330</georss:point>
+		<measure type="population" value="5102" units="people" />
+		<measure type="MMI" value="2.9200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Reforma" id="urn:earthquake.usgs.gov:feature:ACTUAL:58">
+		<georss:point>14.800000 -91.816670</georss:point>
+		<measure type="population" value="4905" units="people" />
+		<measure type="MMI" value="2.9200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tonala" id="urn:earthquake.usgs.gov:feature:ACTUAL:59">
+		<georss:point>16.088700 -93.755880</georss:point>
+		<measure type="population" value="32855" units="people" />
+		<measure type="MMI" value="2.9200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro Sacatepequez" id="urn:earthquake.usgs.gov:feature:ACTUAL:60">
+		<georss:point>14.966670 -91.766670</georss:point>
+		<measure type="population" value="40021" units="people" />
+		<measure type="MMI" value="2.9000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Martin Zapotitlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:61">
+		<georss:point>14.600000 -91.600000</georss:point>
+		<measure type="population" value="4419" units="people" />
+		<measure type="MMI" value="2.9000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Lorenzo" id="urn:earthquake.usgs.gov:feature:ACTUAL:62">
+		<georss:point>15.033330 -91.733330</georss:point>
+		<measure type="population" value="945" units="people" />
+		<measure type="MMI" value="2.9000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Gabriel" id="urn:earthquake.usgs.gov:feature:ACTUAL:63">
+		<georss:point>14.516670 -91.516670</georss:point>
+		<measure type="population" value="4118" units="people" />
+		<measure type="MMI" value="2.9000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Felipe" id="urn:earthquake.usgs.gov:feature:ACTUAL:64">
+		<georss:point>14.616670 -91.600000</georss:point>
+		<measure type="population" value="8921" units="people" />
+		<measure type="MMI" value="2.9000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Jose El Idolo" id="urn:earthquake.usgs.gov:feature:ACTUAL:65">
+		<georss:point>14.450000 -91.416670</georss:point>
+		<measure type="population" value="2412" units="people" />
+		<measure type="MMI" value="2.8900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ixchiguan" id="urn:earthquake.usgs.gov:feature:ACTUAL:66">
+		<georss:point>15.200000 -91.883330</georss:point>
+		<measure type="population" value="2263" units="people" />
+		<measure type="MMI" value="2.8900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Esperanza" id="urn:earthquake.usgs.gov:feature:ACTUAL:67">
+		<georss:point>14.866670 -91.566670</georss:point>
+		<measure type="population" value="16461" units="people" />
+		<measure type="MMI" value="2.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Sibinal" id="urn:earthquake.usgs.gov:feature:ACTUAL:68">
+		<georss:point>15.133330 -92.050000</georss:point>
+		<measure type="population" value="1657" units="people" />
+		<measure type="MMI" value="2.8700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Palmar" id="urn:earthquake.usgs.gov:feature:ACTUAL:69">
+		<georss:point>14.650000 -91.583330</georss:point>
+		<measure type="population" value="15167" units="people" />
+		<measure type="MMI" value="2.8700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Sibilia" id="urn:earthquake.usgs.gov:feature:ACTUAL:70">
+		<georss:point>15.000000 -91.616670</georss:point>
+		<measure type="population" value="1180" units="people" />
+		<measure type="MMI" value="2.8600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ostuncalco" id="urn:earthquake.usgs.gov:feature:ACTUAL:71">
+		<georss:point>14.866670 -91.616670</georss:point>
+		<measure type="population" value="28894" units="people" />
+		<measure type="MMI" value="2.8600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Villa Corzo" id="urn:earthquake.usgs.gov:feature:ACTUAL:72">
+		<georss:point>16.185360 -93.267200</georss:point>
+		<measure type="population" value="9123" units="people" />
+		<measure type="MMI" value="2.8600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Francisco La Union" id="urn:earthquake.usgs.gov:feature:ACTUAL:73">
+		<georss:point>14.916670 -91.533330</georss:point>
+		<measure type="population" value="1170" units="people" />
+		<measure type="MMI" value="2.8400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mazatenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:74">
+		<georss:point>14.534170 -91.503330</georss:point>
+		<measure type="population" value="44132" units="people" />
+		<measure type="MMI" value="2.8400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tejutla" id="urn:earthquake.usgs.gov:feature:ACTUAL:75">
+		<georss:point>15.116670 -91.800000</georss:point>
+		<measure type="population" value="2653" units="people" />
+		<measure type="MMI" value="2.8300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Francisco Zapotitlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:76">
+		<georss:point>14.583330 -91.516670</georss:point>
+		<measure type="population" value="13855" units="people" />
+		<measure type="MMI" value="2.8300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rio Bravo" id="urn:earthquake.usgs.gov:feature:ACTUAL:77">
+		<georss:point>14.400000 -91.316670</georss:point>
+		<measure type="population" value="7568" units="people" />
+		<measure type="MMI" value="2.8300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Mateo" id="urn:earthquake.usgs.gov:feature:ACTUAL:78">
+		<georss:point>14.866670 -91.583330</georss:point>
+		<measure type="population" value="5534" units="people" />
+		<measure type="MMI" value="2.8200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Bernardino" id="urn:earthquake.usgs.gov:feature:ACTUAL:79">
+		<georss:point>14.533330 -91.450000</georss:point>
+		<measure type="population" value="5501" units="people" />
+		<measure type="MMI" value="2.8200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Comitancillo" id="urn:earthquake.usgs.gov:feature:ACTUAL:80">
+		<georss:point>15.083330 -91.716670</georss:point>
+		<measure type="population" value="19669" units="people" />
+		<measure type="MMI" value="2.8200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro Buenavista" id="urn:earthquake.usgs.gov:feature:ACTUAL:81">
+		<georss:point>16.083330 -93.116670</georss:point>
+		<measure type="population" value="8390" units="people" />
+		<measure type="MMI" value="2.8200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Carlos Sija" id="urn:earthquake.usgs.gov:feature:ACTUAL:82">
+		<georss:point>14.983330 -91.550000</georss:point>
+		<measure type="population" value="6831" units="people" />
+		<measure type="MMI" value="2.8100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Salcaja" id="urn:earthquake.usgs.gov:feature:ACTUAL:83">
+		<georss:point>14.883330 -91.450000</georss:point>
+		<measure type="population" value="11966" units="people" />
+		<measure type="MMI" value="2.8100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Huitan" id="urn:earthquake.usgs.gov:feature:ACTUAL:84">
+		<georss:point>15.100000 -91.616670</georss:point>
+		<measure type="population" value="9958" units="people" />
+		<measure type="MMI" value="2.8100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Martin Sacatepequez" id="urn:earthquake.usgs.gov:feature:ACTUAL:85">
+		<georss:point>14.816670 -91.650000</georss:point>
+		<measure type="population" value="3658" units="people" />
+		<measure type="MMI" value="2.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Antonio Suchitepequez" id="urn:earthquake.usgs.gov:feature:ACTUAL:86">
+		<georss:point>14.533330 -91.416670</georss:point>
+		<measure type="population" value="10951" units="people" />
+		<measure type="MMI" value="2.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Esquipulas Palo Gordo" id="urn:earthquake.usgs.gov:feature:ACTUAL:87">
+		<georss:point>14.933330 -91.816670</georss:point>
+		<measure type="population" value="1533" units="people" />
+		<measure type="MMI" value="2.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Jose Ojetenan" id="urn:earthquake.usgs.gov:feature:ACTUAL:88">
+		<georss:point>15.216670 -91.966670</georss:point>
+		<measure type="population" value="1269" units="people" />
+		<measure type="MMI" value="2.7900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Zunilito" id="urn:earthquake.usgs.gov:feature:ACTUAL:89">
+		<georss:point>14.616670 -91.516670</georss:point>
+		<measure type="population" value="2745" units="people" />
+		<measure type="MMI" value="2.7800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pablo Jocopilas" id="urn:earthquake.usgs.gov:feature:ACTUAL:90">
+		<georss:point>14.583330 -91.450000</georss:point>
+		<measure type="population" value="20259" units="people" />
+		<measure type="MMI" value="2.7800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cantel" id="urn:earthquake.usgs.gov:feature:ACTUAL:91">
+		<georss:point>14.816670 -91.450000</georss:point>
+		<measure type="population" value="26063" units="people" />
+		<measure type="MMI" value="2.7800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Samayac" id="urn:earthquake.usgs.gov:feature:ACTUAL:92">
+		<georss:point>14.580840 -91.461350</georss:point>
+		<measure type="population" value="8994" units="people" />
+		<measure type="MMI" value="2.7700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Cristobal Totonicapan" id="urn:earthquake.usgs.gov:feature:ACTUAL:93">
+		<georss:point>14.916670 -91.433330</georss:point>
+		<measure type="population" value="4191" units="people" />
+		<measure type="MMI" value="2.7600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Pueblo Nuevo" id="urn:earthquake.usgs.gov:feature:ACTUAL:94">
+		<georss:point>14.650000 -91.533330</georss:point>
+		<measure type="population" value="3116" units="people" />
+		<measure type="MMI" value="2.7600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tajumulco" id="urn:earthquake.usgs.gov:feature:ACTUAL:95">
+		<georss:point>15.083330 -91.883330</georss:point>
+		<measure type="population" value="4329" units="people" />
+		<measure type="MMI" value="2.7500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nenton" id="urn:earthquake.usgs.gov:feature:ACTUAL:96">
+		<georss:point>15.800000 -91.750000</georss:point>
+		<measure type="population" value="2530" units="people" />
+		<measure type="MMI" value="2.7500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Huehuetenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:97">
+		<georss:point>15.319720 -91.470830</georss:point>
+		<measure type="population" value="79426" units="people" />
+		<measure type="MMI" value="2.7500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Malacatancito" id="urn:earthquake.usgs.gov:feature:ACTUAL:98">
+		<georss:point>15.216670 -91.516670</georss:point>
+		<measure type="population" value="2121" units="people" />
+		<measure type="MMI" value="2.7400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Concepcion Chiquirichapa" id="urn:earthquake.usgs.gov:feature:ACTUAL:99">
+		<georss:point>14.850000 -91.616670</georss:point>
+		<measure type="population" value="8080" units="people" />
+		<measure type="MMI" value="2.7400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Chiantla" id="urn:earthquake.usgs.gov:feature:ACTUAL:100">
+		<georss:point>15.354720 -91.458330</georss:point>
+		<measure type="population" value="8465" units="people" />
+		<measure type="MMI" value="2.7400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Miguel Panan" id="urn:earthquake.usgs.gov:feature:ACTUAL:101">
+		<georss:point>14.533330 -91.366670</georss:point>
+		<measure type="population" value="2024" units="people" />
+		<measure type="MMI" value="2.7300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Cristobal Cucho" id="urn:earthquake.usgs.gov:feature:ACTUAL:102">
+		<georss:point>14.900000 -91.783330</georss:point>
+		<measure type="population" value="9152" units="people" />
+		<measure type="MMI" value="2.7300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Chahuite" id="urn:earthquake.usgs.gov:feature:ACTUAL:103">
+		<georss:point>16.300000 -94.183330</georss:point>
+		<measure type="population" value="9837" units="people" />
+		<measure type="MMI" value="2.7300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Miguel Ixtahuacan" id="urn:earthquake.usgs.gov:feature:ACTUAL:104">
+		<georss:point>15.250000 -91.750000</georss:point>
+		<measure type="population" value="3662" units="people" />
+		<measure type="MMI" value="2.7200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Antonio Sacatepequez" id="urn:earthquake.usgs.gov:feature:ACTUAL:105">
+		<georss:point>14.966670 -91.733330</georss:point>
+		<measure type="population" value="1658" units="people" />
+		<measure type="MMI" value="2.7200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ixtahuacan" id="urn:earthquake.usgs.gov:feature:ACTUAL:106">
+		<georss:point>15.416670 -91.766670</georss:point>
+		<measure type="population" value="3708" units="people" />
+		<measure type="MMI" value="2.7200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ixhuatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:107">
+		<georss:point>16.351090 -94.484020</georss:point>
+		<measure type="population" value="5654" units="people" />
+		<measure type="MMI" value="2.7200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Quetzaltenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:108">
+		<georss:point>14.834720 -91.518060</georss:point>
+		<measure type="population" value="132230" units="people" />
+		<measure type="MMI" value="2.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Momostenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:109">
+		<georss:point>15.043610 -91.408610</georss:point>
+		<measure type="population" value="31739" units="people" />
+		<measure type="MMI" value="2.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Colotenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:110">
+		<georss:point>15.406020 -91.712670</georss:point>
+		<measure type="population" value="1690" units="people" />
+		<measure type="MMI" value="2.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro Tapanatepec" id="urn:earthquake.usgs.gov:feature:ACTUAL:111">
+		<georss:point>16.369860 -94.194250</georss:point>
+		<measure type="population" value="7208" units="people" />
+		<measure type="MMI" value="2.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Arriaga" id="urn:earthquake.usgs.gov:feature:ACTUAL:112">
+		<georss:point>16.237500 -93.901840</georss:point>
+		<measure type="population" value="22820" units="people" />
+		<measure type="MMI" value="2.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Francisco El Alto" id="urn:earthquake.usgs.gov:feature:ACTUAL:113">
+		<georss:point>14.950000 -91.450000</georss:point>
+		<measure type="population" value="54493" units="people" />
+		<measure type="MMI" value="2.7000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Concepcion Tutuapa" id="urn:earthquake.usgs.gov:feature:ACTUAL:114">
+		<georss:point>15.283330 -91.783330</georss:point>
+		<measure type="population" value="1171" units="people" />
+		<measure type="MMI" value="2.7000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Chicacao" id="urn:earthquake.usgs.gov:feature:ACTUAL:115">
+		<georss:point>14.533330 -91.316670</georss:point>
+		<measure type="population" value="20426" units="people" />
+		<measure type="MMI" value="2.7000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Trinitaria" id="urn:earthquake.usgs.gov:feature:ACTUAL:116">
+		<georss:point>16.121970 -92.055180</georss:point>
+		<measure type="population" value="6655" units="people" />
+		<measure type="MMI" value="2.7000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santo Tomas La Union" id="urn:earthquake.usgs.gov:feature:ACTUAL:117">
+		<georss:point>14.633330 -91.383330</georss:point>
+		<measure type="population" value="7081" units="people" />
+		<measure type="MMI" value="2.6900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Maria Visitacion" id="urn:earthquake.usgs.gov:feature:ACTUAL:118">
+		<georss:point>14.716670 -91.316670</georss:point>
+		<measure type="population" value="1487" units="people" />
+		<measure type="MMI" value="2.6900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Totonicapan" id="urn:earthquake.usgs.gov:feature:ACTUAL:119">
+		<georss:point>14.911670 -91.361110</georss:point>
+		<measure type="population" value="69734" units="people" />
+		<measure type="MMI" value="2.6800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Maria Chiquimula" id="urn:earthquake.usgs.gov:feature:ACTUAL:120">
+		<georss:point>15.030280 -91.329170</georss:point>
+		<measure type="population" value="6980" units="people" />
+		<measure type="MMI" value="2.6800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Rafael Petzal" id="urn:earthquake.usgs.gov:feature:ACTUAL:121">
+		<georss:point>15.404870 -91.664510</georss:point>
+		<measure type="population" value="1525" units="people" />
+		<measure type="MMI" value="2.6800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Lucia La Reforma" id="urn:earthquake.usgs.gov:feature:ACTUAL:122">
+		<georss:point>15.128330 -91.235560</georss:point>
+		<measure type="population" value="1406" units="people" />
+		<measure type="MMI" value="2.6700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Gaspar Ixchil" id="urn:earthquake.usgs.gov:feature:ACTUAL:123">
+		<georss:point>15.383330 -91.716670</georss:point>
+		<measure type="population" value="551" units="people" />
+		<measure type="MMI" value="2.6700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Antonio Ilotenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:124">
+		<georss:point>15.054720 -91.229720</georss:point>
+		<measure type="population" value="2021" units="people" />
+		<measure type="MMI" value="2.6600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cuilco" id="urn:earthquake.usgs.gov:feature:ACTUAL:125">
+		<georss:point>15.400000 -91.966670</georss:point>
+		<measure type="population" value="1713" units="people" />
+		<measure type="MMI" value="2.6600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cabrican" id="urn:earthquake.usgs.gov:feature:ACTUAL:126">
+		<georss:point>15.133330 -91.616670</georss:point>
+		<measure type="population" value="11946" units="people" />
+		<measure type="MMI" value="2.6600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Sebastian Huehuetenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:127">
+		<georss:point>15.383330 -91.583330</georss:point>
+		<measure type="population" value="1311" units="people" />
+		<measure type="MMI" value="2.6500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Barbara" id="urn:earthquake.usgs.gov:feature:ACTUAL:128">
+		<georss:point>14.433330 -91.233330</georss:point>
+		<measure type="population" value="12906" units="people" />
+		<measure type="MMI" value="2.6400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Juan Bautista" id="urn:earthquake.usgs.gov:feature:ACTUAL:129">
+		<georss:point>14.416670 -91.183330</georss:point>
+		<measure type="population" value="2680" units="people" />
+		<measure type="MMI" value="2.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Patulul" id="urn:earthquake.usgs.gov:feature:ACTUAL:130">
+		<georss:point>14.416670 -91.166670</georss:point>
+		<measure type="population" value="14196" units="people" />
+		<measure type="MMI" value="2.6200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Zunil" id="urn:earthquake.usgs.gov:feature:ACTUAL:131">
+		<georss:point>14.783330 -91.483330</georss:point>
+		<measure type="population" value="9986" units="people" />
+		<measure type="MMI" value="2.6100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santiago Chimaltenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:132">
+		<georss:point>15.466670 -91.716670</georss:point>
+		<measure type="population" value="3020" units="people" />
+		<measure type="MMI" value="2.6100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tzimol" id="urn:earthquake.usgs.gov:feature:ACTUAL:133">
+		<georss:point>16.266670 -92.266670</georss:point>
+		<measure type="population" value="4178" units="people" />
+		<measure type="MMI" value="2.6000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Bartolo" id="urn:earthquake.usgs.gov:feature:ACTUAL:134">
+		<georss:point>15.084440 -91.455830</georss:point>
+		<measure type="population" value="1290" units="people" />
+		<measure type="MMI" value="2.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Patzite" id="urn:earthquake.usgs.gov:feature:ACTUAL:135">
+		<georss:point>14.966670 -91.216670</georss:point>
+		<measure type="population" value="1003" units="people" />
+		<measure type="MMI" value="2.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nahuala" id="urn:earthquake.usgs.gov:feature:ACTUAL:136">
+		<georss:point>14.850000 -91.316670</georss:point>
+		<measure type="population" value="27690" units="people" />
+		<measure type="MMI" value="2.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Almolonga" id="urn:earthquake.usgs.gov:feature:ACTUAL:137">
+		<georss:point>14.816670 -91.500000</georss:point>
+		<measure type="population" value="11913" units="people" />
+		<measure type="MMI" value="2.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Francisco del Mar" id="urn:earthquake.usgs.gov:feature:ACTUAL:138">
+		<georss:point>16.232260 -94.633010</georss:point>
+		<measure type="population" value="4033" units="people" />
+		<measure type="MMI" value="2.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Andres Xecul" id="urn:earthquake.usgs.gov:feature:ACTUAL:139">
+		<georss:point>14.900000 -91.483330</georss:point>
+		<measure type="population" value="12133" units="people" />
+		<measure type="MMI" value="2.5800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Socoltenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:140">
+		<georss:point>16.244960 -92.350580</georss:point>
+		<measure type="population" value="4843" units="people" />
+		<measure type="MMI" value="2.5800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Barbara" id="urn:earthquake.usgs.gov:feature:ACTUAL:141">
+		<georss:point>15.316670 -91.616670</georss:point>
+		<measure type="population" value="888" units="people" />
+		<measure type="MMI" value="2.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro La Laguna" id="urn:earthquake.usgs.gov:feature:ACTUAL:142">
+		<georss:point>14.692970 -91.272010</georss:point>
+		<measure type="population" value="9681" units="people" />
+		<measure type="MMI" value="2.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Mateo del Mar" id="urn:earthquake.usgs.gov:feature:ACTUAL:143">
+		<georss:point>16.210070 -94.981870</georss:point>
+		<measure type="population" value="5441" units="people" />
+		<measure type="MMI" value="2.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Las Amilpas" id="urn:earthquake.usgs.gov:feature:ACTUAL:144">
+		<georss:point>16.366670 -94.616670</georss:point>
+		<measure type="population" value="8796" units="people" />
+		<measure type="MMI" value="2.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cristobal Obregon" id="urn:earthquake.usgs.gov:feature:ACTUAL:145">
+		<georss:point>16.350000 -93.533330</georss:point>
+		<measure type="population" value="4242" units="people" />
+		<measure type="MMI" value="2.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Ana Huista" id="urn:earthquake.usgs.gov:feature:ACTUAL:146">
+		<georss:point>15.683330 -91.816670</georss:point>
+		<measure type="population" value="2004" units="people" />
+		<measure type="MMI" value="2.5600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro Necta" id="urn:earthquake.usgs.gov:feature:ACTUAL:147">
+		<georss:point>15.500000 -91.766670</georss:point>
+		<measure type="population" value="3554" units="people" />
+		<measure type="MMI" value="2.5600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pablo La Laguna" id="urn:earthquake.usgs.gov:feature:ACTUAL:148">
+		<georss:point>14.716670 -91.266670</georss:point>
+		<measure type="population" value="6186" units="people" />
+		<measure type="MMI" value="2.5500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Marcos La Laguna" id="urn:earthquake.usgs.gov:feature:ACTUAL:149">
+		<georss:point>14.716670 -91.266670</georss:point>
+		<measure type="population" value="2681" units="people" />
+		<measure type="MMI" value="2.5500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pedro Jocopilas" id="urn:earthquake.usgs.gov:feature:ACTUAL:150">
+		<georss:point>15.094440 -91.151390</georss:point>
+		<measure type="population" value="1040" units="people" />
+		<measure type="MMI" value="2.5400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santiago Atitlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:151">
+		<georss:point>14.638230 -91.229010</georss:point>
+		<measure type="population" value="33309" units="people" />
+		<measure type="MMI" value="2.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Catarina Ixtahuacan" id="urn:earthquake.usgs.gov:feature:ACTUAL:152">
+		<georss:point>14.800000 -91.366670</georss:point>
+		<measure type="population" value="14734" units="people" />
+		<measure type="MMI" value="2.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Antonio Huista" id="urn:earthquake.usgs.gov:feature:ACTUAL:153">
+		<georss:point>15.650000 -91.766670</georss:point>
+		<measure type="population" value="5669" units="people" />
+		<measure type="MMI" value="2.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Libertad" id="urn:earthquake.usgs.gov:feature:ACTUAL:154">
+		<georss:point>15.500000 -91.833330</georss:point>
+		<measure type="population" value="6439" units="people" />
+		<measure type="MMI" value="2.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Todos Santos Cuchumatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:155">
+		<georss:point>15.516670 -91.616670</georss:point>
+		<measure type="population" value="3289" units="people" />
+		<measure type="MMI" value="2.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Venustiano Carranza" id="urn:earthquake.usgs.gov:feature:ACTUAL:156">
+		<georss:point>16.338930 -92.563120</georss:point>
+		<measure type="population" value="15074" units="people" />
+		<measure type="MMI" value="2.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Las Margaritas" id="urn:earthquake.usgs.gov:feature:ACTUAL:157">
+		<georss:point>16.311900 -91.980280</georss:point>
+		<measure type="population" value="103403" units="people" />
+		<measure type="MMI" value="2.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Espinal" id="urn:earthquake.usgs.gov:feature:ACTUAL:158">
+		<georss:point>16.368620 -94.104490</georss:point>
+		<measure type="population" value="7616" units="people" />
+		<measure type="MMI" value="2.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Juan La Laguna" id="urn:earthquake.usgs.gov:feature:ACTUAL:159">
+		<georss:point>14.700000 -91.283330</georss:point>
+		<measure type="population" value="4608" units="people" />
+		<measure type="MMI" value="2.5100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Clara La Laguna" id="urn:earthquake.usgs.gov:feature:ACTUAL:160">
+		<georss:point>14.716670 -91.300000</georss:point>
+		<measure type="population" value="5306" units="people" />
+		<measure type="MMI" value="2.4900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Lucia Utatlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:161">
+		<georss:point>14.766670 -91.266670</georss:point>
+		<measure type="population" value="1305" units="people" />
+		<measure type="MMI" value="2.4800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Juan Atitan" id="urn:earthquake.usgs.gov:feature:ACTUAL:162">
+		<georss:point>15.433330 -91.633330</georss:point>
+		<measure type="population" value="1910" units="people" />
+		<measure type="MMI" value="2.4700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Aguacatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:163">
+		<georss:point>15.343060 -91.311670</georss:point>
+		<measure type="population" value="5572" units="people" />
+		<measure type="MMI" value="2.4500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Comitan de Dominguez" id="urn:earthquake.usgs.gov:feature:ACTUAL:164">
+		<georss:point>16.244710 -92.134250</georss:point>
+		<measure type="population" value="79944" units="people" />
+		<measure type="MMI" value="2.4500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Jacaltenango" id="urn:earthquake.usgs.gov:feature:ACTUAL:165">
+		<georss:point>15.666670 -91.733330</georss:point>
+		<measure type="population" value="34084" units="people" />
+		<measure type="MMI" value="2.4400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Rafael La Independencia" id="urn:earthquake.usgs.gov:feature:ACTUAL:166">
+		<georss:point>15.716670 -91.533330</georss:point>
+		<measure type="population" value="1059" units="people" />
+		<measure type="MMI" value="2.4300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Concepcion" id="urn:earthquake.usgs.gov:feature:ACTUAL:167">
+		<georss:point>15.616670 -91.683330</georss:point>
+		<measure type="population" value="8925" units="people" />
+		<measure type="MMI" value="2.4300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Eulalia" id="urn:earthquake.usgs.gov:feature:ACTUAL:168">
+		<georss:point>15.733060 -91.456940</georss:point>
+		<measure type="population" value="4921" units="people" />
+		<measure type="MMI" value="2.4200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santa Cruz La Laguna" id="urn:earthquake.usgs.gov:feature:ACTUAL:169">
+		<georss:point>14.750000 -91.216670</georss:point>
+		<measure type="population" value="1422" units="people" />
+		<measure type="MMI" value="2.4200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Juan Ixcoy" id="urn:earthquake.usgs.gov:feature:ACTUAL:170">
+		<georss:point>15.599720 -91.445280</georss:point>
+		<measure type="population" value="2535" units="people" />
+		<measure type="MMI" value="2.4000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Soloma" id="urn:earthquake.usgs.gov:feature:ACTUAL:171">
+		<georss:point>15.716670 -91.450000</georss:point>
+		<measure type="population" value="10916" units="people" />
+		<measure type="MMI" value="2.3900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Solola" id="urn:earthquake.usgs.gov:feature:ACTUAL:172">
+		<georss:point>14.772220 -91.183330</georss:point>
+		<measure type="population" value="45373" units="people" />
+		<measure type="MMI" value="2.3900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Miguel Acatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:173">
+		<georss:point>15.700000 -91.616670</georss:point>
+		<measure type="population" value="2773" units="people" />
+		<measure type="MMI" value="2.3900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Dionisio del Mar" id="urn:earthquake.usgs.gov:feature:ACTUAL:174">
+		<georss:point>16.322810 -94.757870</georss:point>
+		<measure type="population" value="3281" units="people" />
+		<measure type="MMI" value="2.3400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Barillas" id="urn:earthquake.usgs.gov:feature:ACTUAL:175">
+		<georss:point>15.803610 -91.315830</georss:point>
+		<measure type="population" value="14100" units="people" />
+		<measure type="MMI" value="2.2400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Mateo Ixtatan" id="urn:earthquake.usgs.gov:feature:ACTUAL:176">
+		<georss:point>15.831940 -91.478060</georss:point>
+		<measure type="population" value="13213" units="people" />
+		<measure type="MMI" value="2.2300" units="mmi" />
+	</feature>
+</features>
+<summary type="MMI" units="mmi">
+	<bin label="I" value="1" range="[0.5,1.5]" keywords="incomplete">
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="II" value="2" range="[1.5,2.5]" keywords="incomplete">
+		<measure type="population" value="905902" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid160" />
+		<feature xlink:href="#urn:feature:city:uniqueid161" />
+		<feature xlink:href="#urn:feature:city:uniqueid162" />
+		<feature xlink:href="#urn:feature:city:uniqueid163" />
+		<feature xlink:href="#urn:feature:city:uniqueid164" />
+		<feature xlink:href="#urn:feature:city:uniqueid165" />
+		<feature xlink:href="#urn:feature:city:uniqueid166" />
+		<feature xlink:href="#urn:feature:city:uniqueid167" />
+		<feature xlink:href="#urn:feature:city:uniqueid168" />
+		<feature xlink:href="#urn:feature:city:uniqueid169" />
+		<feature xlink:href="#urn:feature:city:uniqueid170" />
+		<feature xlink:href="#urn:feature:city:uniqueid171" />
+		<feature xlink:href="#urn:feature:capital:uniqueid172" />
+		<feature xlink:href="#urn:feature:city:uniqueid173" />
+		<feature xlink:href="#urn:feature:city:uniqueid174" />
+		<feature xlink:href="#urn:feature:city:uniqueid175" />
+		<feature xlink:href="#urn:feature:city:uniqueid176" />
+	</bin>
+	<bin label="III" value="3" range="[2.5,3.5]" >
+		<measure type="population" value="5537464" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid14" />
+		<feature xlink:href="#urn:feature:city:uniqueid15" />
+		<feature xlink:href="#urn:feature:city:uniqueid16" />
+		<feature xlink:href="#urn:feature:city:uniqueid17" />
+		<feature xlink:href="#urn:feature:city:uniqueid18" />
+		<feature xlink:href="#urn:feature:city:uniqueid19" />
+		<feature xlink:href="#urn:feature:city:uniqueid20" />
+		<feature xlink:href="#urn:feature:city:uniqueid21" />
+		<feature xlink:href="#urn:feature:city:uniqueid22" />
+		<feature xlink:href="#urn:feature:city:uniqueid23" />
+		<feature xlink:href="#urn:feature:city:uniqueid24" />
+		<feature xlink:href="#urn:feature:city:uniqueid25" />
+		<feature xlink:href="#urn:feature:city:uniqueid26" />
+		<feature xlink:href="#urn:feature:city:uniqueid27" />
+		<feature xlink:href="#urn:feature:city:uniqueid28" />
+		<feature xlink:href="#urn:feature:city:uniqueid29" />
+		<feature xlink:href="#urn:feature:capital:uniqueid30" />
+		<feature xlink:href="#urn:feature:city:uniqueid31" />
+		<feature xlink:href="#urn:feature:city:uniqueid32" />
+		<feature xlink:href="#urn:feature:city:uniqueid33" />
+		<feature xlink:href="#urn:feature:city:uniqueid34" />
+		<feature xlink:href="#urn:feature:city:uniqueid35" />
+		<feature xlink:href="#urn:feature:city:uniqueid36" />
+		<feature xlink:href="#urn:feature:city:uniqueid37" />
+		<feature xlink:href="#urn:feature:city:uniqueid38" />
+		<feature xlink:href="#urn:feature:city:uniqueid39" />
+		<feature xlink:href="#urn:feature:city:uniqueid40" />
+		<feature xlink:href="#urn:feature:city:uniqueid41" />
+		<feature xlink:href="#urn:feature:city:uniqueid42" />
+		<feature xlink:href="#urn:feature:city:uniqueid43" />
+		<feature xlink:href="#urn:feature:city:uniqueid44" />
+		<feature xlink:href="#urn:feature:city:uniqueid45" />
+		<feature xlink:href="#urn:feature:city:uniqueid46" />
+		<feature xlink:href="#urn:feature:city:uniqueid47" />
+		<feature xlink:href="#urn:feature:city:uniqueid48" />
+		<feature xlink:href="#urn:feature:city:uniqueid49" />
+		<feature xlink:href="#urn:feature:city:uniqueid50" />
+		<feature xlink:href="#urn:feature:capital:uniqueid51" />
+		<feature xlink:href="#urn:feature:city:uniqueid52" />
+		<feature xlink:href="#urn:feature:city:uniqueid53" />
+		<feature xlink:href="#urn:feature:city:uniqueid54" />
+		<feature xlink:href="#urn:feature:city:uniqueid55" />
+		<feature xlink:href="#urn:feature:city:uniqueid56" />
+		<feature xlink:href="#urn:feature:city:uniqueid57" />
+		<feature xlink:href="#urn:feature:city:uniqueid58" />
+		<feature xlink:href="#urn:feature:city:uniqueid59" />
+		<feature xlink:href="#urn:feature:city:uniqueid60" />
+		<feature xlink:href="#urn:feature:city:uniqueid61" />
+		<feature xlink:href="#urn:feature:city:uniqueid62" />
+		<feature xlink:href="#urn:feature:city:uniqueid63" />
+		<feature xlink:href="#urn:feature:city:uniqueid64" />
+		<feature xlink:href="#urn:feature:city:uniqueid65" />
+		<feature xlink:href="#urn:feature:city:uniqueid66" />
+		<feature xlink:href="#urn:feature:city:uniqueid67" />
+		<feature xlink:href="#urn:feature:city:uniqueid68" />
+		<feature xlink:href="#urn:feature:city:uniqueid69" />
+		<feature xlink:href="#urn:feature:city:uniqueid70" />
+		<feature xlink:href="#urn:feature:city:uniqueid71" />
+		<feature xlink:href="#urn:feature:city:uniqueid72" />
+		<feature xlink:href="#urn:feature:city:uniqueid73" />
+		<feature xlink:href="#urn:feature:capital:uniqueid74" />
+		<feature xlink:href="#urn:feature:city:uniqueid75" />
+		<feature xlink:href="#urn:feature:city:uniqueid76" />
+		<feature xlink:href="#urn:feature:city:uniqueid77" />
+		<feature xlink:href="#urn:feature:city:uniqueid78" />
+		<feature xlink:href="#urn:feature:city:uniqueid79" />
+		<feature xlink:href="#urn:feature:city:uniqueid80" />
+		<feature xlink:href="#urn:feature:city:uniqueid81" />
+		<feature xlink:href="#urn:feature:city:uniqueid82" />
+		<feature xlink:href="#urn:feature:city:uniqueid83" />
+		<feature xlink:href="#urn:feature:city:uniqueid84" />
+		<feature xlink:href="#urn:feature:city:uniqueid85" />
+		<feature xlink:href="#urn:feature:city:uniqueid86" />
+		<feature xlink:href="#urn:feature:city:uniqueid87" />
+		<feature xlink:href="#urn:feature:city:uniqueid88" />
+		<feature xlink:href="#urn:feature:city:uniqueid89" />
+		<feature xlink:href="#urn:feature:city:uniqueid90" />
+		<feature xlink:href="#urn:feature:city:uniqueid91" />
+		<feature xlink:href="#urn:feature:city:uniqueid92" />
+		<feature xlink:href="#urn:feature:city:uniqueid93" />
+		<feature xlink:href="#urn:feature:city:uniqueid94" />
+		<feature xlink:href="#urn:feature:city:uniqueid95" />
+		<feature xlink:href="#urn:feature:city:uniqueid96" />
+		<feature xlink:href="#urn:feature:capital:uniqueid97" />
+		<feature xlink:href="#urn:feature:city:uniqueid98" />
+		<feature xlink:href="#urn:feature:city:uniqueid99" />
+		<feature xlink:href="#urn:feature:city:uniqueid100" />
+		<feature xlink:href="#urn:feature:city:uniqueid101" />
+		<feature xlink:href="#urn:feature:city:uniqueid102" />
+		<feature xlink:href="#urn:feature:city:uniqueid103" />
+		<feature xlink:href="#urn:feature:city:uniqueid104" />
+		<feature xlink:href="#urn:feature:city:uniqueid105" />
+		<feature xlink:href="#urn:feature:city:uniqueid106" />
+		<feature xlink:href="#urn:feature:city:uniqueid107" />
+		<feature xlink:href="#urn:feature:capital:uniqueid108" />
+		<feature xlink:href="#urn:feature:city:uniqueid109" />
+		<feature xlink:href="#urn:feature:city:uniqueid110" />
+		<feature xlink:href="#urn:feature:city:uniqueid111" />
+		<feature xlink:href="#urn:feature:city:uniqueid112" />
+		<feature xlink:href="#urn:feature:city:uniqueid113" />
+		<feature xlink:href="#urn:feature:city:uniqueid114" />
+		<feature xlink:href="#urn:feature:city:uniqueid115" />
+		<feature xlink:href="#urn:feature:city:uniqueid116" />
+		<feature xlink:href="#urn:feature:city:uniqueid117" />
+		<feature xlink:href="#urn:feature:city:uniqueid118" />
+		<feature xlink:href="#urn:feature:capital:uniqueid119" />
+		<feature xlink:href="#urn:feature:city:uniqueid120" />
+		<feature xlink:href="#urn:feature:city:uniqueid121" />
+		<feature xlink:href="#urn:feature:city:uniqueid122" />
+		<feature xlink:href="#urn:feature:city:uniqueid123" />
+		<feature xlink:href="#urn:feature:city:uniqueid124" />
+		<feature xlink:href="#urn:feature:city:uniqueid125" />
+		<feature xlink:href="#urn:feature:city:uniqueid126" />
+		<feature xlink:href="#urn:feature:city:uniqueid127" />
+		<feature xlink:href="#urn:feature:city:uniqueid128" />
+		<feature xlink:href="#urn:feature:city:uniqueid129" />
+		<feature xlink:href="#urn:feature:city:uniqueid130" />
+		<feature xlink:href="#urn:feature:city:uniqueid131" />
+		<feature xlink:href="#urn:feature:city:uniqueid132" />
+		<feature xlink:href="#urn:feature:city:uniqueid133" />
+		<feature xlink:href="#urn:feature:city:uniqueid134" />
+		<feature xlink:href="#urn:feature:city:uniqueid135" />
+		<feature xlink:href="#urn:feature:city:uniqueid136" />
+		<feature xlink:href="#urn:feature:city:uniqueid137" />
+		<feature xlink:href="#urn:feature:city:uniqueid138" />
+		<feature xlink:href="#urn:feature:city:uniqueid139" />
+		<feature xlink:href="#urn:feature:city:uniqueid140" />
+		<feature xlink:href="#urn:feature:city:uniqueid141" />
+		<feature xlink:href="#urn:feature:city:uniqueid142" />
+		<feature xlink:href="#urn:feature:city:uniqueid143" />
+		<feature xlink:href="#urn:feature:city:uniqueid144" />
+		<feature xlink:href="#urn:feature:city:uniqueid145" />
+		<feature xlink:href="#urn:feature:city:uniqueid146" />
+		<feature xlink:href="#urn:feature:city:uniqueid147" />
+		<feature xlink:href="#urn:feature:city:uniqueid148" />
+		<feature xlink:href="#urn:feature:city:uniqueid149" />
+		<feature xlink:href="#urn:feature:city:uniqueid150" />
+		<feature xlink:href="#urn:feature:city:uniqueid151" />
+		<feature xlink:href="#urn:feature:city:uniqueid152" />
+		<feature xlink:href="#urn:feature:city:uniqueid153" />
+		<feature xlink:href="#urn:feature:city:uniqueid154" />
+		<feature xlink:href="#urn:feature:city:uniqueid155" />
+		<feature xlink:href="#urn:feature:city:uniqueid156" />
+		<feature xlink:href="#urn:feature:city:uniqueid157" />
+		<feature xlink:href="#urn:feature:city:uniqueid158" />
+		<feature xlink:href="#urn:feature:city:uniqueid159" />
+	</bin>
+	<bin label="IV" value="4" range="[3.5,4.5]" >
+		<measure type="population" value="731999" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid1" />
+		<feature xlink:href="#urn:feature:city:uniqueid2" />
+		<feature xlink:href="#urn:feature:city:uniqueid3" />
+		<feature xlink:href="#urn:feature:city:uniqueid4" />
+		<feature xlink:href="#urn:feature:city:uniqueid5" />
+		<feature xlink:href="#urn:feature:city:uniqueid6" />
+		<feature xlink:href="#urn:feature:city:uniqueid7" />
+		<feature xlink:href="#urn:feature:city:uniqueid8" />
+		<feature xlink:href="#urn:feature:city:uniqueid9" />
+		<feature xlink:href="#urn:feature:city:uniqueid10" />
+		<feature xlink:href="#urn:feature:city:uniqueid11" />
+		<feature xlink:href="#urn:feature:city:uniqueid12" />
+		<feature xlink:href="#urn:feature:city:uniqueid13" />
+	</bin>
+	<bin label="V" value="5" range="[4.5,5.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VI" value="6" range="[5.5,6.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VII" value="7" range="[6.5,7.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VIII" value="8" range="[7.5,8.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="IX" value="9" range="[8.5,9.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="X" value="10" range="[9.5,10.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+</summary>
+</exposure>

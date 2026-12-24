@@ -13,6 +13,7 @@ import json
 import math
 import struct
 import sys
+import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -88,8 +89,8 @@ def build_quakes(force):
     return rows
 
 
-def slab_xyz_grid(rows, step=0.05, lon0=-113.0, lon1=-79.0, lat0=3.0, lat1=27.0):
-    """Rejilla de profundidad (km, positiva hacia abajo) en el orden de la rejilla."""
+def slab_xyz_grid(rows, step=0.05, lon0=-113.0, lon1=-79.0, lat0=3.0, lat1=27.0, sign=-1.0):
+    """Rejilla (km, ×10) en el orden de la rejilla. La profundidad xyz es negativa; el espesor positivo."""
     cols = int(round((lon1 - lon0) / step)) + 1
     rows_n = int(round((lat1 - lat0) / step)) + 1
     grid = np.full((rows_n, cols), np.int16(-32768), dtype=np.int16)
@@ -103,7 +104,7 @@ def slab_xyz_grid(rows, step=0.05, lon0=-113.0, lon1=-79.0, lat0=3.0, lat1=27.0)
             lon -= 360
         lat = float(a[1])
         try:
-            dep = -float(a[2])  # el xyz trae profundidades negativas
+            dep = sign * float(a[2])
         except ValueError:
             continue
         if not math.isfinite(dep):
@@ -116,23 +117,35 @@ def slab_xyz_grid(rows, step=0.05, lon0=-113.0, lon1=-79.0, lat0=3.0, lat1=27.0)
 
 
 def build_slab(force):
-    path = RAW / "slab2_cam_dep.xyz"
-    if force or not path.exists() or path.stat().st_size == 0:
+    dep_path = RAW / "slab2_cam_dep.xyz"
+    thk_path = RAW / "slab2_cam_thk.xyz"
+    missing_dep = force or not dep_path.exists() or dep_path.stat().st_size == 0
+    missing_thk = force or not thk_path.exists() or thk_path.stat().st_size == 0
+    if missing_dep or missing_thk:
         item = requests.get("https://www.sciencebase.gov/catalog/item/5aa31127e4b0b1c392ea3e68",
                             params={"format": "json"}, headers=UA, timeout=90).json()
-        f = next(x for x in item["files"] if x["name"] == "cam_slab2_dep_02.24.18.xyz")
-        path = fetch(f["url"], "slab2_cam_dep.xyz", force=force)
-    grid = slab_xyz_grid(path.read_text(encoding="utf-8").splitlines())
+        files = {x["name"]: x["url"] for x in item["files"]}
+        if missing_dep:
+            dep_path = fetch(files["cam_slab2_dep_02.24.18.xyz"], "slab2_cam_dep.xyz", force=force)
+        if missing_thk:
+            thk_path = fetch(files["cam_slab2_thk_02.24.18.xyz"], "slab2_cam_thk.xyz", force=force)
+    grid = slab_xyz_grid(dep_path.read_text(encoding="utf-8").splitlines(), sign=-1.0)
+    thk = slab_xyz_grid(thk_path.read_text(encoding="utf-8").splitlines(), sign=1.0)
     # recorte a la caja: lon -113..-86, lat 27..14 (filas de norte a sur)
     c1 = int(round((-86.0 - (-113.0)) / 0.05)) + 1
     r1 = int(round((27.0 - 14.0) / 0.05)) + 1
     crop = grid[:r1, :c1].copy()
+    crop_thk = thk[:r1, :c1].copy()
     valid = crop[crop != -32768].astype(np.float32) / 10.0
+    valid_thk = crop_thk[crop_thk != -32768].astype(np.float32) / 10.0
     max_depth = float(valid.max()) if valid.size else 0.0
     (OUT / "slab.bin").write_bytes(crop.astype("<i2").tobytes())
-    print(f"  losa: {crop.shape[1]}x{crop.shape[0]} celdas, {valid.size} válidas, prof. máx {max_depth:.1f} km")
+    (OUT / "slab_thk.bin").write_bytes(crop_thk.astype("<i2").tobytes())
+    print(f"  losa: {crop.shape[1]}x{crop.shape[0]} celdas, {valid.size} válidas, prof. máx {max_depth:.1f} km, "
+          f"espesor {valid_thk.min():.1f}-{valid_thk.max():.1f} km")
     return {"lon0": -113.0, "lat0": 27.0, "step": 0.05, "cols": int(crop.shape[1]),
-            "rows": int(crop.shape[0]), "maxDepth": round(max_depth, 1)}
+            "rows": int(crop.shape[0]), "maxDepth": round(max_depth, 1),
+            "thkMin": round(float(valid_thk.min()), 1), "thkMax": round(float(valid_thk.max()), 1)}
 
 
 def build_terrain(force):
@@ -337,58 +350,173 @@ def build_mechanisms(rows, force):
     Image.fromarray(atlas, "RGBA").save(OUT / "mechs.png", optimize=True)
     out = {
         "cols": cols, "rows": rown, "cell": cell,
-        "entries": [{"i": e["i"], "type": e["type"], "rake": e["rake"], "dc": e["dc"]} for e in entries],
+        "entries": [{"i": e["i"], "type": e["type"], "rake": e["rake"], "dc": e["dc"], "m": e["m"]} for e in entries],
     }
     (OUT / "mechs.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return entries
 
 
-def build_rupture(force):
-    """Modelo de ruptura finita del M 8.2 de Tehuantepec (USGS FFM.geojson)."""
-    detail_path = RAW / "details" / "us2000ahv0.geojson"
-    if force or not detail_path.exists():
-        url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us2000ahv0.geojson"
-        r = requests.get(url, headers=UA, timeout=60)
-        r.raise_for_status()
-        detail_path.parent.mkdir(parents=True, exist_ok=True)
-        detail_path.write_bytes(r.content)
-    d = json.loads(detail_path.read_text(encoding="utf-8"))
-    ff = d["properties"]["products"]["finite-fault"][0]
-    url = ff["contents"]["FFM.geojson"]["url"]
-    path = RAW / "ffm_tehuantepec.geojson"
-    if force or not path.exists() or path.stat().st_size == 0:
-        r = requests.get(url, headers=UA, timeout=120)
-        r.raise_for_status()
-        path.write_bytes(r.content)
-    gj = json.loads(path.read_text(encoding="utf-8"))
-    patches = []
-    for f in gj["features"]:
-        p = f["properties"]
-        ring = f["geometry"]["coordinates"][0]
-        corners = ring[:4]  # [lon, lat, profundidad en metros]
-        pts = [[round(float(c[0]), 4), round(float(c[1]), 4), round(float(c[2]) / 1000.0, 2)] for c in corners]
-        patches.append({"c": pts, "s": round(float(p["slip"]), 3),
-                        "t": round(float(p["trup"]), 1), "r": round(float(p["rise"]), 1)})
-    patches.sort(key=lambda x: (x["t"], x["s"]))
-    max_slip = max(x["s"] for x in patches)
-    max_t = max(x["t"] for x in patches)
-    max_rise = max(x["r"] for x in patches)
-    duration = round(max(x["t"] + x["r"] for x in patches), 1)
-    fp = ff["properties"]
-    meta = {
-        "id": "us2000ahv0", "title": "2017 Tehuantepec, Mexico Earthquake",
-        "mag": float(d["properties"]["mag"]), "time": d["properties"]["time"],
-        "origin": "2017-09-08T04:49:20Z",
-        "strike": float(fp.get("model-strike") or 0), "dip": float(fp.get("model-dip") or 0),
-        "rake": float(fp.get("model-rake") or 0),
-        "lengthKm": float(fp.get("model-length") or 0), "widthKm": float(fp.get("model-width") or 0),
-        "depthTopKm": float(fp.get("model-top") or 0),
-        "maxSlip": max_slip, "maxTrup": max_t, "maxRise": max_rise, "duration": duration,
-        "patches": patches,
-    }
-    (OUT / "rupture.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"  ruptura: {len(patches)} parches, deslizamiento máx {max_slip} m, duración {duration} s")
-    return {k: meta[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm", "maxSlip", "maxTrup", "duration")} | {"patches": len(patches)}
+def build_ruptures(rows, force):
+    """Modelos de ruptura finita del USGS (FFM.geojson) para todos los M6+ que los tienen."""
+    by_id = {r[1]: i for i, r in enumerate(rows)}
+    det_dir = RAW / "details"
+    models = []
+    for path in sorted(det_dir.glob("*.geojson")):
+        eid = path.stem
+        if eid not in by_id:
+            continue
+        d = json.loads(path.read_text(encoding="utf-8"))
+        prods = d["properties"].get("products", {}).get("finite-fault", [])
+        cand = [p for p in prods if "FFM.geojson" in p.get("contents", {})]
+        if not cand:
+            continue
+        cand.sort(key=lambda p: p.get("properties", {}).get("updateTime", ""))
+        ff = cand[-1]
+        url = ff["contents"]["FFM.geojson"]["url"]
+        ffm_path = RAW / f"ffm_{eid}.geojson"
+        legacy = RAW / "ffm_tehuantepec.geojson"
+        if force or not ffm_path.exists() or ffm_path.stat().st_size == 0:
+            if eid == "us2000ahv0" and legacy.exists() and legacy.stat().st_size > 0 and not force:
+                ffm_path.write_bytes(legacy.read_bytes())
+            else:
+                r = requests.get(url, headers=UA, timeout=120)
+                r.raise_for_status()
+                ffm_path.write_bytes(r.content)
+        gj = json.loads(ffm_path.read_text(encoding="utf-8"))
+        patches = []
+        for f in gj["features"]:
+            p = f["properties"]
+            ring = f["geometry"]["coordinates"][0]
+            corners = ring[:4]  # [lon, lat, profundidad en metros]
+            pts = [[round(float(c[0]), 4), round(float(c[1]), 4), round(float(c[2]) / 1000.0, 2)] for c in corners]
+            patches.append({"c": pts, "s": round(float(p["slip"]), 3),
+                            "t": round(float(p["trup"]), 1), "r": round(float(p["rise"]), 1)})
+        if not patches:
+            continue
+        patches.sort(key=lambda x: (x["t"], x["s"]))
+        max_slip = max(x["s"] for x in patches)
+        max_t = max(x["t"] for x in patches)
+        max_rise = max(x["r"] for x in patches)
+        duration = round(max(x["t"] + x["r"] for x in patches), 1)
+
+        def fnum(v, default=0.0):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return default
+
+        fp = ff["properties"]
+        ms = d["properties"]["time"]
+        origin = datetime.fromtimestamp(ms / 1000.0, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        model = {
+            "id": eid, "i": by_id[eid], "title": d["properties"].get("title") or eid,
+            "place": rows[by_id[eid]][6],
+            "mag": float(d["properties"]["mag"]), "time": ms, "origin": origin,
+            "strike": fnum(fp.get("model-strike")), "dip": fnum(fp.get("model-dip")),
+            "rake": fnum(fp.get("model-rake")),
+            "lengthKm": fnum(fp.get("model-length")), "widthKm": fnum(fp.get("model-width")),
+            "depthTopKm": fnum(fp.get("model-top")),
+            "maxSlip": max_slip, "maxTrup": max_t, "maxRise": max_rise, "duration": duration,
+            "patches": patches,
+        }
+        models.append(model)
+        print(f"  ruptura {eid}: M {model['mag']:.1f}, {len(patches)} parches, "
+              f"slip máx {max_slip:.2f} m, duración {duration:.1f} s")
+    models.sort(key=lambda m: (m["time"], m["id"]))
+    assert len(models) >= 8, f"faltan modelos de ruptura: {len(models)}"
+    (OUT / "ruptures.json").write_text(json.dumps({"models": models}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (OUT / "rupture.json").unlink(missing_ok=True)
+    tehu = next(m for m in models if m["id"] == "us2000ahv0")
+    summary = {k: tehu[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm",
+                                    "maxSlip", "maxTrup", "duration")}
+    summary |= {"patches": len(tehu["patches"]), "models": len(models),
+                "events": [{"i": m["i"], "id": m["id"], "mag": m["mag"], "patches": len(m["patches"])} for m in models]}
+    print(f"  rupturas: {len(models)} modelos, {sum(len(m['patches']) for m in models)} parches")
+    return summary
+
+
+def build_pager(rows, force):
+    """Exposición de población del USGS PAGER (JSON o exposure.xml) para los M6+ que la tienen."""
+    out_dir = RAW / "pager"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    events = {}
+    rank = {"green": 1, "yellow": 2, "orange": 3, "red": 4}
+    for i, r in enumerate(rows):
+        if r[2] < 6.0:
+            continue
+        eid = r[1]
+        det = RAW / "details" / f"{eid}.geojson"
+        if not det.exists() or det.stat().st_size == 0:
+            continue
+        d = json.loads(det.read_text(encoding="utf-8"))
+        prods = d["properties"].get("products", {}).get("losspager", [])
+        cand = [p for p in prods if "json/exposures.json" in p.get("contents", {}) or "exposure.xml" in p.get("contents", {})]
+        if not cand:
+            continue
+        cand.sort(key=lambda p: p.get("properties", {}).get("updateTime", ""))
+        pr = cand[-1]
+        cont = pr["contents"]
+        pp = pr.get("properties", {})
+        alert = (pp.get("alertlevel") or "").strip().lower() or None
+        try:
+            max_mmi = float(pp["maxmmi"]) if pp.get("maxmmi") not in (None, "") else None
+        except (TypeError, ValueError):
+            max_mmi = None
+        bins = [0.0] * 10
+        if "json/exposures.json" in cont:
+            path = out_dir / f"{eid}_exposures.json"
+            if force or not path.exists() or path.stat().st_size == 0:
+                rr = requests.get(cont["json/exposures.json"]["url"], headers=UA, timeout=60)
+                rr.raise_for_status()
+                path.write_bytes(rr.content)
+            ej = json.loads(path.read_text(encoding="utf-8"))
+            pe = ej.get("population_exposure", {})
+            for m, v in zip(pe.get("mmi", []), pe.get("aggregated_exposure", [])):
+                mi = int(m)
+                if 1 <= mi <= 10:
+                    bins[mi - 1] += float(v)
+            if alert is None and "json/alerts.json" in cont:
+                ap = out_dir / f"{eid}_alerts.json"
+                if force or not ap.exists() or ap.stat().st_size == 0:
+                    rr = requests.get(cont["json/alerts.json"]["url"], headers=UA, timeout=60)
+                    rr.raise_for_status()
+                    ap.write_bytes(rr.content)
+                aj = json.loads(ap.read_text(encoding="utf-8"))
+                levels = [str(v.get("level", "")).lower() for v in aj.values() if isinstance(v, dict)]
+                levels = [lv for lv in levels if lv in rank]
+                if levels:
+                    alert = max(levels, key=lambda lv: rank[lv])
+        else:
+            path = out_dir / f"{eid}_exposure.xml"
+            if force or not path.exists() or path.stat().st_size == 0:
+                rr = requests.get(cont["exposure.xml"]["url"], headers=UA, timeout=60)
+                rr.raise_for_status()
+                path.write_bytes(rr.content)
+            root = ET.fromstring(path.read_bytes())
+            for feat in root.iter():
+                if not feat.tag.endswith("feature"):
+                    continue
+                pop = mmi = None
+                for m in feat:
+                    if not m.tag.endswith("measure"):
+                        continue
+                    typ = m.attrib.get("type", "")
+                    try:
+                        val = float(m.attrib.get("value", "nan"))
+                    except ValueError:
+                        continue
+                    if typ == "population":
+                        pop = val
+                    elif typ == "MMI":
+                        mmi = val
+                if pop is not None and mmi is not None and math.isfinite(pop) and math.isfinite(mmi):
+                    mi = max(1, min(10, int(math.floor(mmi))))
+                    bins[mi - 1] += max(0.0, pop)
+        events[str(i)] = {"alert": alert, "maxMmi": None if max_mmi is None else round(max_mmi, 1),
+                          "mmi": [int(round(v)) for v in bins]}
+    (OUT / "pager.json").write_text(json.dumps({"events": events}, separators=(",", ":")), encoding="utf-8")
+    print(f"  PAGER: {len(events)} eventos con exposición de población")
+    return {"count": len(events)}
 
 
 def build_eruptions(volcanoes, force):
@@ -650,7 +778,8 @@ def main():
     volcanoes = build_layers(args.force, rows)
     eruptions = build_eruptions(volcanoes, args.force)
     mechs = build_mechanisms(rows, args.force)
-    rupture = build_rupture(args.force)
+    rupture = build_ruptures(rows, args.force)
+    pager = build_pager(rows, args.force)
     history1985 = build_history(args.force)
     retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -751,6 +880,7 @@ def main():
         "sep19": sep19_facts,
         "annual": annual_facts,
         "shakemaps": shakemaps,
+        "pager": pager,
         "eruptions": {k: eruptions[k] for k in ("count", "volcanoes", "hotIdx", "warmIdx")},
     }
     featured = {}
@@ -765,6 +895,7 @@ def main():
     assert sum(counts_edges(depths).values()) == len(rows), "las clases de profundidad no suman el total"
     assert facts["shallow"]["ge300"] == 0, "hay sismos de 300 km o más: revisar la historia"
     assert slab["cols"] == 541 and slab["rows"] == 261 and slab["maxDepth"] > 0, "losa inesperada"
+    assert slab.get("thkMax", 0) > 20 and (OUT / "slab_thk.bin").stat().st_size == (OUT / "slab.bin").stat().st_size, "espesor de losa inesperado"
     assert terrain["cols"] == 641 and terrain["rows"] == 381, "terreno inesperado"
     assert len(volcanoes) == 46, f"volcanes inesperados: {len(volcanoes)}"
     assert {"tehuantepec", "puebla", "michoacan", "sierra2010", "chiapas2025"} <= set(featured), "faltan eventos destacados"
@@ -774,6 +905,8 @@ def main():
     assert len(mechs) >= 95, f"faltan mecanismos: {len(mechs)}"
     assert (OUT / "mechs.png").exists() and (OUT / "mechs.png").stat().st_size > 5000, "atlas de mecanismos vacío"
     assert rupture["patches"] == 192 and rupture["duration"] < 120 and rupture["maxSlip"] > 10, "ruptura finita inesperada"
+    assert rupture["models"] >= 8, f"faltan modelos de ruptura finita: {rupture['models']}"
+    assert pager["count"] >= 40, f"PAGER insuficiente: {pager['count']}"
     assert history1985["count"] == 33 and history1985["firstMonth"] == 18, "serie histórica 1985 inesperada"
     assert history1985["mainMag"] == 8.0 and history1985["aftershockMag"] == 7.6, "magnitudes de 1985 inesperadas"
     assert 370 <= history1985["cdmxKm"] <= 400, "distancia a CDMX inesperada"
@@ -806,6 +939,8 @@ def main():
                   "citation": "Hayes et al. (2018), Science 362, doi:10.1126/science.aat4723"},
         "gmrt": {"url": "https://www.gmrt.org/services/GridServer",
                  "citation": "Ryan et al. (2009), doi:10.1029/2008GC002332"},
+        "pager": {"url": "https://earthquake.usgs.gov/data/pager/",
+                  "products": "losspager (json/exposures.json o exposure.xml)"},
         "gvp": {"url": "https://volcano.si.edu/", "layer": "Smithsonian_VOTW_Holocene_Volcanoes"},
         "gvp_eruptions": {"url": "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows",
                           "layer": "Smithsonian_VOTW_Holocene_Eruptions", "filter": "episodios que tocan 2000-2025"},

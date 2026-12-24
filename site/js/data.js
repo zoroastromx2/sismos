@@ -17,6 +17,39 @@ export const zOf = lat => (LAT0 - lat) * KM_LAT;
 export const lonOf = x => LON0 + x / KM_LON;
 export const latOf = z => LAT0 - z / KM_LAT;
 
+// Corte vertical arbitrario: azimut de la normal en grados desde el norte
+// (sentido horario; 0 conserva el norte, 90 el este). `offset` en km.
+export function cutNormal(azDeg) {
+  const a = azDeg * Math.PI / 180;
+  return [Math.sin(a), -Math.cos(a)];
+}
+export function cutExtent(azDeg) {
+  const [nx, nz] = cutNormal(azDeg);
+  return Math.abs(nx) * HALF_X + Math.abs(nz) * HALF_Z;
+}
+export function cutGeometry(azDeg, offset) {
+  const [nx, nz] = cutNormal(azDeg);
+  const tx = -nz, tz = nx;
+  const px = nx * offset, pz = nz * offset;
+  let s0 = -Infinity, s1 = Infinity;
+  if (Math.abs(tx) > 1e-6) {
+    const a = (-HALF_X - px) / tx, b = (HALF_X - px) / tx;
+    s0 = Math.max(s0, Math.min(a, b));
+    s1 = Math.min(s1, Math.max(a, b));
+  } else if (Math.abs(px) > HALF_X) return null;
+  if (Math.abs(tz) > 1e-6) {
+    const a = (-HALF_Z - pz) / tz, b = (HALF_Z - pz) / tz;
+    s0 = Math.max(s0, Math.min(a, b));
+    s1 = Math.min(s1, Math.max(a, b));
+  } else if (Math.abs(pz) > HALF_Z) return null;
+  if (!(s1 > s0)) return null;
+  const at = s => [px + tx * s, pz + tz * s];
+  return {
+    nx, nz, tx, tz, s0, s1, len: s1 - s0,
+    a: at(s0), b: at(s1), mid: at((s0 + s1) / 2),
+  };
+}
+
 export const EPOCH = Date.UTC(2000, 0, 1);
 export const DAY = 86400;
 export const secs = (y, m = 0, d = 1, h = 0) => (Date.UTC(y, m, d, h) - EPOCH) / 1000;
@@ -52,10 +85,11 @@ export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
 export async function loadData(progress) {
   const files = [
     ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"], ["mechs.json", "json"],
-    ["rupture.json", "json"], ["history1985.json", "json"], ["eruptions.json", "json"],
+    ["ruptures.json", "json"], ["pager.json", "json"], ["history1985.json", "json"], ["eruptions.json", "json"],
     ["shakemaps.json", "json"], ["shakemaps_contours.json", "json"],
     ["shakemaps.bin", "arrayBuffer"],
-    ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["terrain.bin", "arrayBuffer"],
+    ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["slab_thk.bin", "arrayBuffer"],
+    ["terrain.bin", "arrayBuffer"],
   ];
   let done = 0;
   const get = async (name, type) => {
@@ -65,8 +99,8 @@ export async function loadData(progress) {
     progress(++done / files.length);
     return value;
   };
-  const [meta, events, layers, mechs, rupture, history, erupRaw, shakeMeta, shakeContours, shkBuf, qb, sb, tb] =
-    await Promise.all(files.map(([n, t]) => get(n, t)));
+  const [meta, events, layers, mechs, rupRaw, pagerRaw, history, erupRaw, shakeMeta, shakeContours,
+    shkBuf, qb, sb, thkb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
   const n = meta.count;
   const q = new DataView(qb);
   const lon = new Float32Array(n), lat = new Float32Array(n), depth = new Float32Array(n);
@@ -110,6 +144,7 @@ export async function loadData(progress) {
     cdmxKm: history.cdmxKm, firstMonth: history.firstMonth,
   };
   const slabArr = new Int16Array(sb);
+  const slabThk = new Int16Array(thkb);
   const sm = meta.slab;
   // Profundidad (km) del techo de la losa Slab2 en el punto más cercano, o null si no hay modelo.
   const slabDepthAt = (lo, la) => {
@@ -121,13 +156,17 @@ export async function loadData(progress) {
   const erupList = erupRaw.list || [];
   const erupByVolcano = {};
   for (const e of erupList) (erupByVolcano[e.v] ||= []).push(e);
+  const models = rupRaw.models || [];
+  const rupture = models.find((m) => m.id === "us2000ahv0") || models[0];
   return {
     meta, n, lon, lat, depth, mag, time,
     ids: events.ids, places: events.places, magTypes: events.magTypes,
-    slab: slabArr, terrain, elevAt, slabDepthAt,
+    slab: slabArr, slabThk, terrain, elevAt, slabDepthAt,
     volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
     mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])),
     mechCell: new Map(mechs.entries.map((e, k) => [e.i, k])), rupture,
+    ruptures: { models, byEvent: new Map(models.map((m) => [m.i, m])) },
+    pager: pagerRaw.events || {},
     history: historyData,
     shakemaps: { events: shakeMeta.events, contours: shakeContours, grid: new Int8Array(shkBuf) },
     eruptions: { list: erupList, byVolcano: erupByVolcano },

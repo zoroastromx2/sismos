@@ -1,6 +1,7 @@
 // Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
 import {
   loadData, secs, toDate, fmtDate, fmtDateTime, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
+  cutExtent, cutGeometry, lonOf, latOf,
 } from "./data.js";
 import { createScene } from "./scene.js";
 import { CHAPTERS } from "./story.js";
@@ -51,7 +52,7 @@ const fmtLocal = new Intl.DateTimeFormat("es-MX", {
 });
 
 let data, scene;
-let span, k = 0, playing = null, chapter = 0, selected = -1, volcanoSel = -1, rupturePlaying = null;
+let span, k = 0, playing = null, chapter = 0, selected = -1, volcanoSel = -1, rupturePlaying = null, ruptureModel = null;
 
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
@@ -239,8 +240,38 @@ function setSpan(key, where = "end") {
 }
 
 // ------------------------------------------------------------------ ruptura finita
+function currentRupture() {
+  return ruptureModel || data.rupture;
+}
+function ruptureLabel(m) {
+  const year = new Date(m.time).getUTCFullYear();
+  const place = (m.place || m.title || "")
+    .replace(/^M\s+[\d.]+\s*-\s*/, "")
+    .replace(/^(19|20)\d{2}\s+/, "")
+    .replace(/ Earthquake$/i, "")
+    .replace(/,\s*(Mexico|Guatemala|El Salvador|Honduras)$/i, "")
+    .trim();
+  return year + " · M " + m.mag.toFixed(1) + " · " + place + " (" + m.patches.length + " parches)";
+}
+function populateRuptureList() {
+  const sel = $("#rupture-model");
+  if (!sel) return;
+  const models = data.ruptures?.models || [];
+  sel.replaceChildren(...models.map((m) => el("option", { value: m.id, textContent: ruptureLabel(m) })));
+  sel.value = currentRupture()?.id || "";
+}
 function ruptureIdleText() {
-  return data.rupture.patches.length + " parches · " + Math.round(data.rupture.duration) + " s";
+  const m = currentRupture();
+  if (!m) return "";
+  return m.patches.length + " parches · " + Math.round(m.duration) + " s · máx " + m.maxSlip.toFixed(1) + " m";
+}
+function syncRuptureUI() {
+  const m = currentRupture();
+  const sel = $("#rupture-model");
+  if (sel && m) sel.value = m.id;
+  const cb = $('[data-layer="rupture"]');
+  if (cb && scene) cb.checked = !!scene.state.layers.rupture;
+  if (!rupturePlaying && $("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();
 }
 function stopRupture() {
   if (!rupturePlaying) return;
@@ -249,12 +280,31 @@ function stopRupture() {
   press($("#rupture-play"), false);
   $("#rupture-play").textContent = "▶ Animar";
 }
+function selectRuptureModel(id, { focus = true, fly = true } = {}) {
+  const m = (data.ruptures?.models || []).find((x) => x.id === id) || data.rupture;
+  if (!m) return;
+  stopRupture();
+  ruptureModel = m;
+  scene.setRuptureModel(m);
+  scene.setRuptureTime(m.duration + 2);
+  scene.setLayers({ rupture: true });
+  syncLayers();
+  syncRuptureUI();
+  if (focus) {
+    scene.setView("rupture", { fly });
+    markView("rupture");
+  }
+  $("#rupture-out").textContent = ruptureIdleText();
+}
 function startRupture() {
-  if (!data.rupture) return;
+  const model = currentRupture();
+  if (!model) return;
   stopRupture();
   scene.setLayers({ rupture: true });
   syncLayers();
-  const dur = data.rupture.duration, end = dur + 1.2, realSec = 9;
+  syncRuptureUI();
+  const dur = model.duration, end = dur + 1.2;
+  const realSec = Math.max(4, Math.min(9, dur * 0.1));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     scene.setRuptureTime(end);
     $("#rupture-out").textContent = "Ruptura completa · " + Math.round(dur) + " s";
@@ -263,7 +313,7 @@ function startRupture() {
   scene.setRuptureTime(0);
   press($("#rupture-play"), true);
   $("#rupture-play").textContent = "↻ Repetir";
-  $("#rupture-out").textContent = "t = 0 s";
+  $("#rupture-out").textContent = "t = 0 s · dura " + Math.round(dur) + " s";
   const t0 = performance.now();
   const step = (now) => {
     if (!rupturePlaying) return;
@@ -403,6 +453,44 @@ function selectVolcano(i) {
 }
 
 // ------------------------------------------------------------------ selección
+function fmtPop(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + " M";
+  if (n >= 1e3) return Math.round(n / 1e3) + " mil";
+  return fmtInt(Math.round(n));
+}
+function fillPager(box, pg) {
+  if (!pg) { box.hidden = true; box.replaceChildren(); return; }
+  const b = pg.mmi || [];
+  const bands = [
+    ["III–IV", (b[2] || 0) + (b[3] || 0), "MMI III–IV"],
+    ["V–VI", (b[4] || 0) + (b[5] || 0), "MMI V–VI"],
+    ["VII", b[6] || 0, "MMI VII"],
+    ["VIII", b[7] || 0, "MMI VIII"],
+    ["IX+", (b[8] || 0) + (b[9] || 0), "MMI IX o más"],
+  ];
+  const maxV = Math.max(1, ...bands.map(([, v]) => v));
+  const head = el("div", { className: "pager-head" });
+  head.append(el("b", { textContent: "Población expuesta · PAGER" }));
+  const alertNames = { green: "verde", yellow: "amarilla", orange: "naranja", red: "roja" };
+  if (pg.alert && alertNames[pg.alert]) {
+    head.append(el("span", { className: "pager-alert " + pg.alert, textContent: "Alerta " + alertNames[pg.alert] }));
+  }
+  if (pg.maxMmi != null) head.append(el("span", { textContent: "· MMI máx. " + pg.maxMmi.toFixed(1) }));
+  const kids = [head];
+  for (const [label, v, title] of bands) {
+    if (v <= 0) continue;
+    const row = el("div", { className: "pager-row" });
+    row.title = title + ": " + fmtInt(Math.round(v)) + " personas expuestas (USGS PAGER)";
+    const bar = el("span", { className: "pager-bar" });
+    const fill = el("i");
+    fill.style.width = (Math.sqrt(v / maxV) * 100).toFixed(1) + "%";
+    bar.append(fill);
+    row.append(el("span", { textContent: label }), bar, el("b", { textContent: fmtPop(v) }));
+    kids.push(row);
+  }
+  box.replaceChildren(...kids);
+  box.hidden = false;
+}
 function selectEvent(i) {
   if (volcanoSel >= 0 || !$("#vcard").hidden) {
     volcanoSel = -1;
@@ -463,6 +551,9 @@ function selectEvent(i) {
     } else shakeEl.hidden = true;
   }
   updateShakeUI();
+  // población expuesta por nivel de sacudida (PAGER)
+  const pagerEl = $("#card-pager");
+  if (pagerEl) fillPager(pagerEl, !hist ? data.pager?.[String(idx)] : null);
   // hora local de Ciudad de México
   const locEl = $("#card-local");
   if (locEl) {
@@ -481,6 +572,13 @@ function selectEvent(i) {
       beach.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
       beach.style.backgroundPosition = `${(col / (cols - 1)) * 100}% ${(row / (rows - 1)) * 100}%`;
     } else beach.hidden = true;
+  }
+  // modelo de ruptura finita disponible para este sismo
+  const rupBtn = $("#card-rupture");
+  if (rupBtn) {
+    const rm = !hist ? data.ruptures?.byEvent?.get(idx) : null;
+    rupBtn.hidden = !rm;
+    if (rm) rupBtn.textContent = "Ver ruptura finita (" + rm.patches.length + " parches · " + Math.round(rm.duration) + " s) →";
   }
   card.hidden = false;
 }
@@ -502,20 +600,30 @@ function syncLift() {
   $("#lift-out").textContent = txt;
   $("#lift").setAttribute("aria-valuetext", txt);
 }
+const AZ_NAMES = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
+function azCompass(az) {
+  return AZ_NAMES[Math.round((((az % 360) + 360) % 360) / 22.5) % 16];
+}
 function cutLabel(c) {
-  return c.dir === "ew"
-    ? "Lat " + Math.abs(c.lat).toFixed(2) + "°N · se conserva el norte"
-    : "Lon " + Math.abs(c.lon).toFixed(1) + "°O · se conserva el este";
+  const geo = cutGeometry(c.az, c.offset);
+  if (!geo) return "Corte fuera del bloque";
+  const lon = lonOf(geo.mid[0]), lat = latOf(geo.mid[1]);
+  return "Conserva " + azCompass(c.az) + " · " + Math.abs(lat).toFixed(1) + "°N, " + Math.abs(lon).toFixed(1) + "°O";
 }
 function syncCutUI() {
+  if (!scene) return;
   const c = scene.state.cut;
   $("#cut-on").checked = c.on;
   $("#cut-group").classList.toggle("off", !c.on);
-  all("[data-cutdir]").forEach((b) => { press(b, b.dataset.cutdir === c.dir); b.disabled = !c.on; });
-  const pos = $("#cut-pos");
-  pos.disabled = !c.on;
-  if (c.dir === "ew") { pos.min = 14.35; pos.max = 26; pos.step = 0.05; pos.value = c.lat; }
-  else { pos.min = -112; pos.max = -88; pos.step = 0.1; pos.value = c.lon; }
+  const az = $("#cut-az"), pos = $("#cut-pos");
+  az.disabled = !c.on; pos.disabled = !c.on;
+  const azTxt = azCompass(c.az) + " (" + Math.round(c.az) + "°)";
+  az.value = String(Math.round(c.az));
+  $("#cut-az-out").textContent = azTxt;
+  az.setAttribute("aria-valuetext", azTxt);
+  const ext = Math.ceil(cutExtent(c.az));
+  pos.min = String(-ext); pos.max = String(ext); pos.step = "1";
+  pos.value = String(Math.round(c.offset));
   const txt = c.on ? cutLabel(c) : "Corte desactivado";
   $("#cut-out").textContent = txt;
   pos.setAttribute("aria-valuetext", txt);
@@ -648,6 +756,8 @@ function goChapter(i) {
   selectVolcano(-1);
   scene.setLayers({ mechanisms: false, rupture: false });
   scene.setHistory(false);
+  ruptureModel = data.rupture;
+  scene.setRuptureModel(data.rupture);
   scene.setRuptureTime(data.rupture.duration + 2);
   scene.setMinMag(4.5);
   scene.setClassOn([1, 1, 1, 1]);
@@ -657,6 +767,7 @@ function goChapter(i) {
   renderChapter();
   markView(scene.state.viewName);
   syncAll();
+  syncRuptureUI();
   try { history.replaceState(null, "", "#cap-" + (chapter + 1)); } catch { /* sin historial */ }
 }
 
@@ -785,14 +896,12 @@ function wireUI() {
     scene.setCut({ on: e.target.checked });
     syncCutUI();
   });
-  all("[data-cutdir]").forEach((b) => b.addEventListener("click", () => {
-    scene.setCut({ dir: b.dataset.cutdir });
+  $("#cut-az").addEventListener("input", (e) => {
+    scene.setCut({ az: +e.target.value });
     syncCutUI();
-    if (scene.state.viewName === "section") scene.setView("section", { fly: false });
-  }));
+  });
   $("#cut-pos").addEventListener("input", (e) => {
-    const v = +e.target.value;
-    scene.setCut(scene.state.cut.dir === "ew" ? { lat: v } : { lon: v });
+    scene.setCut({ offset: +e.target.value });
     syncCutUI();
   });
   all("[data-view]").forEach((b) => b.addEventListener("click", () => {
@@ -828,11 +937,21 @@ function wireUI() {
     if (idx !== chapter) goChapter(idx);
   });
   $("#rupture-play").addEventListener("click", () => startRupture());
+  $("#rupture-model").addEventListener("change", (e) => selectRuptureModel(e.target.value, { focus: true }));
+  $("#card-rupture").addEventListener("click", () => {
+    const m = selected >= 0 && !scene.state.history && !(selected === data.n && scene.state.sep19)
+      ? data.ruptures?.byEvent?.get(selected) : null;
+    if (!m) return;
+    selectEvent(null);
+    selectRuptureModel(m.id, { focus: true });
+  });
   $('[data-layer="rupture"]').addEventListener("change", (e) => {
     stopRupture();
     if (e.target.checked) {
-      scene.setRuptureTime(data.rupture.duration + 2);
-      $("#rupture-out").textContent = "Modelo completo · " + Math.round(data.rupture.duration) + " s";
+      const m = currentRupture();
+      scene.setRuptureModel(m);
+      scene.setRuptureTime(m.duration + 2);
+      $("#rupture-out").textContent = "Modelo completo · " + Math.round(m.duration) + " s";
     } else {
       $("#rupture-out").textContent = ruptureIdleText();
     }
@@ -843,9 +962,11 @@ function wireUI() {
 loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
   .then((d) => {
     data = d;
+    ruptureModel = data.rupture;
     buildLegend();
     buildDepthNote();
     populateVolcanoList();
+    populateRuptureList();
     scene = createScene({
       canvas: $("#canvas"), stage: $("#stage"), labelBox: $("#labels"), data,
       onPick: (i) => (i < 0 ? selectEvent(null) : selectEvent(i)),
@@ -853,6 +974,7 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
       onVolcanoHover: (i, x, y) => { if (i < 0) hideTip(); else showVolcanoTip(i, x, y); },
       onVolcanoPick: (i) => selectVolcano(i),
       onUserMove: () => all("[data-view]").forEach((b) => press(b, false)),
+      onCutChange: () => syncCutUI(),
     });
     if (new URLSearchParams(location.search).has("debug")) window.__sismos = { scene, data, exportCanvas: buildExportCanvas };
     wireUI();

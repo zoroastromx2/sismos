@@ -22,6 +22,10 @@
   "url": "https://www.gmrt.org/services/GridServer",
   "citation": "Ryan et al. (2009), doi:10.1029/2008GC002332"
  },
+ "pager": {
+  "url": "https://earthquake.usgs.gov/data/pager/",
+  "products": "losspager (json/exposures.json o exposure.xml)"
+ },
  "gvp": {
   "url": "https://volcano.si.edu/",
   "layer": "Smithsonian_VOTW_Holocene_Volcanoes"

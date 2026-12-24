@@ -13,8 +13,9 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   tenues y se revelan al levantar la superficie o apagar «Tierra».
 - **Relieve:** GMRT (tierra y batimetría), exagerado ×6, con línea de costa a nivel
   del mar.
-- **Losa:** Slab2 región *Central America* (`cam`) con contornos cada 50 km; en la
-  vista de sección se dibuja el perfil de la losa en el plano de corte.
+- **Losa:** Slab2 región *Central America* (`cam`) con contornos cada 50 km y
+  espesor real (`cam_slab2_thk`): cara superior, cara inferior, bordes y perfil
+  en el corte con tramado diagonal; el espesor varía entre ~24 y 59 km.
 - **Capas:** Tierra, Losa, Volcanes (46 holocenos del GVP Smithsonian, con conos
   de relieve y cráter; brillo rojo si su última erupción es de 2024 o después,
   pardo si es de 2000 o más reciente, y un halo que sigue las erupciones del GVP
@@ -22,20 +23,29 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   2003), Etiquetas, Mecanismos, Nombres de volcanes (rótulos opcionales con
   antisolapamiento, ordenados por altura) y línea de costa.
 - **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
-  levantar superficie (0–120 km), corte E–O o N–S con posición ajustable, rejilla
-  de 100 km en profundidad / 200 km a lo largo y escala de profundidad
-  (100–400 km) en el corte, vistas 3D, Mapa y Sección.
-- **Mecanismos focales:** capa opcional con bolas de playa del USGS para los 98
-  sismos de M 6+ (tensores de momento; atlas `mechs.png`), ficha con tipo de
-  falla (inversa, normal o transcurrente) y filtro de magnitud mínima
-  (M 4.5+ / 5+ / 6+ / 7+).
+  levantar superficie (0–120 km), corte vertical con dirección libre (azimut
+  0–175°) y posición ajustable, más un tirador arrastrable sobre el corte en la
+  vista Mapa; rejilla de 100 km en profundidad / 200 km a lo largo y escala de
+  profundidad (100–400 km) en el corte, vistas 3D, Mapa y Sección.
+- **Mecanismos focales:** capa opcional con bolas de playa de esfera completa
+  (evaluadas con el tensor de momento del USGS y la orientación de la cámara)
+  para los 98 sismos de M 6+; la ficha muestra la esfera inferior impresa
+  (`mechs.png`), tipo de falla (inversa, normal o transcurrente) y el filtro de
+  magnitud mínima (M 4.5+ / 5+ / 6+ / 7+).
 - **Sacudida (ShakeMap):** al seleccionar un sismo M 6+ con ShakeMap del USGS
   (74 de 98) se pinta la intensidad de Mercalli sobre tierra y contornos finos
   sobre el mar, con leyenda de colores e intensidad máxima en tierra en la
   ficha. Capa «Sacudida» activada por defecto en Capas.
-- **Ruptura finita 2017:** modelo FFM del USGS para el M 8.2 de Tehuantepec
-  (192 parches, 240 × 79 km, deslizamiento hasta 17.3 m, ~99 s); animación que
-  enciende cada parche al iniciar su deslizamiento, con botón «Animar».
+- **Población expuesta (PAGER):** en la ficha de los 46 sismos M 6+ con producto
+  `losspager` del USGS se muestra el nivel de alerta (verde, amarilla, naranja o
+  roja), el MMI máximo y la población expuesta por banda de sacudida (III–IV,
+  V–VI, VII, VIII, IX+), a partir de `json/exposures.json` o de `exposure.xml`
+  en los eventos antiguos.
+- **Rupturas finitas:** 9 modelos FFM del USGS (2003 Colima, 2012 Ometepec, 2014
+  Coyuca, 2017 Tehuantepec, 2017 Puebla, 2018 Pinotepa, 2020 Oaxaca, 2021
+  Acapulco y 2022 Michoacán), con selector de evento en el panel y acceso desde
+  la ficha del sismo; la cámara encuadra el modelo elegido y la animación
+  enciende cada parche al iniciar su deslizamiento (máximo y duración propios).
 - **Historia:** 10 capítulos temáticos, un capítulo especial sobre el M 8.0 del
   19 de septiembre de 1985 (con su propia serie histórica, línea
   epicentro–Ciudad de México y línea de tiempo «sep 1985»), un capítulo sobre
@@ -113,10 +123,11 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 | Fuente | Uso | Nota |
 | --- | --- | --- |
 | USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-22 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
-| USGS detalles de evento | mecanismos focales y ruptura finita | tensores de momento M 6+; FFM.geojson del M 8.2 de Tehuantepec (192 parches) |
+| USGS detalles de evento | mecanismos focales y rupturas finitas | tensores de momento M 6+; 9 modelos `FFM.geojson` (3,184 parches en total; Tehuantepec 192 parches) |
+| USGS PAGER | población expuesta | 46 sismos M 6+ con producto `losspager` (`json/exposures.json` o `exposure.xml`) |
 | USGS ShakeMap | sacudida (MMI) | grilla MMI de baja resolución + contornos `cont_mmi.json` de 74 sismos M 6+ |
 | USGS ComCat histórico | serie de 1985 | 33 sismos M 4.5+ del 19 sep al 31 dic 1985; mecanismo GCMT del M 8.0 |
-| Slab2, Central America (`cam`) | losa de Cocos | grilla 0.05°; Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
+| Slab2, Central America (`cam`) | losa de Cocos y espesor | grilla 0.05° de profundidad (`dep`) y espesor (`thk`, 24–59 km); Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
 | GMRT GridServer | relieve y batimetría | resolución `med`, remuestreada a 0.05°; Ryan et al. (2009) |
 | GVP Smithsonian | volcanes holocenos y erupciones | 46 volcanes en la caja; capa WFS de erupciones holocenas (18 episodios que tocan 2000–2025 en 5 volcanes) |
 | PB2002 (Bird, 2003) | fronteras de placas | vía `fraxen/tectonicplates` |

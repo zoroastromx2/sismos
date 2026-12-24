@@ -1,0 +1,1090 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<exposure
+	xmlns:georss="http://www.georss.org/georss"
+	xmlns:gml="http://www.opengis.net/gml"
+	xmlns:xlink="http://www.w3.org/1999/xlink"
+	code_version="0.3.0"
+	event_id="14607652"
+	version="3"
+	timestamp="2017-01-31T23:37:08Z"
+	source="us"
+	status="RELEASED">
+<event 
+	type="ACTUAL"
+	id="urn:earthquake.usgs.gov:origin:14607652:3"
+	magnitude="7.2" 
+	depth="10.0" 
+	latitude="32.286200" 
+	longitude="-115.295300" 
+	timestamp="2010-04-04T22:40:42Z" 
+	max_border_mmi="9.0" 
+	description="12.3 km (7.6 mi) SW of Delta, B.C., MX" /> 
+<comment>
+<![CDATA[<blockTable style="historyhdrtablestyle" rowHeights="24" colWidths="42,30,25,45,38">
+		   <tr>
+		      <td><para alignment="LEFT" fontName="Helvetica-Bold" fontSize="9">Date</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Dist. (km)</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Mag.</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Max MMI(#)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Shaking Deaths</para></td>
+		   </tr>
+                 </blockTable>
+                 <blockTable style="historytablestyle" rowHeights="12,12,12" colWidths="42,30,25,45,38">
+                 <tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">2002-02-22</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">16</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">5.5</para></td>
+		  <td background="#ff9100"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VIII(8k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">0</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1975-07-08</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">367</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">6.5</para></td>
+		  <td background="#ff0000"><para alignment="CENTER" fontName="Helvetica" fontSize="9">IX(20)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">0</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1980-06-09</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">35</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">6.3</para></td>
+		  <td background="#ff0000"><para alignment="CENTER" fontName="Helvetica" fontSize="9">IX(336)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">1</para></td>
+		</tr></blockTable><para style="commentstyle">Recent earthquakes in this area have caused secondary hazards such as landslides and liquefaction that might have contributed to losses.</para>]]>
+</comment>
+<shakemap 
+code_version="1"
+id="urn:earthquake.usgs.gov:shakemap:14607652:1"
+version="1"
+timestamp="2017-01-31 16:12:46"
+source="ci"
+status="RELEASED" />
+<georss:where>
+<gml:Envelope>
+<gml:lowerCorner>31.000000 -117.600000</gml:lowerCorner>
+<gml:upperCorner>34.066667 -113.005556</gml:upperCorner>
+</gml:Envelope>
+</georss:where>
+<features>
+	<feature type="ACTUAL" name="Delta" id="urn:earthquake.usgs.gov:feature:ACTUAL:1">
+		<georss:point>32.354970 -115.196180</georss:point>
+		<measure type="population" value="5698" units="people" />
+		<measure type="MMI" value="8.6000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Alberto Oviedo Mota" id="urn:earthquake.usgs.gov:feature:ACTUAL:2">
+		<georss:point>32.227560 -115.167920</georss:point>
+		<measure type="population" value="8064" units="people" />
+		<measure type="MMI" value="8.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Guadalupe Victoria" id="urn:earthquake.usgs.gov:feature:ACTUAL:3">
+		<georss:point>32.289240 -115.105340</georss:point>
+		<measure type="population" value="18244" units="people" />
+		<measure type="MMI" value="8.3700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Estacion Coahuila" id="urn:earthquake.usgs.gov:feature:ACTUAL:4">
+		<georss:point>32.193040 -114.999330</georss:point>
+		<measure type="population" value="7596" units="people" />
+		<measure type="MMI" value="7.9200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Calexico" id="urn:earthquake.usgs.gov:feature:ACTUAL:5">
+		<georss:point>32.678950 -115.498880</georss:point>
+		<measure type="population" value="38572" units="people" />
+		<measure type="MMI" value="7.8900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Puebla" id="urn:earthquake.usgs.gov:feature:ACTUAL:6">
+		<georss:point>32.566540 -115.353400</georss:point>
+		<measure type="population" value="8700" units="people" />
+		<measure type="MMI" value="7.7600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Heber" id="urn:earthquake.usgs.gov:feature:ACTUAL:7">
+		<georss:point>32.730890 -115.529720</georss:point>
+		<measure type="population" value="4275" units="people" />
+		<measure type="MMI" value="7.7500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mexicali" id="urn:earthquake.usgs.gov:feature:ACTUAL:8">
+		<georss:point>32.651940 -115.468330</georss:point>
+		<measure type="population" value="597099" units="people" />
+		<measure type="MMI" value="7.7100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Progreso" id="urn:earthquake.usgs.gov:feature:ACTUAL:9">
+		<georss:point>32.580390 -115.584800</georss:point>
+		<measure type="population" value="5231" units="people" />
+		<measure type="MMI" value="7.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Seeley" id="urn:earthquake.usgs.gov:feature:ACTUAL:10">
+		<georss:point>32.793110 -115.691110</georss:point>
+		<measure type="population" value="1739" units="people" />
+		<measure type="MMI" value="7.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Centro" id="urn:earthquake.usgs.gov:feature:ACTUAL:11">
+		<georss:point>32.792000 -115.563050</georss:point>
+		<measure type="population" value="42598" units="people" />
+		<measure type="MMI" value="7.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tecolots" id="urn:earthquake.usgs.gov:feature:ACTUAL:12">
+		<georss:point>32.566670 -114.983330</georss:point>
+		<measure type="population" value="5259" units="people" />
+		<measure type="MMI" value="7.4600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Hermosillo" id="urn:earthquake.usgs.gov:feature:ACTUAL:13">
+		<georss:point>32.510970 -114.922780</georss:point>
+		<measure type="population" value="6399" units="people" />
+		<measure type="MMI" value="7.4400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Imperial" id="urn:earthquake.usgs.gov:feature:ACTUAL:14">
+		<georss:point>32.847550 -115.569440</georss:point>
+		<measure type="population" value="14758" units="people" />
+		<measure type="MMI" value="7.3700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Holtville" id="urn:earthquake.usgs.gov:feature:ACTUAL:15">
+		<georss:point>32.811160 -115.380260</georss:point>
+		<measure type="population" value="5939" units="people" />
+		<measure type="MMI" value="7.1200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Luis Rio Colorado" id="urn:earthquake.usgs.gov:feature:ACTUAL:16">
+		<georss:point>32.456120 -114.771860</georss:point>
+		<measure type="population" value="139254" units="people" />
+		<measure type="MMI" value="7.0400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Luis" id="urn:earthquake.usgs.gov:feature:ACTUAL:17">
+		<georss:point>32.487000 -114.782180</georss:point>
+		<measure type="population" value="25505" units="people" />
+		<measure type="MMI" value="6.6400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Somerton" id="urn:earthquake.usgs.gov:feature:ACTUAL:18">
+		<georss:point>32.596440 -114.709680</georss:point>
+		<measure type="population" value="14287" units="people" />
+		<measure type="MMI" value="6.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Brawley" id="urn:earthquake.usgs.gov:feature:ACTUAL:19">
+		<georss:point>32.978660 -115.530270</georss:point>
+		<measure type="population" value="24953" units="people" />
+		<measure type="MMI" value="6.3400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Westmorland" id="urn:earthquake.usgs.gov:feature:ACTUAL:20">
+		<georss:point>33.037270 -115.621380</georss:point>
+		<measure type="population" value="2225" units="people" />
+		<measure type="MMI" value="6.1500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Los Algodones" id="urn:earthquake.usgs.gov:feature:ACTUAL:21">
+		<georss:point>32.700000 -114.733330</georss:point>
+		<measure type="population" value="4874" units="people" />
+		<measure type="MMI" value="5.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Fortuna Foothills" id="urn:earthquake.usgs.gov:feature:ACTUAL:22">
+		<georss:point>32.657830 -114.411890</georss:point>
+		<measure type="population" value="26265" units="people" />
+		<measure type="MMI" value="5.4800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Calipatria" id="urn:earthquake.usgs.gov:feature:ACTUAL:23">
+		<georss:point>33.125600 -115.514150</georss:point>
+		<measure type="population" value="7705" units="people" />
+		<measure type="MMI" value="5.3000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Yuma" id="urn:earthquake.usgs.gov:feature:ACTUAL:24">
+		<georss:point>32.725320 -114.624400</georss:point>
+		<measure type="population" value="93064" units="people" />
+		<measure type="MMI" value="5.2100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Niland" id="urn:earthquake.usgs.gov:feature:ACTUAL:25">
+		<georss:point>33.240040 -115.518880</georss:point>
+		<measure type="population" value="1006" units="people" />
+		<measure type="MMI" value="4.9400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Wellton" id="urn:earthquake.usgs.gov:feature:ACTUAL:26">
+		<georss:point>32.672830 -114.146880</georss:point>
+		<measure type="population" value="2882" units="people" />
+		<measure type="MMI" value="4.9100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Campo" id="urn:earthquake.usgs.gov:feature:ACTUAL:27">
+		<georss:point>32.606450 -116.468910</georss:point>
+		<measure type="population" value="2684" units="people" />
+		<measure type="MMI" value="4.7300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Salton City" id="urn:earthquake.usgs.gov:feature:ACTUAL:28">
+		<georss:point>33.298650 -115.956110</georss:point>
+		<measure type="population" value="3763" units="people" />
+		<measure type="MMI" value="4.6900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Bermuda Dunes" id="urn:earthquake.usgs.gov:feature:ACTUAL:29">
+		<georss:point>33.742800 -116.289180</georss:point>
+		<measure type="population" value="7282" units="people" />
+		<measure type="MMI" value="4.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ensenada" id="urn:earthquake.usgs.gov:feature:ACTUAL:30">
+		<georss:point>31.866120 -116.599720</georss:point>
+		<measure type="population" value="256565" units="people" />
+		<measure type="MMI" value="4.6200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Bonita" id="urn:earthquake.usgs.gov:feature:ACTUAL:31">
+		<georss:point>32.657830 -117.030030</georss:point>
+		<measure type="population" value="12538" units="people" />
+		<measure type="MMI" value="4.6000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Chula Vista" id="urn:earthquake.usgs.gov:feature:ACTUAL:32">
+		<georss:point>32.640050 -117.084200</georss:point>
+		<measure type="population" value="243916" units="people" />
+		<measure type="MMI" value="4.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Palm Desert" id="urn:earthquake.usgs.gov:feature:ACTUAL:33">
+		<georss:point>33.722240 -116.374460</georss:point>
+		<measure type="population" value="48445" units="people" />
+		<measure type="MMI" value="4.5800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tecate" id="urn:earthquake.usgs.gov:feature:ACTUAL:34">
+		<georss:point>32.567160 -116.625090</georss:point>
+		<measure type="population" value="58300" units="people" />
+		<measure type="MMI" value="4.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="National City" id="urn:earthquake.usgs.gov:feature:ACTUAL:35">
+		<georss:point>32.678110 -117.099200</georss:point>
+		<measure type="population" value="58582" units="people" />
+		<measure type="MMI" value="4.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Vista Santa Rosa" id="urn:earthquake.usgs.gov:feature:ACTUAL:36">
+		<georss:point>33.627800 -116.218060</georss:point>
+		<measure type="population" value="2926" units="people" />
+		<measure type="MMI" value="4.5500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Presa" id="urn:earthquake.usgs.gov:feature:ACTUAL:37">
+		<georss:point>32.708110 -116.997250</georss:point>
+		<measure type="population" value="34169" units="people" />
+		<measure type="MMI" value="4.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Indian Wells" id="urn:earthquake.usgs.gov:feature:ACTUAL:38">
+		<georss:point>33.718630 -116.308340</georss:point>
+		<measure type="population" value="4958" units="people" />
+		<measure type="MMI" value="4.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Desert Shores" id="urn:earthquake.usgs.gov:feature:ACTUAL:39">
+		<georss:point>33.404200 -116.039720</georss:point>
+		<measure type="population" value="1104" units="people" />
+		<measure type="MMI" value="4.4800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Indio" id="urn:earthquake.usgs.gov:feature:ACTUAL:40">
+		<georss:point>33.720580 -116.215560</georss:point>
+		<measure type="population" value="76036" units="people" />
+		<measure type="MMI" value="4.4800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Oasis" id="urn:earthquake.usgs.gov:feature:ACTUAL:41">
+		<georss:point>33.465860 -116.098890</georss:point>
+		<measure type="population" value="6890" units="people" />
+		<measure type="MMI" value="4.4800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Maneadero" id="urn:earthquake.usgs.gov:feature:ACTUAL:42">
+		<georss:point>31.725210 -116.572400</georss:point>
+		<measure type="population" value="17861" units="people" />
+		<measure type="MMI" value="4.4600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Cajon" id="urn:earthquake.usgs.gov:feature:ACTUAL:43">
+		<georss:point>32.794770 -116.962530</georss:point>
+		<measure type="population" value="99478" units="people" />
+		<measure type="MMI" value="4.4600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Quinta" id="urn:earthquake.usgs.gov:feature:ACTUAL:44">
+		<georss:point>33.663360 -116.310010</georss:point>
+		<measure type="population" value="37467" units="people" />
+		<measure type="MMI" value="4.4600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Borrego Springs" id="urn:earthquake.usgs.gov:feature:ACTUAL:45">
+		<georss:point>33.255870 -116.375010</georss:point>
+		<measure type="population" value="3429" units="people" />
+		<measure type="MMI" value="4.4400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Spring Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:46">
+		<georss:point>32.744770 -116.998920</georss:point>
+		<measure type="population" value="28205" units="people" />
+		<measure type="MMI" value="4.4200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Coachella" id="urn:earthquake.usgs.gov:feature:ACTUAL:47">
+		<georss:point>33.680300 -116.173890</georss:point>
+		<measure type="population" value="40704" units="people" />
+		<measure type="MMI" value="4.4100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Hemet" id="urn:earthquake.usgs.gov:feature:ACTUAL:48">
+		<georss:point>33.747520 -116.971970</georss:point>
+		<measure type="population" value="78657" units="people" />
+		<measure type="MMI" value="4.4000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lemon Grove" id="urn:earthquake.usgs.gov:feature:ACTUAL:49">
+		<georss:point>32.742550 -117.031420</georss:point>
+		<measure type="population" value="25320" units="people" />
+		<measure type="MMI" value="4.4000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Pine Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:50">
+		<georss:point>32.821440 -116.529180</georss:point>
+		<measure type="population" value="1510" units="people" />
+		<measure type="MMI" value="4.4000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Diego" id="urn:earthquake.usgs.gov:feature:ACTUAL:51">
+		<georss:point>32.715330 -117.157260</georss:point>
+		<measure type="population" value="1307402" units="people" />
+		<measure type="MMI" value="4.4000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Felipe" id="urn:earthquake.usgs.gov:feature:ACTUAL:52">
+		<georss:point>31.026850 -114.839090</georss:point>
+		<measure type="population" value="15386" units="people" />
+		<measure type="MMI" value="4.3800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Sauzal" id="urn:earthquake.usgs.gov:feature:ACTUAL:53">
+		<georss:point>31.893290 -116.692560</georss:point>
+		<measure type="population" value="9085" units="people" />
+		<measure type="MMI" value="4.3800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Bostonia" id="urn:earthquake.usgs.gov:feature:ACTUAL:54">
+		<georss:point>32.807550 -116.936420</georss:point>
+		<measure type="population" value="15379" units="people" />
+		<measure type="MMI" value="4.3800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Aguanga" id="urn:earthquake.usgs.gov:feature:ACTUAL:55">
+		<georss:point>33.442810 -116.865020</georss:point>
+		<measure type="population" value="1128" units="people" />
+		<measure type="MMI" value="4.3600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Coronado" id="urn:earthquake.usgs.gov:feature:ACTUAL:56">
+		<georss:point>32.685890 -117.183090</georss:point>
+		<measure type="population" value="18912" units="people" />
+		<measure type="MMI" value="4.3500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Jamul" id="urn:earthquake.usgs.gov:feature:ACTUAL:57">
+		<georss:point>32.717000 -116.876130</georss:point>
+		<measure type="population" value="6163" units="people" />
+		<measure type="MMI" value="4.3400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ramona" id="urn:earthquake.usgs.gov:feature:ACTUAL:58">
+		<georss:point>33.041710 -116.868080</georss:point>
+		<measure type="population" value="20292" units="people" />
+		<measure type="MMI" value="4.3400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="East Hemet" id="urn:earthquake.usgs.gov:feature:ACTUAL:59">
+		<georss:point>33.740020 -116.938910</georss:point>
+		<measure type="population" value="17418" units="people" />
+		<measure type="MMI" value="4.3300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Mesa" id="urn:earthquake.usgs.gov:feature:ACTUAL:60">
+		<georss:point>32.767830 -117.023080</georss:point>
+		<measure type="population" value="57065" units="people" />
+		<measure type="MMI" value="4.3200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Santee" id="urn:earthquake.usgs.gov:feature:ACTUAL:61">
+		<georss:point>32.838380 -116.973920</georss:point>
+		<measure type="population" value="53413" units="people" />
+		<measure type="MMI" value="4.3100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Descanso" id="urn:earthquake.usgs.gov:feature:ACTUAL:62">
+		<georss:point>32.852830 -116.615850</georss:point>
+		<measure type="population" value="1423" units="people" />
+		<measure type="MMI" value="4.3000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Poway" id="urn:earthquake.usgs.gov:feature:ACTUAL:63">
+		<georss:point>32.962820 -117.035860</georss:point>
+		<measure type="population" value="47811" units="people" />
+		<measure type="MMI" value="4.3000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rancho Mirage" id="urn:earthquake.usgs.gov:feature:ACTUAL:64">
+		<georss:point>33.739740 -116.412790</georss:point>
+		<measure type="population" value="17218" units="people" />
+		<measure type="MMI" value="4.2900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Jacinto" id="urn:earthquake.usgs.gov:feature:ACTUAL:65">
+		<georss:point>33.783910 -116.958640</georss:point>
+		<measure type="population" value="44199" units="people" />
+		<measure type="MMI" value="4.2900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Anza" id="urn:earthquake.usgs.gov:feature:ACTUAL:66">
+		<georss:point>33.555030 -116.673630</georss:point>
+		<measure type="population" value="3014" units="people" />
+		<measure type="MMI" value="4.2800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lakeside" id="urn:earthquake.usgs.gov:feature:ACTUAL:67">
+		<georss:point>32.857270 -116.922250</georss:point>
+		<measure type="population" value="20648" units="people" />
+		<measure type="MMI" value="4.2800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Thousand Palms" id="urn:earthquake.usgs.gov:feature:ACTUAL:68">
+		<georss:point>33.820020 -116.390290</georss:point>
+		<measure type="population" value="7715" units="people" />
+		<measure type="MMI" value="4.2800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Ehrenberg" id="urn:earthquake.usgs.gov:feature:ACTUAL:69">
+		<georss:point>33.604190 -114.525230</georss:point>
+		<measure type="population" value="1470" units="people" />
+		<measure type="MMI" value="4.2700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Alpine" id="urn:earthquake.usgs.gov:feature:ACTUAL:70">
+		<georss:point>32.835050 -116.766410</georss:point>
+		<measure type="population" value="14236" units="people" />
+		<measure type="MMI" value="4.2700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Blythe" id="urn:earthquake.usgs.gov:feature:ACTUAL:71">
+		<georss:point>33.610300 -114.596350</georss:point>
+		<measure type="population" value="20817" units="people" />
+		<measure type="MMI" value="4.2700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Julian" id="urn:earthquake.usgs.gov:feature:ACTUAL:72">
+		<georss:point>33.078660 -116.601960</georss:point>
+		<measure type="population" value="1502" units="people" />
+		<measure type="MMI" value="4.2600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mecca" id="urn:earthquake.usgs.gov:feature:ACTUAL:73">
+		<georss:point>33.571690 -116.077220</georss:point>
+		<measure type="population" value="8577" units="people" />
+		<measure type="MMI" value="4.2500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mesa Verde" id="urn:earthquake.usgs.gov:feature:ACTUAL:74">
+		<georss:point>33.605860 -114.731070</georss:point>
+		<measure type="population" value="1023" units="people" />
+		<measure type="MMI" value="4.2500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Imperial Beach" id="urn:earthquake.usgs.gov:feature:ACTUAL:75">
+		<georss:point>32.583940 -117.113080</georss:point>
+		<measure type="population" value="26324" units="people" />
+		<measure type="MMI" value="4.2300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rancho San Diego" id="urn:earthquake.usgs.gov:feature:ACTUAL:76">
+		<georss:point>32.747270 -116.935300</georss:point>
+		<measure type="population" value="21208" units="people" />
+		<measure type="MMI" value="4.2100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Casa de Oro-Mount Helix" id="urn:earthquake.usgs.gov:feature:ACTUAL:77">
+		<georss:point>32.763970 -116.968770</georss:point>
+		<measure type="population" value="18762" units="people" />
+		<measure type="MMI" value="4.2100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Harbison Canyon" id="urn:earthquake.usgs.gov:feature:ACTUAL:78">
+		<georss:point>32.820330 -116.830020</georss:point>
+		<measure type="population" value="3841" units="people" />
+		<measure type="MMI" value="4.1900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Thermal" id="urn:earthquake.usgs.gov:feature:ACTUAL:79">
+		<georss:point>33.640300 -116.139450</georss:point>
+		<measure type="population" value="2865" units="people" />
+		<measure type="MMI" value="4.1900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Valle Vista" id="urn:earthquake.usgs.gov:feature:ACTUAL:80">
+		<georss:point>33.747800 -116.893360</georss:point>
+		<measure type="population" value="14578" units="people" />
+		<measure type="MMI" value="4.1900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Primo Tapia" id="urn:earthquake.usgs.gov:feature:ACTUAL:81">
+		<georss:point>32.222260 -116.913900</georss:point>
+		<measure type="population" value="5039" units="people" />
+		<measure type="MMI" value="4.1700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Tijuana" id="urn:earthquake.usgs.gov:feature:ACTUAL:82">
+		<georss:point>32.502700 -117.003710</georss:point>
+		<measure type="population" value="1376457" units="people" />
+		<measure type="MMI" value="4.1700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Crest" id="urn:earthquake.usgs.gov:feature:ACTUAL:83">
+		<georss:point>32.807270 -116.868080</georss:point>
+		<measure type="population" value="2593" units="people" />
+		<measure type="MMI" value="4.1700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Eucalyptus Hills" id="urn:earthquake.usgs.gov:feature:ACTUAL:84">
+		<georss:point>32.879770 -116.946690</georss:point>
+		<measure type="population" value="5313" units="people" />
+		<measure type="MMI" value="4.1700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Granite Hills" id="urn:earthquake.usgs.gov:feature:ACTUAL:85">
+		<georss:point>32.803110 -116.904750</georss:point>
+		<measure type="population" value="3035" units="people" />
+		<measure type="MMI" value="4.1700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="La Jolla" id="urn:earthquake.usgs.gov:feature:ACTUAL:86">
+		<georss:point>32.847270 -117.274200</georss:point>
+		<measure type="population" value="42808" units="people" />
+		<measure type="MMI" value="4.1300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Pasqual" id="urn:earthquake.usgs.gov:feature:ACTUAL:87">
+		<georss:point>33.091710 -116.953920</georss:point>
+		<measure type="population" value="2041" units="people" />
+		<measure type="MMI" value="4.1200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Winter Gardens" id="urn:earthquake.usgs.gov:feature:ACTUAL:88">
+		<georss:point>32.831160 -116.933360</georss:point>
+		<measure type="population" value="20631" units="people" />
+		<measure type="MMI" value="4.1200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rosarito" id="urn:earthquake.usgs.gov:feature:ACTUAL:89">
+		<georss:point>32.360440 -117.046450</georss:point>
+		<measure type="population" value="66020" units="people" />
+		<measure type="MMI" value="4.0900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Del Mar" id="urn:earthquake.usgs.gov:feature:ACTUAL:90">
+		<georss:point>32.959490 -117.265310</georss:point>
+		<measure type="population" value="4161" units="people" />
+		<measure type="MMI" value="4.0800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Morongo Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:91">
+		<georss:point>34.046960 -116.580850</georss:point>
+		<measure type="population" value="3552" units="people" />
+		<measure type="MMI" value="4.0500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cathedral City" id="urn:earthquake.usgs.gov:feature:ACTUAL:92">
+		<georss:point>33.779740 -116.465290</georss:point>
+		<measure type="population" value="51200" units="people" />
+		<measure type="MMI" value="4.0400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Quartzsite" id="urn:earthquake.usgs.gov:feature:ACTUAL:93">
+		<georss:point>33.663910 -114.229950</georss:point>
+		<measure type="population" value="3677" units="people" />
+		<measure type="MMI" value="4.0300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Diego Country Estates" id="urn:earthquake.usgs.gov:feature:ACTUAL:94">
+		<georss:point>33.006710 -116.783640</georss:point>
+		<measure type="population" value="10109" units="people" />
+		<measure type="MMI" value="4.0300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Winchester" id="urn:earthquake.usgs.gov:feature:ACTUAL:95">
+		<georss:point>33.706970 -117.084470</georss:point>
+		<measure type="population" value="2534" units="people" />
+		<measure type="MMI" value="3.9500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Escondido" id="urn:earthquake.usgs.gov:feature:ACTUAL:96">
+		<georss:point>33.119210 -117.086420</georss:point>
+		<measure type="population" value="143911" units="people" />
+		<measure type="MMI" value="3.9100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Puerto Penasco" id="urn:earthquake.usgs.gov:feature:ACTUAL:97">
+		<georss:point>31.321410 -113.533920</georss:point>
+		<measure type="population" value="33875" units="people" />
+		<measure type="MMI" value="3.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Palm Springs" id="urn:earthquake.usgs.gov:feature:ACTUAL:98">
+		<georss:point>33.830300 -116.545290</georss:point>
+		<measure type="population" value="44552" units="people" />
+		<measure type="MMI" value="3.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rainbow" id="urn:earthquake.usgs.gov:feature:ACTUAL:99">
+		<georss:point>33.410310 -117.147810</georss:point>
+		<measure type="population" value="1832" units="people" />
+		<measure type="MMI" value="3.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="San Marcos" id="urn:earthquake.usgs.gov:feature:ACTUAL:100">
+		<georss:point>33.143370 -117.166140</georss:point>
+		<measure type="population" value="83781" units="people" />
+		<measure type="MMI" value="3.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Temecula" id="urn:earthquake.usgs.gov:feature:ACTUAL:101">
+		<georss:point>33.493640 -117.148360</georss:point>
+		<measure type="population" value="100097" units="people" />
+		<measure type="MMI" value="3.8800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Solana Beach" id="urn:earthquake.usgs.gov:feature:ACTUAL:102">
+		<georss:point>32.991160 -117.271150</georss:point>
+		<measure type="population" value="12867" units="people" />
+		<measure type="MMI" value="3.8600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lake San Marcos" id="urn:earthquake.usgs.gov:feature:ACTUAL:103">
+		<georss:point>33.126150 -117.208370</georss:point>
+		<measure type="population" value="4437" units="people" />
+		<measure type="MMI" value="3.8100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Desert Hot Springs" id="urn:earthquake.usgs.gov:feature:ACTUAL:104">
+		<georss:point>33.961120 -116.501680</georss:point>
+		<measure type="population" value="25938" units="people" />
+		<measure type="MMI" value="3.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Idyllwild" id="urn:earthquake.usgs.gov:feature:ACTUAL:105">
+		<georss:point>33.740020 -116.718910</georss:point>
+		<measure type="population" value="3583" units="people" />
+		<measure type="MMI" value="3.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Sky Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:106">
+		<georss:point>33.890020 -116.352510</georss:point>
+		<measure type="population" value="2406" units="people" />
+		<measure type="MMI" value="3.8000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Desert Edge" id="urn:earthquake.usgs.gov:feature:ACTUAL:107">
+		<georss:point>33.924170 -116.441390</georss:point>
+		<measure type="population" value="3822" units="people" />
+		<measure type="MMI" value="3.7900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Fairbanks Ranch" id="urn:earthquake.usgs.gov:feature:ACTUAL:108">
+		<georss:point>32.993930 -117.187260</georss:point>
+		<measure type="population" value="3148" units="people" />
+		<measure type="MMI" value="3.7800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Idyllwild-Pine Cove" id="urn:earthquake.usgs.gov:feature:ACTUAL:109">
+		<georss:point>33.744290 -116.725870</georss:point>
+		<measure type="population" value="3874" units="people" />
+		<measure type="MMI" value="3.7800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Beaumont" id="urn:earthquake.usgs.gov:feature:ACTUAL:110">
+		<georss:point>33.929460 -116.977250</georss:point>
+		<measure type="population" value="36877" units="people" />
+		<measure type="MMI" value="3.7000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Homeland" id="urn:earthquake.usgs.gov:feature:ACTUAL:111">
+		<georss:point>33.743080 -117.109200</georss:point>
+		<measure type="population" value="5969" units="people" />
+		<measure type="MMI" value="3.6900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rancho Santa Fe" id="urn:earthquake.usgs.gov:feature:ACTUAL:112">
+		<georss:point>33.020320 -117.202810</georss:point>
+		<measure type="population" value="3117" units="people" />
+		<measure type="MMI" value="3.6900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Green Acres" id="urn:earthquake.usgs.gov:feature:ACTUAL:113">
+		<georss:point>33.738080 -117.076420</georss:point>
+		<measure type="population" value="1805" units="people" />
+		<measure type="MMI" value="3.6800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Hidden Meadows" id="urn:earthquake.usgs.gov:feature:ACTUAL:114">
+		<georss:point>33.225310 -117.112530</georss:point>
+		<measure type="population" value="3485" units="people" />
+		<measure type="MMI" value="3.6800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Murrieta" id="urn:earthquake.usgs.gov:feature:ACTUAL:115">
+		<georss:point>33.553910 -117.213920</georss:point>
+		<measure type="population" value="103466" units="people" />
+		<measure type="MMI" value="3.6700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Murrieta Hot Springs" id="urn:earthquake.usgs.gov:feature:ACTUAL:116">
+		<georss:point>33.560580 -117.158090</georss:point>
+		<measure type="population" value="3644" units="people" />
+		<measure type="MMI" value="3.6600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Valley Center" id="urn:earthquake.usgs.gov:feature:ACTUAL:117">
+		<georss:point>33.218370 -117.034200</georss:point>
+		<measure type="population" value="9277" units="people" />
+		<measure type="MMI" value="3.6400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Encinitas" id="urn:earthquake.usgs.gov:feature:ACTUAL:118">
+		<georss:point>33.036990 -117.291980</georss:point>
+		<measure type="population" value="59518" units="people" />
+		<measure type="MMI" value="3.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Grand Terrace" id="urn:earthquake.usgs.gov:feature:ACTUAL:119">
+		<georss:point>34.033900 -117.313650</georss:point>
+		<measure type="population" value="12040" units="people" />
+		<measure type="MMI" value="3.6300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Loma Linda" id="urn:earthquake.usgs.gov:feature:ACTUAL:120">
+		<georss:point>34.048350 -117.261150</georss:point>
+		<measure type="population" value="23261" units="people" />
+		<measure type="MMI" value="3.6200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Calimesa" id="urn:earthquake.usgs.gov:feature:ACTUAL:121">
+		<georss:point>33.988210 -117.052970</georss:point>
+		<measure type="population" value="7879" units="people" />
+		<measure type="MMI" value="3.6100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cherry Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:122">
+		<georss:point>33.972520 -116.977250</georss:point>
+		<measure type="population" value="6362" units="people" />
+		<measure type="MMI" value="3.6100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Garnet" id="urn:earthquake.usgs.gov:feature:ACTUAL:123">
+		<georss:point>33.901960 -116.545570</georss:point>
+		<measure type="population" value="7543" units="people" />
+		<measure type="MMI" value="3.6100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Redlands" id="urn:earthquake.usgs.gov:feature:ACTUAL:124">
+		<georss:point>34.055570 -117.182540</georss:point>
+		<measure type="population" value="68747" units="people" />
+		<measure type="MMI" value="3.6000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Highgrove" id="urn:earthquake.usgs.gov:feature:ACTUAL:125">
+		<georss:point>34.015850 -117.333380</georss:point>
+		<measure type="population" value="3988" units="people" />
+		<measure type="MMI" value="3.5900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Yucaipa" id="urn:earthquake.usgs.gov:feature:ACTUAL:126">
+		<georss:point>34.033620 -117.043090</georss:point>
+		<measure type="population" value="51367" units="people" />
+		<measure type="MMI" value="3.5800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Coto De Caza" id="urn:earthquake.usgs.gov:feature:ACTUAL:127">
+		<georss:point>33.604190 -117.586990</georss:point>
+		<measure type="population" value="14866" units="people" />
+		<measure type="MMI" value="3.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Vista" id="urn:earthquake.usgs.gov:feature:ACTUAL:128">
+		<georss:point>33.200040 -117.242540</georss:point>
+		<measure type="population" value="93834" units="people" />
+		<measure type="MMI" value="3.5700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Moreno Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:129">
+		<georss:point>33.937520 -117.230590</georss:point>
+		<measure type="population" value="193365" units="people" />
+		<measure type="MMI" value="3.5500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Rubidoux" id="urn:earthquake.usgs.gov:feature:ACTUAL:130">
+		<georss:point>33.996130 -117.405600</georss:point>
+		<measure type="population" value="34280" units="people" />
+		<measure type="MMI" value="3.5400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Banning" id="urn:earthquake.usgs.gov:feature:ACTUAL:131">
+		<georss:point>33.925570 -116.876410</georss:point>
+		<measure type="population" value="29603" units="people" />
+		<measure type="MMI" value="3.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Sun City" id="urn:earthquake.usgs.gov:feature:ACTUAL:132">
+		<georss:point>33.709190 -117.197260</georss:point>
+		<measure type="population" value="19579" units="people" />
+		<measure type="MMI" value="3.5300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Carlsbad" id="urn:earthquake.usgs.gov:feature:ACTUAL:133">
+		<georss:point>33.158090 -117.350590</georss:point>
+		<measure type="population" value="105328" units="people" />
+		<measure type="MMI" value="3.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Menifee" id="urn:earthquake.usgs.gov:feature:ACTUAL:134">
+		<georss:point>33.728350 -117.146420</georss:point>
+		<measure type="population" value="77519" units="people" />
+		<measure type="MMI" value="3.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Riverside" id="urn:earthquake.usgs.gov:feature:ACTUAL:135">
+		<georss:point>33.953350 -117.396160</georss:point>
+		<measure type="population" value="303871" units="people" />
+		<measure type="MMI" value="3.5200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="March Air Force Base" id="urn:earthquake.usgs.gov:feature:ACTUAL:136">
+		<georss:point>33.892090 -117.263100</georss:point>
+		<measure type="population" value="1159" units="people" />
+		<measure type="MMI" value="3.4800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lakeview" id="urn:earthquake.usgs.gov:feature:ACTUAL:137">
+		<georss:point>33.838630 -117.118090</georss:point>
+		<measure type="population" value="2104" units="people" />
+		<measure type="MMI" value="3.4700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Oceanside" id="urn:earthquake.usgs.gov:feature:ACTUAL:138">
+		<georss:point>33.195870 -117.379480</georss:point>
+		<measure type="population" value="167086" units="people" />
+		<measure type="MMI" value="3.4600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Camp Pendleton South" id="urn:earthquake.usgs.gov:feature:ACTUAL:139">
+		<georss:point>33.228440 -117.379290</georss:point>
+		<measure type="population" value="10616" units="people" />
+		<measure type="MMI" value="3.4400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Sunnyslope" id="urn:earthquake.usgs.gov:feature:ACTUAL:140">
+		<georss:point>34.011960 -117.433380</georss:point>
+		<measure type="population" value="5153" units="people" />
+		<measure type="MMI" value="3.4300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Salome" id="urn:earthquake.usgs.gov:feature:ACTUAL:141">
+		<georss:point>33.781140 -113.614650</georss:point>
+		<measure type="population" value="1530" units="people" />
+		<measure type="MMI" value="3.4200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Wildomar" id="urn:earthquake.usgs.gov:feature:ACTUAL:142">
+		<georss:point>33.598910 -117.280040</georss:point>
+		<measure type="population" value="32176" units="people" />
+		<measure type="MMI" value="3.4100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Bonsall" id="urn:earthquake.usgs.gov:feature:ACTUAL:143">
+		<georss:point>33.288920 -117.225590</georss:point>
+		<measure type="population" value="3982" units="people" />
+		<measure type="MMI" value="3.4000" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Romoland" id="urn:earthquake.usgs.gov:feature:ACTUAL:144">
+		<georss:point>33.745850 -117.175030</georss:point>
+		<measure type="population" value="1684" units="people" />
+		<measure type="MMI" value="3.3700" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Cabazon" id="urn:earthquake.usgs.gov:feature:ACTUAL:145">
+		<georss:point>33.917520 -116.787240</georss:point>
+		<measure type="population" value="2535" units="people" />
+		<measure type="MMI" value="3.3600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Glen Avon" id="urn:earthquake.usgs.gov:feature:ACTUAL:146">
+		<georss:point>34.011680 -117.484770</georss:point>
+		<measure type="population" value="20199" units="people" />
+		<measure type="MMI" value="3.3600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Camp Pendleton North" id="urn:earthquake.usgs.gov:feature:ACTUAL:147">
+		<georss:point>33.314650 -117.316030</georss:point>
+		<measure type="population" value="5200" units="people" />
+		<measure type="MMI" value="3.3400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Home Gardens" id="urn:earthquake.usgs.gov:feature:ACTUAL:148">
+		<georss:point>33.878070 -117.520880</georss:point>
+		<measure type="population" value="11570" units="people" />
+		<measure type="MMI" value="3.3300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Nuevo" id="urn:earthquake.usgs.gov:feature:ACTUAL:149">
+		<georss:point>33.801410 -117.145870</georss:point>
+		<measure type="population" value="6447" units="people" />
+		<measure type="MMI" value="3.3300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Pedley" id="urn:earthquake.usgs.gov:feature:ACTUAL:150">
+		<georss:point>33.975290 -117.475880</georss:point>
+		<measure type="population" value="12672" units="people" />
+		<measure type="MMI" value="3.3200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Sedco Hills" id="urn:earthquake.usgs.gov:feature:ACTUAL:151">
+		<georss:point>33.641690 -117.290870</georss:point>
+		<measure type="population" value="3158" units="people" />
+		<measure type="MMI" value="3.3200" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Canyon Lake" id="urn:earthquake.usgs.gov:feature:ACTUAL:152">
+		<georss:point>33.685020 -117.273090</georss:point>
+		<measure type="population" value="10561" units="people" />
+		<measure type="MMI" value="3.3100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Woodcrest" id="urn:earthquake.usgs.gov:feature:ACTUAL:153">
+		<georss:point>33.882240 -117.357270</georss:point>
+		<measure type="population" value="14347" units="people" />
+		<measure type="MMI" value="3.3100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Corona" id="urn:earthquake.usgs.gov:feature:ACTUAL:154">
+		<georss:point>33.875290 -117.566440</georss:point>
+		<measure type="population" value="152374" units="people" />
+		<measure type="MMI" value="3.2500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Fallbrook" id="urn:earthquake.usgs.gov:feature:ACTUAL:155">
+		<georss:point>33.376420 -117.251150</georss:point>
+		<measure type="population" value="30534" units="people" />
+		<measure type="MMI" value="3.2300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Norco" id="urn:earthquake.usgs.gov:feature:ACTUAL:156">
+		<georss:point>33.931130 -117.548660</georss:point>
+		<measure type="population" value="27063" units="people" />
+		<measure type="MMI" value="3.2300" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mira Loma" id="urn:earthquake.usgs.gov:feature:ACTUAL:157">
+		<georss:point>33.992510 -117.516440</georss:point>
+		<measure type="population" value="21930" units="people" />
+		<measure type="MMI" value="3.2100" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="El Cerrito" id="urn:earthquake.usgs.gov:feature:ACTUAL:158">
+		<georss:point>33.840570 -117.522830</georss:point>
+		<measure type="population" value="5100" units="people" />
+		<measure type="MMI" value="3.1900" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Perris" id="urn:earthquake.usgs.gov:feature:ACTUAL:159">
+		<georss:point>33.782520 -117.228650</georss:point>
+		<measure type="population" value="68386" units="people" />
+		<measure type="MMI" value="3.1800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lakeland Village" id="urn:earthquake.usgs.gov:feature:ACTUAL:160">
+		<georss:point>33.638630 -117.343930</georss:point>
+		<measure type="population" value="11541" units="people" />
+		<measure type="MMI" value="3.1500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Quail Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:161">
+		<georss:point>33.706970 -117.245040</georss:point>
+		<measure type="population" value="1538" units="people" />
+		<measure type="MMI" value="3.0800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Lake Elsinore" id="urn:earthquake.usgs.gov:feature:ACTUAL:162">
+		<georss:point>33.668080 -117.327260</georss:point>
+		<measure type="population" value="51821" units="people" />
+		<measure type="MMI" value="3.0500" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Mead Valley" id="urn:earthquake.usgs.gov:feature:ACTUAL:163">
+		<georss:point>33.833350 -117.296150</georss:point>
+		<measure type="population" value="18510" units="people" />
+		<measure type="MMI" value="3.0400" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Trabuco Canyon" id="urn:earthquake.usgs.gov:feature:ACTUAL:164">
+		<georss:point>33.660920 -117.585300</georss:point>
+		<measure type="population" value="3000" units="people" />
+		<measure type="MMI" value="2.9800" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Good Hope" id="urn:earthquake.usgs.gov:feature:ACTUAL:165">
+		<georss:point>33.764740 -117.266980</georss:point>
+		<measure type="population" value="9192" units="people" />
+		<measure type="MMI" value="2.9400" units="mmi" />
+	</feature>
+</features>
+<summary type="MMI" units="mmi">
+	<bin label="I" value="1" range="[0.5,1.5]" keywords="incomplete">
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="II" value="2" range="[1.5,2.5]" keywords="incomplete">
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="III" value="3" range="[2.5,3.5]" keywords="incomplete">
+		<measure type="population" value="1171917" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid136" />
+		<feature xlink:href="#urn:feature:city:uniqueid137" />
+		<feature xlink:href="#urn:feature:city:uniqueid138" />
+		<feature xlink:href="#urn:feature:city:uniqueid139" />
+		<feature xlink:href="#urn:feature:city:uniqueid140" />
+		<feature xlink:href="#urn:feature:city:uniqueid141" />
+		<feature xlink:href="#urn:feature:city:uniqueid142" />
+		<feature xlink:href="#urn:feature:city:uniqueid143" />
+		<feature xlink:href="#urn:feature:city:uniqueid144" />
+		<feature xlink:href="#urn:feature:city:uniqueid145" />
+		<feature xlink:href="#urn:feature:city:uniqueid146" />
+		<feature xlink:href="#urn:feature:city:uniqueid147" />
+		<feature xlink:href="#urn:feature:city:uniqueid148" />
+		<feature xlink:href="#urn:feature:city:uniqueid149" />
+		<feature xlink:href="#urn:feature:city:uniqueid150" />
+		<feature xlink:href="#urn:feature:city:uniqueid151" />
+		<feature xlink:href="#urn:feature:city:uniqueid152" />
+		<feature xlink:href="#urn:feature:city:uniqueid153" />
+		<feature xlink:href="#urn:feature:city:uniqueid154" />
+		<feature xlink:href="#urn:feature:city:uniqueid155" />
+		<feature xlink:href="#urn:feature:city:uniqueid156" />
+		<feature xlink:href="#urn:feature:city:uniqueid157" />
+		<feature xlink:href="#urn:feature:city:uniqueid158" />
+		<feature xlink:href="#urn:feature:city:uniqueid159" />
+		<feature xlink:href="#urn:feature:city:uniqueid160" />
+		<feature xlink:href="#urn:feature:city:uniqueid161" />
+		<feature xlink:href="#urn:feature:city:uniqueid162" />
+		<feature xlink:href="#urn:feature:city:uniqueid163" />
+		<feature xlink:href="#urn:feature:city:uniqueid164" />
+		<feature xlink:href="#urn:feature:city:uniqueid165" />
+	</bin>
+	<bin label="IV" value="4" range="[3.5,4.5]" keywords="incomplete">
+		<measure type="population" value="5284838" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid39" />
+		<feature xlink:href="#urn:feature:city:uniqueid40" />
+		<feature xlink:href="#urn:feature:city:uniqueid41" />
+		<feature xlink:href="#urn:feature:city:uniqueid42" />
+		<feature xlink:href="#urn:feature:city:uniqueid43" />
+		<feature xlink:href="#urn:feature:city:uniqueid44" />
+		<feature xlink:href="#urn:feature:city:uniqueid45" />
+		<feature xlink:href="#urn:feature:city:uniqueid46" />
+		<feature xlink:href="#urn:feature:city:uniqueid47" />
+		<feature xlink:href="#urn:feature:city:uniqueid48" />
+		<feature xlink:href="#urn:feature:city:uniqueid49" />
+		<feature xlink:href="#urn:feature:city:uniqueid50" />
+		<feature xlink:href="#urn:feature:city:uniqueid51" />
+		<feature xlink:href="#urn:feature:city:uniqueid52" />
+		<feature xlink:href="#urn:feature:city:uniqueid53" />
+		<feature xlink:href="#urn:feature:city:uniqueid54" />
+		<feature xlink:href="#urn:feature:city:uniqueid55" />
+		<feature xlink:href="#urn:feature:city:uniqueid56" />
+		<feature xlink:href="#urn:feature:city:uniqueid57" />
+		<feature xlink:href="#urn:feature:city:uniqueid58" />
+		<feature xlink:href="#urn:feature:city:uniqueid59" />
+		<feature xlink:href="#urn:feature:city:uniqueid60" />
+		<feature xlink:href="#urn:feature:city:uniqueid61" />
+		<feature xlink:href="#urn:feature:city:uniqueid62" />
+		<feature xlink:href="#urn:feature:city:uniqueid63" />
+		<feature xlink:href="#urn:feature:city:uniqueid64" />
+		<feature xlink:href="#urn:feature:city:uniqueid65" />
+		<feature xlink:href="#urn:feature:city:uniqueid66" />
+		<feature xlink:href="#urn:feature:city:uniqueid67" />
+		<feature xlink:href="#urn:feature:city:uniqueid68" />
+		<feature xlink:href="#urn:feature:city:uniqueid69" />
+		<feature xlink:href="#urn:feature:city:uniqueid70" />
+		<feature xlink:href="#urn:feature:city:uniqueid71" />
+		<feature xlink:href="#urn:feature:city:uniqueid72" />
+		<feature xlink:href="#urn:feature:city:uniqueid73" />
+		<feature xlink:href="#urn:feature:city:uniqueid74" />
+		<feature xlink:href="#urn:feature:city:uniqueid75" />
+		<feature xlink:href="#urn:feature:city:uniqueid76" />
+		<feature xlink:href="#urn:feature:city:uniqueid77" />
+		<feature xlink:href="#urn:feature:city:uniqueid78" />
+		<feature xlink:href="#urn:feature:city:uniqueid79" />
+		<feature xlink:href="#urn:feature:city:uniqueid80" />
+		<feature xlink:href="#urn:feature:city:uniqueid81" />
+		<feature xlink:href="#urn:feature:city:uniqueid82" />
+		<feature xlink:href="#urn:feature:city:uniqueid83" />
+		<feature xlink:href="#urn:feature:city:uniqueid84" />
+		<feature xlink:href="#urn:feature:city:uniqueid85" />
+		<feature xlink:href="#urn:feature:city:uniqueid86" />
+		<feature xlink:href="#urn:feature:city:uniqueid87" />
+		<feature xlink:href="#urn:feature:city:uniqueid88" />
+		<feature xlink:href="#urn:feature:city:uniqueid89" />
+		<feature xlink:href="#urn:feature:city:uniqueid90" />
+		<feature xlink:href="#urn:feature:city:uniqueid91" />
+		<feature xlink:href="#urn:feature:city:uniqueid92" />
+		<feature xlink:href="#urn:feature:city:uniqueid93" />
+		<feature xlink:href="#urn:feature:city:uniqueid94" />
+		<feature xlink:href="#urn:feature:city:uniqueid95" />
+		<feature xlink:href="#urn:feature:city:uniqueid96" />
+		<feature xlink:href="#urn:feature:city:uniqueid97" />
+		<feature xlink:href="#urn:feature:city:uniqueid98" />
+		<feature xlink:href="#urn:feature:city:uniqueid99" />
+		<feature xlink:href="#urn:feature:city:uniqueid100" />
+		<feature xlink:href="#urn:feature:city:uniqueid101" />
+		<feature xlink:href="#urn:feature:city:uniqueid102" />
+		<feature xlink:href="#urn:feature:city:uniqueid103" />
+		<feature xlink:href="#urn:feature:city:uniqueid104" />
+		<feature xlink:href="#urn:feature:city:uniqueid105" />
+		<feature xlink:href="#urn:feature:city:uniqueid106" />
+		<feature xlink:href="#urn:feature:city:uniqueid107" />
+		<feature xlink:href="#urn:feature:city:uniqueid108" />
+		<feature xlink:href="#urn:feature:city:uniqueid109" />
+		<feature xlink:href="#urn:feature:city:uniqueid110" />
+		<feature xlink:href="#urn:feature:city:uniqueid111" />
+		<feature xlink:href="#urn:feature:city:uniqueid112" />
+		<feature xlink:href="#urn:feature:city:uniqueid113" />
+		<feature xlink:href="#urn:feature:city:uniqueid114" />
+		<feature xlink:href="#urn:feature:city:uniqueid115" />
+		<feature xlink:href="#urn:feature:city:uniqueid116" />
+		<feature xlink:href="#urn:feature:city:uniqueid117" />
+		<feature xlink:href="#urn:feature:city:uniqueid118" />
+		<feature xlink:href="#urn:feature:city:uniqueid119" />
+		<feature xlink:href="#urn:feature:city:uniqueid120" />
+		<feature xlink:href="#urn:feature:city:uniqueid121" />
+		<feature xlink:href="#urn:feature:city:uniqueid122" />
+		<feature xlink:href="#urn:feature:city:uniqueid123" />
+		<feature xlink:href="#urn:feature:city:uniqueid124" />
+		<feature xlink:href="#urn:feature:city:uniqueid125" />
+		<feature xlink:href="#urn:feature:city:uniqueid126" />
+		<feature xlink:href="#urn:feature:city:uniqueid127" />
+		<feature xlink:href="#urn:feature:city:uniqueid128" />
+		<feature xlink:href="#urn:feature:city:uniqueid129" />
+		<feature xlink:href="#urn:feature:city:uniqueid130" />
+		<feature xlink:href="#urn:feature:city:uniqueid131" />
+		<feature xlink:href="#urn:feature:city:uniqueid132" />
+		<feature xlink:href="#urn:feature:city:uniqueid133" />
+		<feature xlink:href="#urn:feature:city:uniqueid134" />
+		<feature xlink:href="#urn:feature:city:uniqueid135" />
+	</bin>
+	<bin label="V" value="5" range="[4.5,5.5]" >
+		<measure type="population" value="1226951" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid22" />
+		<feature xlink:href="#urn:feature:city:uniqueid23" />
+		<feature xlink:href="#urn:feature:city:uniqueid24" />
+		<feature xlink:href="#urn:feature:city:uniqueid25" />
+		<feature xlink:href="#urn:feature:city:uniqueid26" />
+		<feature xlink:href="#urn:feature:city:uniqueid27" />
+		<feature xlink:href="#urn:feature:city:uniqueid28" />
+		<feature xlink:href="#urn:feature:city:uniqueid29" />
+		<feature xlink:href="#urn:feature:city:uniqueid30" />
+		<feature xlink:href="#urn:feature:city:uniqueid31" />
+		<feature xlink:href="#urn:feature:city:uniqueid32" />
+		<feature xlink:href="#urn:feature:city:uniqueid33" />
+		<feature xlink:href="#urn:feature:city:uniqueid34" />
+		<feature xlink:href="#urn:feature:city:uniqueid35" />
+		<feature xlink:href="#urn:feature:city:uniqueid36" />
+		<feature xlink:href="#urn:feature:city:uniqueid37" />
+		<feature xlink:href="#urn:feature:city:uniqueid38" />
+	</bin>
+	<bin label="VI" value="6" range="[5.5,6.5]" >
+		<measure type="population" value="120589" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid19" />
+		<feature xlink:href="#urn:feature:city:uniqueid20" />
+		<feature xlink:href="#urn:feature:city:uniqueid21" />
+	</bin>
+	<bin label="VII" value="7" range="[6.5,7.5]" >
+		<measure type="population" value="278258" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid12" />
+		<feature xlink:href="#urn:feature:city:uniqueid13" />
+		<feature xlink:href="#urn:feature:city:uniqueid14" />
+		<feature xlink:href="#urn:feature:city:uniqueid15" />
+		<feature xlink:href="#urn:feature:city:uniqueid16" />
+		<feature xlink:href="#urn:feature:city:uniqueid17" />
+		<feature xlink:href="#urn:feature:city:uniqueid18" />
+	</bin>
+	<bin label="VIII" value="8" range="[7.5,8.5]" >
+		<measure type="population" value="904995" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid3" />
+		<feature xlink:href="#urn:feature:city:uniqueid4" />
+		<feature xlink:href="#urn:feature:city:uniqueid5" />
+		<feature xlink:href="#urn:feature:city:uniqueid6" />
+		<feature xlink:href="#urn:feature:city:uniqueid7" />
+		<feature xlink:href="#urn:feature:capital:uniqueid8" />
+		<feature xlink:href="#urn:feature:city:uniqueid9" />
+		<feature xlink:href="#urn:feature:city:uniqueid10" />
+		<feature xlink:href="#urn:feature:city:uniqueid11" />
+	</bin>
+	<bin label="IX" value="9" range="[8.5,9.5]" >
+		<measure type="population" value="58489" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid1" />
+		<feature xlink:href="#urn:feature:city:uniqueid2" />
+	</bin>
+	<bin label="X" value="10" range="[9.5,10.5]" >
+		<measure type="population" value="53" units="people" />
+	</bin>
+</summary>
+</exposure>

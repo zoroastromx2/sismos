@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<exposure
+	xmlns:georss="http://www.georss.org/georss"
+	xmlns:gml="http://www.opengis.net/gml"
+	xmlns:xlink="http://www.w3.org/1999/xlink"
+	code_version="0.3.0"
+	event_id="b000sa0z"
+	version="4"
+	timestamp="2014-10-17T22:08:31Z"
+	source="us"
+	status="RELEASED">
+<event 
+	type="ACTUAL"
+	id="urn:earthquake.usgs.gov:origin:b000sa0z:4"
+	magnitude="6.2" 
+	depth="17.0" 
+	latitude="18.752900" 
+	longitude="-107.048800" 
+	timestamp="2014-09-06T19:22:59Z" 
+	max_border_mmi="4.0" 
+	description="OFF THE COAST OF JALISCO, MEXICO" /> 
+<comment>
+<![CDATA[<blockTable style="historyhdrtablestyle" rowHeights="24" colWidths="42,30,25,45,38">
+		   <tr>
+		      <td><para alignment="LEFT" fontName="Helvetica-Bold" fontSize="9">Date (UTC)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Dist. (km)</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Mag.</para></td>
+		      <td><para alignment="CENTER" fontName="Helvetica-Bold" fontSize="9">Max MMI(#)</para></td>
+		      <td><para alignment="RIGHT" fontName="Helvetica-Bold" fontSize="9">Shaking Deaths</para></td>
+		   </tr>
+                 </blockTable>
+                 <blockTable style="historytablestyle" rowHeights="12,12,12" colWidths="42,30,25,45,38">
+                 <tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1989-08-29</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">166</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">6.5</para></td>
+		  <td background="#80ffff"><para alignment="CENTER" fontName="Helvetica" fontSize="9">IV(454k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">0</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">2003-01-22</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">303</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">7.5</para></td>
+		  <td background="#ffc800"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VII(300k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">29</para></td>
+		</tr><tr>
+                  <td><para alignment="LEFT" fontName="Helvetica" fontSize="9">1995-10-09</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">288</para></td>
+		  <td><para alignment="CENTER" fontName="Helvetica" fontSize="9">8.0</para></td>
+		  <td background="#ff9100"><para alignment="CENTER" fontName="Helvetica" fontSize="9">VIII(89k)</para></td>
+		  <td><para alignment="RIGHT" fontName="Helvetica" fontSize="9">49</para></td>
+		</tr></blockTable><para style="commentstyle">Recent earthquakes in this area have caused secondary hazards such as landslides that might have contributed to losses.</para>]]>
+</comment>
+<shakemap 
+code_version="4"
+id="urn:earthquake.usgs.gov:shakemap:b000sa0z:4"
+version="4"
+timestamp="2014-10-17 22:06:29"
+source="us"
+status="RELEASED" />
+<georss:where>
+<gml:Envelope>
+<gml:lowerCorner>16.858900 -109.048800</gml:lowerCorner>
+<gml:upperCorner>20.646900 -105.048800</gml:upperCorner>
+</gml:Envelope>
+</georss:where>
+<features>
+	<feature type="ACTUAL" name="Tomatlan" id="urn:earthquake.usgs.gov:feature:ACTUAL:1">
+		<georss:point>19.936580 -105.249540</georss:point>
+		<measure type="population" value="8360" units="people" />
+		<measure type="MMI" value="3.1600" units="mmi" />
+	</feature>
+	<feature type="ACTUAL" name="Puerto Vallarta" id="urn:earthquake.usgs.gov:feature:ACTUAL:2">
+		<georss:point>20.620410 -105.230660</georss:point>
+		<measure type="population" value="187134" units="people" />
+		<measure type="MMI" value="3.0000" units="mmi" />
+	</feature>
+</features>
+<summary type="MMI" units="mmi">
+	<bin label="I" value="1" range="[0.5,1.5]" keywords="incomplete">
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="II" value="2" range="[1.5,2.5]" keywords="incomplete">
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="III" value="3" range="[2.5,3.5]" keywords="incomplete">
+		<measure type="population" value="103010" units="people" />
+		<feature xlink:href="#urn:feature:city:uniqueid1" />
+		<feature xlink:href="#urn:feature:city:uniqueid2" />
+	</bin>
+	<bin label="IV" value="4" range="[3.5,4.5]" >
+		<measure type="population" value="7323" units="people" />
+	</bin>
+	<bin label="V" value="5" range="[4.5,5.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VI" value="6" range="[5.5,6.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VII" value="7" range="[6.5,7.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="VIII" value="8" range="[7.5,8.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="IX" value="9" range="[8.5,9.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+	<bin label="X" value="10" range="[9.5,10.5]" >
+		<measure type="population" value="0" units="people" />
+	</bin>
+</summary>
+</exposure>
