@@ -1,10 +1,10 @@
 // Carga de datos y matemática de la escena. Unidades del mundo: kilómetros.
 // x corre al este, y hacia arriba (0 = nivel del mar), z hacia el sur.
 
-export const BOUNDS = { west: -118, east: -86, south: 14, north: 33 };
-export const LON0 = (BOUNDS.west + BOUNDS.east) / 2; // -102
-export const LAT0 = (BOUNDS.south + BOUNDS.north) / 2; // 23.5
-export const KM_LAT = 111.195;
+const BOUNDS = { west: -118, east: -86, south: 14, north: 33 };
+const LON0 = (BOUNDS.west + BOUNDS.east) / 2; // -102
+const LAT0 = (BOUNDS.south + BOUNDS.north) / 2; // 23.5
+const KM_LAT = 111.195;
 export const KM_LON = KM_LAT * Math.cos(LAT0 * Math.PI / 180); // 101.97 km/grado
 export const HALF_X = (BOUNDS.east - BOUNDS.west) / 2 * KM_LON; // ~1632 km
 export const HALF_Z = (BOUNDS.north - BOUNDS.south) / 2 * KM_LAT; // ~1056 km
@@ -51,15 +51,12 @@ export function cutGeometry(azDeg, offset) {
 }
 
 export const EPOCH = Date.UTC(2000, 0, 1);
-export const DAY = 86400;
 export const secs = (y, m = 0, d = 1, h = 0) => (Date.UTC(y, m, d, h) - EPOCH) / 1000;
 export const toDate = t => new Date(EPOCH + t * 1000);
 
 // Clases y rampa de profundidad (km). Los mismos cortes y colores se usan en el shader.
 export const depthBreaks = [70, 150, 300, Infinity];
-export const depthNames = ["0–70 km", "70–150 km", "150–300 km", "300 km o más"];
 export const depthClass = d => depthBreaks.findIndex(b => d < b);
-export const depthStops = [0, 35, 110, 225, 450];
 export const depthHex = ["#a53f1a", "#cc5b22", "#ec8734", "#fbad58", "#ffe8bd"];
 
 // La profundidad se estira a ×2 con una transición suave en los primeros 100 km,
@@ -81,6 +78,11 @@ export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   hourCycle: "h23", timeZone: "UTC",
 }).format(toDate(t)).replace(".", "") + " UTC";
+
+export const prettyVolcanoName = n => {
+  const k = n.indexOf(", ");
+  return k > 0 ? n.slice(k + 2) + " " + n.slice(0, k) : n;
+};
 
 export async function loadData(progress) {
   const files = [
@@ -141,7 +143,7 @@ export async function loadData(progress) {
     n: hn, lon: hLon, lat: hLat, depth: hDepth, mag: hMag, time: hTime,
     ids: history.ids, places: history.places, magTypes: history.magTypes,
     mech: history.mech || {}, featured: history.featured,
-    cdmxKm: history.cdmxKm, firstMonth: history.firstMonth,
+    cdmxKm: history.cdmxKm,
   };
   const slabArr = new Int16Array(sb);
   const slabThk = new Int16Array(thkb);

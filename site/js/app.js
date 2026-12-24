@@ -1,7 +1,7 @@
 // Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
 import {
   loadData, secs, toDate, fmtDate, fmtDateTime, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
-  cutExtent, cutGeometry, lonOf, latOf,
+  cutExtent, cutGeometry, lonOf, latOf, prettyVolcanoName,
 } from "./data.js";
 import { createScene } from "./scene.js";
 import { CHAPTERS } from "./story.js";
@@ -17,27 +17,27 @@ const el = (tag, props = {}, ...kids) => {
 
 const spans = {
   all: {
-    t0: secs(2000), t1: secs(2026), steps: 312, seconds: 34, unit: "mes",
+    t0: secs(2000), t1: secs(2026), steps: 312, seconds: 34,
     at: (k) => secs(2000) + k * (secs(2026) - secs(2000)) / 312,
     ticks: [2000, 2005, 2010, 2015, 2020, 2025].map((y) => [secs(y), String(y)]),
   },
   "2025": {
-    t0: secs(2025), t1: secs(2026), steps: 365, seconds: 16, unit: "día",
+    t0: secs(2025), t1: secs(2026), steps: 365, seconds: 16,
     at: (k) => secs(2025) + k * 86400,
     ticks: ["ene", "mar", "may", "jul", "sep", "nov"].map((s, i) => [secs(2025, i * 2), s]),
   },
   sep2017: {
-    t0: secs(2017, 8), t1: secs(2017, 9), steps: 120, seconds: 18, unit: "6 h",
+    t0: secs(2017, 8), t1: secs(2017, 9), steps: 120, seconds: 18,
     at: (k) => secs(2017, 8) + k * 21600,
     ticks: [[1, "1 sep"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2017, 8, d), s]),
   },
   abr2010: {
-    t0: secs(2010, 3), t1: secs(2010, 4), steps: 120, seconds: 16, unit: "6 h",
+    t0: secs(2010, 3), t1: secs(2010, 4), steps: 120, seconds: 16,
     at: (k) => secs(2010, 3) + k * 21600,
     ticks: [[1, "1 abr"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2010, 3, d), s]),
   },
   sep1985: {
-    t0: secs(1985, 8, 19), t1: secs(1985, 9, 19), steps: 120, seconds: 16, unit: "6 h",
+    t0: secs(1985, 8, 19), t1: secs(1985, 9, 19), steps: 120, seconds: 16,
     at: (k) => secs(1985, 8, 19) + k * 21600,
     ticks: [[19, "19 sep"], [21, "21"], [24, "24"], [27, "27"], [30, "30"], [3, "3 oct"], [9, "9"], [15, "15"]]
       .map(([d, s]) => [d <= 30 ? secs(1985, 8, d) : secs(1985, 9, d), s]),
@@ -271,7 +271,6 @@ function syncRuptureUI() {
   if (sel && m) sel.value = m.id;
   const cb = $('[data-layer="rupture"]');
   if (cb && scene) cb.checked = !!scene.state.layers.rupture;
-  if (!rupturePlaying && $("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();
 }
 function stopRupture() {
   if (!rupturePlaying) return;
@@ -361,10 +360,6 @@ function showTip(i, clientX, clientY) {
 }
 
 // ------------------------------------------------------------------ volcanes
-function prettyVolcanoName(n) {
-  const k = n.indexOf(", ");
-  return k > 0 ? n.slice(k + 2) + " " + n.slice(0, k) : n;
-}
 function lastEruptionText(y) {
   if (y == null) return "Sin fecha";
   return y <= 0 ? "≈ " + Math.abs(y) + " a. C." : String(y);
@@ -487,6 +482,9 @@ function fillPager(box, pg) {
     bar.append(fill);
     row.append(el("span", { textContent: label }), bar, el("b", { textContent: fmtPop(v) }));
     kids.push(row);
+  }
+  if (pg.src === "xml") {
+    kids.push(el("p", { className: "pager-note", textContent: "Evento antiguo: estimación agrupando ciudades por piso de MMI." }));
   }
   box.replaceChildren(...kids);
   box.hidden = false;

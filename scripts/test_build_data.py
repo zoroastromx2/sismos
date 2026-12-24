@@ -2,6 +2,7 @@
 """Pruebas mínimas de la escritura atómica y el intercambio del directorio de datos."""
 import contextlib
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -75,6 +76,64 @@ class BuildAtomicTest(unittest.TestCase):
             self.assertFalse((out / "old.json").exists())
             self.assertFalse((root / "site" / ".data_stage").exists())
             self.assertFalse((root / "site" / ".data_prev").exists())
+
+    def test_pager_xml_and_json_bins(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            raw, out = root / "raw", root / "out"
+            (raw / "details").mkdir(parents=True)
+            (raw / "pager").mkdir()
+            out.mkdir()
+            detail = lambda contents, props: {"properties": {"products": {"losspager": [{
+                "properties": props, "contents": contents}]}}}
+            (raw / "details" / "jsonid.geojson").write_text(json.dumps(detail(
+                {"json/exposures.json": {"url": "http://example/e.json"}},
+                {"alertlevel": "green", "maxmmi": "4.0"})), encoding="utf-8")
+            (raw / "pager" / "jsonid_exposures.json").write_text(json.dumps({
+                "population_exposure": {"mmi": [1, 2, 3, 4, 5, 6], "aggregated_exposure": [0, 10, 20, 30, 40, 50]}
+            }), encoding="utf-8")
+            (raw / "details" / "xmlid.geojson").write_text(json.dumps(detail(
+                {"exposure.xml": {"url": "http://example/e.xml"}},
+                {"alertlevel": "yellow", "maxmmi": "9.0"})), encoding="utf-8")
+            (raw / "pager" / "xmlid_exposure.xml").write_text(
+                '<exposure><features>'
+                '<feature><measure type="population" value="100"/><measure type="MMI" value="8.6"/></feature>'
+                '<feature><measure type="population" value="50"/><measure type="MMI" value="7.2"/></feature>'
+                '</features></exposure>', encoding="utf-8")
+            rows = [
+                (0, "jsonid", 6.0, 10, 15, -95, "", ""),
+                (1, "xmlid", 6.5, 10, 15, -95, "", ""),
+            ]
+            old = (build_data.RAW, build_data.OUT)
+            build_data.RAW, build_data.OUT = raw, out
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    res = build_data.build_pager(rows, force=False)
+            finally:
+                build_data.RAW, build_data.OUT = old
+            self.assertEqual(res, {"count": 2})
+            p = json.loads((out / "pager.json").read_text(encoding="utf-8"))["events"]
+            self.assertEqual(p["0"]["src"], "json")
+            self.assertEqual(p["0"]["alert"], "green")
+            self.assertEqual(p["0"]["mmi"][5], 50)
+            self.assertEqual(p["1"]["src"], "xml")
+            self.assertEqual(p["1"]["alert"], "yellow")
+            self.assertEqual(p["1"]["mmi"][7], 100)  # MMI 8.6 -> piso VIII
+            self.assertEqual(p["1"]["mmi"][6], 50)   # MMI 7.2 -> piso VII
+            self.assertEqual(sum(p["1"]["mmi"]), 150)
+
+    def test_generated_artifacts(self):
+        data_dir = Path(__file__).resolve().parent.parent / "site" / "data"
+        models = json.loads((data_dir / "ruptures.json").read_text(encoding="utf-8"))["models"]
+        self.assertEqual(len(models), 9)
+        self.assertIn("us2000ahv0", {m["id"] for m in models})
+        for m in models:
+            self.assertTrue(m["patches"])
+            self.assertGreater(m["maxSlip"], 0)
+            self.assertGreater(m["duration"], 0)
+        pager = json.loads((data_dir / "pager.json").read_text(encoding="utf-8"))["events"]
+        self.assertEqual(len(pager), 46)
+        self.assertEqual({v["src"] for v in pager.values()}, {"json", "xml"})
 
 
 if __name__ == "__main__":

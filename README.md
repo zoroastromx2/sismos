@@ -40,7 +40,8 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   `losspager` del USGS se muestra el nivel de alerta (verde, amarilla, naranja o
   roja), el MMI máximo y la población expuesta por banda de sacudida (III–IV,
   V–VI, VII, VIII, IX+), a partir de `json/exposures.json` o de `exposure.xml`
-  en los eventos antiguos.
+  en los eventos antiguos. En esos eventos antiguos la población es una
+  estimación que agrupa ciudades por piso de MMI, y la ficha lo indica.
 - **Rupturas finitas:** 9 modelos FFM del USGS (2003 Colima, 2012 Ometepec, 2014
   Coyuca, 2017 Tehuantepec, 2017 Puebla, 2018 Pinotepa, 2020 Oaxaca, 2021
   Acapulco y 2022 Michoacán), con selector de evento en el panel y acceso desde
@@ -118,8 +119,8 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 `site/data/*` y `data/raw/sources.json`, y comprueba la integridad de los datos
 (conteos, formas de las rejillas, eventos destacados). La construcción se hace
 en un directorio temporal y solo reemplaza `site/data/` si todo pasa; los crudos
-truncados o ilegibles se rechazan y se vuelven a descargar. Pruebas mínimas:
-`python scripts/test_build_data.py`.
+truncados o ilegibles se rechazan y se vuelven a descargar. Pruebas:
+`python scripts/test_build_data.py` y `node --test scripts/test_math.mjs`.
 
 ## Datos y método
 

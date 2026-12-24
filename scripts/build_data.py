@@ -250,7 +250,7 @@ def clip_lines(features, margin=0.15):
     return out
 
 
-def build_layers(force, usgs_feats):
+def build_layers(force):
     # volcanes
     gvp_url = "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows"
     gvp_params = {"service": "WFS", "version": "1.0.0", "request": "GetFeature",
@@ -506,6 +506,7 @@ def build_pager(rows, force):
             max_mmi = None
         bins = [0.0] * 10
         if "json/exposures.json" in cont:
+            src = "json"
             path = out_dir / f"{eid}_exposures.json"
             ensure_raw(cont["json/exposures.json"]["url"], path, force=force, timeout=60)
             ej = json.loads(path.read_text(encoding="utf-8"))
@@ -523,6 +524,7 @@ def build_pager(rows, force):
                 if levels:
                     alert = max(levels, key=lambda lv: rank[lv])
         else:
+            src = "xml"
             path = out_dir / f"{eid}_exposure.xml"
             ensure_raw(cont["exposure.xml"]["url"], path, force=force, timeout=60)
             root = ET.fromstring(path.read_bytes())
@@ -546,7 +548,7 @@ def build_pager(rows, force):
                     mi = max(1, min(10, int(math.floor(mmi))))
                     bins[mi - 1] += max(0.0, pop)
         events[str(i)] = {"alert": alert, "maxMmi": None if max_mmi is None else round(max_mmi, 1),
-                          "mmi": [int(round(v)) for v in bins]}
+                          "mmi": [int(round(v)) for v in bins], "src": src}
     (OUT / "pager.json").write_text(json.dumps({"events": events}, separators=(",", ":")), encoding="utf-8")
     print(f"  PAGER: {len(events)} eventos con exposición de población")
     return {"count": len(events)}
@@ -798,7 +800,7 @@ def build_outputs(force):
     terrain = build_terrain(force)
     terrain_arr = np.frombuffer((OUT / "terrain.bin").read_bytes(), dtype="<i2").reshape(terrain["rows"], terrain["cols"])
     shakemaps = build_shakemaps(rows, terrain, terrain_arr, force)
-    volcanoes = build_layers(force, rows)
+    volcanoes = build_layers(force)
     eruptions = build_eruptions(volcanoes, force)
     mechs = build_mechanisms(rows, force)
     rupture = build_ruptures(rows, force)

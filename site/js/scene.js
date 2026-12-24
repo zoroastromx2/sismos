@@ -3,7 +3,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import {
   HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf, lonOf, latOf,
-  depthY, magDiameter, cutNormal, cutExtent, cutGeometry,
+  depthY, magDiameter, cutNormal, cutExtent, cutGeometry, prettyVolcanoName,
 } from "./data.js";
 
 const FOV = 32;
@@ -1105,7 +1105,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   ruptureMesh.renderOrder = 1;
   ruptureMesh.visible = false;
   scene.add(ruptureMesh);
-  let ruptureFocus = { x: 0, z: 0, radius: 120, minDepth: 0, maxDepth: 60, midDepth: 30 };
+  let ruptureFocus = { x: 0, z: 0, radius: 120, midDepth: 30 };
   function buildRuptureGeometry(model) {
     const patches = model?.patches || [];
     const rPos = new Float32Array(patches.length * 18);
@@ -1142,7 +1142,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       ruptureFocus = {
         x: (minX + maxX) / 2, z: (minZ + maxZ) / 2,
         radius: Math.max(20, Math.hypot(rx, rz, rd)),
-        minDepth: minD, maxDepth: maxD, midDepth: (minD + maxD) / 2,
+        midDepth: (minD + maxD) / 2,
       };
     }
   }
@@ -1227,13 +1227,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const volcanoLabelBox = document.createElement("div");
   volcanoLabelBox.className = "volcano-labels";
   stage.append(volcanoLabelBox);
-  const prettyVolcano = (n) => {
-    const k = n.indexOf(", ");
-    return k > 0 ? n.slice(k + 2) + " " + n.slice(0, k) : n;
-  };
   const volcanoLabels = data.volcanoes
     .map((v) => ({
-      name: prettyVolcano(v.name), x: xOf(v.lon), z: zOf(v.lat),
+      name: prettyVolcanoName(v.name), x: xOf(v.lon), z: zOf(v.lat),
       elev: data.elevAt(v.lon, v.lat) / 1000 * RELIEF, sortElev: v.elev ?? -9999,
     }))
     .sort((a, b) => b.sortElev - a.sortElev)
@@ -1538,29 +1534,16 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     updateStem();
     if (state.cut.on && state.viewName === "section" && !dirtyView) setView("section", { fly: false });
   }
-  function setViewFast(name) {
-    if (name === "section" && state.cut.on) {
-      applyPose(presetPose("section"));
-      state.viewName = "section";
-      refreshVisibility();
-    } else if (name === "map" || name === "3d") {
-      applyPose(presetPose(name));
-      state.viewName = name;
-      refreshVisibility();
-    }
-  }
-
   // ------------------------------------------------------------- controles
   const pointers = new Map();
-  let dragMode = null, dragStart = null, moved = 0, pinchDist = 0, downTime = 0;
-  let hoverRaf = 0, hoverXY = null, hoverIdx = -1, hoverKind = null, volcanoSel = -1;
+  let dragMode = null, moved = 0, pinchDist = 0, downTime = 0;
+  let hoverRaf = 0, hoverXY = null, hoverKind = null, volcanoSel = -1;
 
   function clearHover() {
     canvas.classList.remove("hovering");
     if (hoverKind === "quake") onHover?.(-1, 0, 0);
     else if (hoverKind === "volcano") onVolcanoHover?.(-1, 0, 0);
     hoverKind = null;
-    hoverIdx = -1;
   }
   function updateHover() {
     hoverRaf = 0;
@@ -1571,11 +1554,11 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     canvas.classList.add("hovering");
     if (hit.kind === "quake") {
       if (hoverKind === "volcano") onVolcanoHover?.(-1, 0, 0);
-      hoverKind = "quake"; hoverIdx = hit.i;
+      hoverKind = "quake";
       onHover?.(hit.i, hoverXY.x, hoverXY.y);
     } else {
       if (hoverKind === "quake") onHover?.(-1, 0, 0);
-      hoverKind = "volcano"; hoverIdx = hit.i;
+      hoverKind = "volcano";
       onVolcanoHover?.(hit.i, hoverXY.x, hoverXY.y);
     }
   }
@@ -1609,7 +1592,6 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     try { canvas.setPointerCapture?.(e.pointerId); } catch { /* puntero sintético o ya liberado */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
-      dragStart = { x: e.clientX, y: e.clientY };
       moved = 0; downTime = performance.now();
       dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "rotate";
     } else if (pointers.size === 2) {
@@ -1996,11 +1978,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   applyPose(presetPose("3d"));
   updateCamera();
 
-  let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
     if (tween) {
       const k = clamp((now - tween.t0) / tween.dur, 0, 1);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -2027,7 +2006,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setRuptureModel,
     setSelected, setCut, setHistory, setSep19,
-    setView, setViewFast, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake,
+    setView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake,
     state, view, LIFT_MAX,
   };
 }

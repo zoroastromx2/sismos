@@ -4,13 +4,13 @@
   "state": "México",
   "kind": "viewer",
   "center": [-102.0, 23.5],
-  "summary": "Mapa 3D interactivo de los sismos M 4.5+ de México y Centroamérica (2000-2025): profundidad, losa Slab2, cortes, mecanismos focales, ruptura finita de Tehuantepec 2017 y capítulos sobre 1985 y el 19 de septiembre.",
+  "summary": "Mapa 3D interactivo de los sismos M 4.5+ de México y Centroamérica (2000-2025): profundidad, losa Slab2 con espesor, cortes con azimut libre, mecanismos focales, ShakeMap, PAGER, 9 modelos de ruptura finita, erupciones GVP y capítulos sobre 1985, el 19 de septiembre y el catálogo en el tiempo.",
   "stats": {"sismos M 4.5+": 3015, "sismos M 7+": 12, "capítulos": 13},
   "engine": "Three.js (WebGL 2)",
   "live_url": "https://zoroastromx2.github.io/sismos/",
   "repo_url": "https://github.com/zoroastromx2/sismos",
   "author": {"name": "Alfredo", "handle": "@zoroastromx2", "github": "https://github.com/zoroastromx2"},
-  "data_sources": ["USGS ComCat", "Slab2 (Hayes et al., 2018)", "GMRT", "Smithsonian Global Volcanism Program", "PB2002 (Bird, 2003)", "Natural Earth", "USGS ShakeMap"],
+  "data_sources": ["USGS ComCat", "USGS ShakeMap", "USGS PAGER", "USGS finite-fault models", "Slab2 (Hayes et al., 2018)", "GMRT", "Smithsonian Global Volcanism Program", "PB2002 (Bird, 2003)", "Natural Earth"],
   "license": "MIT (código); datos y modelos bajo las licencias de sus fuentes (USGS, Slab2, GMRT, GVP, Natural Earth)",
   "status": "live"
 }
