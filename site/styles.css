@@ -190,8 +190,10 @@ main {
 
 .card {
   position: absolute; left: 16px; bottom: 16px; width: min(318px, calc(100% - 32px));
+  max-height: calc(100% - 32px); overflow-y: auto; overscroll-behavior: contain;
   padding: 14px 16px; border-radius: 12px; background: #0b1218f2; border: 1px solid #ffffff26;
   box-shadow: 0 18px 50px #000a; backdrop-filter: blur(10px); z-index: 2;
+  scrollbar-width: thin; scrollbar-color: #ffffff33 transparent;
 }
 .card .x {
   position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%;
@@ -453,7 +455,7 @@ footer strong { color: var(--soft); font-weight: 600; }
   footer { flex-direction: column; gap: 6px; padding: 12px 16px 18px; }
   footer p:last-child { text-align: left; }
   #hint { display: none; }
-  .card { left: 10px; bottom: 10px; }
+  .card { left: 10px; bottom: 10px; max-height: calc(100% - 20px); }
   #story h1 { font-size: 32px; }
   .checks { grid-template-columns: 1fr 1fr 1fr; }
 }

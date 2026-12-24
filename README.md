@@ -116,7 +116,10 @@ python scripts/build_data.py --force    # vuelve a descargar todo
 Requiere Python 3.10+, `numpy`, `requests` y GDAL (`osgeo`). El script descarga
 USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 `site/data/*` y `data/raw/sources.json`, y comprueba la integridad de los datos
-(conteos, formas de las rejillas, eventos destacados).
+(conteos, formas de las rejillas, eventos destacados). La construcción se hace
+en un directorio temporal y solo reemplaza `site/data/` si todo pasa; los crudos
+truncados o ilegibles se rechazan y se vuelven a descargar. Pruebas mínimas:
+`python scripts/test_build_data.py`.
 
 ## Datos y método
 

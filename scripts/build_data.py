@@ -11,8 +11,9 @@ import argparse
 import concurrent.futures
 import json
 import math
+import os
+import shutil
 import struct
-import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -38,16 +39,69 @@ EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 UA = {"User-Agent": "sismos-mx-build/1.0 (github pages map)"}
 
 
-def fetch(url, name, params=None, force=False, timeout=240):
-    path = RAW / name
+def write_atomic(path, data):
+    """Escribe en un temporal de la misma carpeta y lo renombra al final."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and path.stat().st_size > 0 and not force:
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        if isinstance(data, str):
+            tmp.write_text(data, encoding="utf-8")
+        else:
+            tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def cache_ok(path, suffix=None):
+    """Comprueba que un archivo crudo en caché se pueda leer y no esté truncado."""
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    suffix = suffix or path.suffix.lower()
+    try:
+        if suffix in (".json", ".geojson"):
+            json.loads(path.read_text(encoding="utf-8"))
+        elif suffix == ".xml":
+            ET.fromstring(path.read_bytes())
+        elif suffix == ".tif":
+            ds = gdal.Open(str(path))
+            if ds is None or ds.RasterCount < 1:
+                return False
+            ds = None
+        elif suffix == ".xyz":
+            lines = path.read_text(encoding="utf-8").splitlines()
+            if len(lines) < 100000:
+                return False
+            for line in (lines[0], lines[-1]):
+                a = line.split(",")
+                if len(a) < 3:
+                    return False
+                float(a[0]), float(a[1]), float(a[2])
+        return True
+    except Exception:
+        return False
+
+
+def ensure_raw(url, path, params=None, force=False, timeout=240):
+    if not force and cache_ok(path):
         return path
-    print(f"  descargando {name} ...")
+    print(f"  descargando {path.relative_to(ROOT)} ...")
     r = requests.get(url, params=params, headers=UA, timeout=timeout)
     r.raise_for_status()
-    path.write_bytes(r.content)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_bytes(r.content)
+        if not cache_ok(tmp, path.suffix.lower()):
+            raise ValueError(f"archivo descargado inválido: {url}")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return path
+
+
+def fetch(url, name, params=None, force=False, timeout=240):
+    return ensure_raw(url, RAW / name, params, force, timeout)
 
 
 def build_quakes(force):
@@ -119,8 +173,8 @@ def slab_xyz_grid(rows, step=0.05, lon0=-113.0, lon1=-79.0, lat0=3.0, lat1=27.0,
 def build_slab(force):
     dep_path = RAW / "slab2_cam_dep.xyz"
     thk_path = RAW / "slab2_cam_thk.xyz"
-    missing_dep = force or not dep_path.exists() or dep_path.stat().st_size == 0
-    missing_thk = force or not thk_path.exists() or thk_path.stat().st_size == 0
+    missing_dep = force or not cache_ok(dep_path)
+    missing_thk = force or not cache_ok(thk_path)
     if missing_dep or missing_thk:
         item = requests.get("https://www.sciencebase.gov/catalog/item/5aa31127e4b0b1c392ea3e68",
                             params={"format": "json"}, headers=UA, timeout=90).json()
@@ -283,13 +337,8 @@ def build_mechanisms(rows, force):
     sel = [(i, r[1], r[2]) for i, r in enumerate(rows) if r[2] >= 6.0]
 
     def fetch_detail(eid):
-        path = det_dir / f"{eid}.geojson"
-        if path.exists() and path.stat().st_size > 0 and not force:
-            return
         url = f"https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/{eid}.geojson"
-        r = requests.get(url, headers=UA, timeout=60)
-        r.raise_for_status()
-        path.write_bytes(r.content)
+        ensure_raw(url, det_dir / f"{eid}.geojson", force=force, timeout=60)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         list(ex.map(fetch_detail, [x[1] for x in sel]))
@@ -374,14 +423,7 @@ def build_ruptures(rows, force):
         ff = cand[-1]
         url = ff["contents"]["FFM.geojson"]["url"]
         ffm_path = RAW / f"ffm_{eid}.geojson"
-        legacy = RAW / "ffm_tehuantepec.geojson"
-        if force or not ffm_path.exists() or ffm_path.stat().st_size == 0:
-            if eid == "us2000ahv0" and legacy.exists() and legacy.stat().st_size > 0 and not force:
-                ffm_path.write_bytes(legacy.read_bytes())
-            else:
-                r = requests.get(url, headers=UA, timeout=120)
-                r.raise_for_status()
-                ffm_path.write_bytes(r.content)
+        ensure_raw(url, ffm_path, force=force, timeout=120)
         gj = json.loads(ffm_path.read_text(encoding="utf-8"))
         patches = []
         for f in gj["features"]:
@@ -465,10 +507,7 @@ def build_pager(rows, force):
         bins = [0.0] * 10
         if "json/exposures.json" in cont:
             path = out_dir / f"{eid}_exposures.json"
-            if force or not path.exists() or path.stat().st_size == 0:
-                rr = requests.get(cont["json/exposures.json"]["url"], headers=UA, timeout=60)
-                rr.raise_for_status()
-                path.write_bytes(rr.content)
+            ensure_raw(cont["json/exposures.json"]["url"], path, force=force, timeout=60)
             ej = json.loads(path.read_text(encoding="utf-8"))
             pe = ej.get("population_exposure", {})
             for m, v in zip(pe.get("mmi", []), pe.get("aggregated_exposure", [])):
@@ -477,10 +516,7 @@ def build_pager(rows, force):
                     bins[mi - 1] += float(v)
             if alert is None and "json/alerts.json" in cont:
                 ap = out_dir / f"{eid}_alerts.json"
-                if force or not ap.exists() or ap.stat().st_size == 0:
-                    rr = requests.get(cont["json/alerts.json"]["url"], headers=UA, timeout=60)
-                    rr.raise_for_status()
-                    ap.write_bytes(rr.content)
+                ensure_raw(cont["json/alerts.json"]["url"], ap, force=force, timeout=60)
                 aj = json.loads(ap.read_text(encoding="utf-8"))
                 levels = [str(v.get("level", "")).lower() for v in aj.values() if isinstance(v, dict)]
                 levels = [lv for lv in levels if lv in rank]
@@ -488,10 +524,7 @@ def build_pager(rows, force):
                     alert = max(levels, key=lambda lv: rank[lv])
         else:
             path = out_dir / f"{eid}_exposure.xml"
-            if force or not path.exists() or path.stat().st_size == 0:
-                rr = requests.get(cont["exposure.xml"]["url"], headers=UA, timeout=60)
-                rr.raise_for_status()
-                path.write_bytes(rr.content)
+            ensure_raw(cont["exposure.xml"]["url"], path, force=force, timeout=60)
             root = ET.fromstring(path.read_bytes())
             for feat in root.iter():
                 if not feat.tag.endswith("feature"):
@@ -626,10 +659,7 @@ def build_shakemaps(rows, terrain_meta, terrain_arr, force):
         cov_path = raw_dir / f"{eid}_cov.json"
         cont_path = raw_dir / f"{eid}_cont.json"
         for path, key in ((cov_path, "download/coverage_mmi_low_res.covjson"), (cont_path, "download/cont_mmi.json")):
-            if force or not path.exists() or path.stat().st_size == 0:
-                r = requests.get(cont[key]["url"], headers=UA, timeout=90)
-                r.raise_for_status()
-                path.write_bytes(r.content)
+            ensure_raw(cont[key]["url"], path, force=force, timeout=90)
         cov = json.loads(cov_path.read_text(encoding="utf-8"))
         reg = cov["ranges"]["MMI"]
         ax = cov["domain"]["axes"]
@@ -728,11 +758,8 @@ def build_history(force):
     after_idx = next(i for i, e in enumerate(events) if e["id"] == "usp0002jyp")
 
     det = RAW / "details" / "usp0002jwe.geojson"
-    if force or not det.exists() or det.stat().st_size == 0:
-        r = requests.get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/usp0002jwe.geojson",
-                         headers=UA, timeout=60)
-        r.raise_for_status()
-        det.write_bytes(r.content)
+    ensure_raw("https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/usp0002jwe.geojson",
+               det, force=force, timeout=60)
     dd = json.loads(det.read_text(encoding="utf-8"))
     mech = {}
     fms = dd["properties"].get("products", {}).get("focal-mechanism", [])
@@ -763,24 +790,20 @@ def build_history(force):
             "cdmxKm": cdmx_km, "mech": mech}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--force", action="store_true", help="redescargar aunque existan los crudos")
-    args = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+def build_outputs(force):
     RAW.mkdir(parents=True, exist_ok=True)
     print("Construyendo datos de Bajo México")
-    rows = build_quakes(args.force)
-    slab = build_slab(args.force)
-    terrain = build_terrain(args.force)
+    rows = build_quakes(force)
+    slab = build_slab(force)
+    terrain = build_terrain(force)
     terrain_arr = np.frombuffer((OUT / "terrain.bin").read_bytes(), dtype="<i2").reshape(terrain["rows"], terrain["cols"])
-    shakemaps = build_shakemaps(rows, terrain, terrain_arr, args.force)
-    volcanoes = build_layers(args.force, rows)
-    eruptions = build_eruptions(volcanoes, args.force)
-    mechs = build_mechanisms(rows, args.force)
-    rupture = build_ruptures(rows, args.force)
-    pager = build_pager(rows, args.force)
-    history1985 = build_history(args.force)
+    shakemaps = build_shakemaps(rows, terrain, terrain_arr, force)
+    volcanoes = build_layers(force, rows)
+    eruptions = build_eruptions(volcanoes, force)
+    mechs = build_mechanisms(rows, force)
+    rupture = build_ruptures(rows, force)
+    pager = build_pager(rows, force)
+    history1985 = build_history(force)
     retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     mags = np.array([r[2] for r in rows])
@@ -947,7 +970,44 @@ def main():
         "plates": {"url": "https://github.com/fraxen/tectonicplates", "citation": "Bird (2003), doi:10.1029/2001GC000252"},
         "coast": {"url": "https://www.naturalearthdata.com/", "layer": "ne_50m_coastline"},
     }
-    (RAW / "sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_atomic(RAW / "sources.json", json.dumps(sources, ensure_ascii=False, indent=1))
+    return facts
+
+
+def main():
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true", help="redescargar aunque existan los crudos")
+    args = ap.parse_args()
+    real_out = ROOT / "site" / "data"
+    stage = ROOT / "site" / ".data_stage"
+    backup = ROOT / "site" / ".data_prev"
+    if backup.exists():
+        if real_out.exists():
+            shutil.rmtree(backup)
+        else:
+            backup.rename(real_out)
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    OUT = stage
+    published = False
+    try:
+        facts = build_outputs(args.force)
+        if real_out.exists():
+            real_out.rename(backup)
+        try:
+            stage.rename(real_out)
+            published = True
+        except Exception:
+            if backup.exists() and not real_out.exists():
+                backup.rename(real_out)
+            raise
+        shutil.rmtree(backup, ignore_errors=True)
+    finally:
+        OUT = real_out
+        if not published and stage.exists():
+            shutil.rmtree(stage, ignore_errors=True)
     print(json.dumps(facts, ensure_ascii=False, indent=1))
 
 
