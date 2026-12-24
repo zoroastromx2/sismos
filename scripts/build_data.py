@@ -391,6 +391,89 @@ def build_rupture(force):
     return {k: meta[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm", "maxSlip", "maxTrup", "duration")} | {"patches": len(patches)}
 
 
+def build_eruptions(volcanoes, force):
+    """Erupciones del GVP (capa WFS de erupciones holocenas) que tocan 2000-2025."""
+    url = "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows"
+    params = {"service": "WFS", "version": "1.0.0", "request": "GetFeature",
+              "typeName": "GVP-VOTW:Smithsonian_VOTW_Holocene_Eruptions",
+              "outputFormat": "application/json", "maxFeatures": 20000}
+    path = fetch(url, "gvp_holocene_eruptions.json", params, force, timeout=240)
+    gj = json.loads(path.read_text(encoding="utf-8"))
+    by_num = {v.get("num"): i for i, v in enumerate(volcanoes)}
+
+    def date_secs(y, m, d):
+        try:
+            y = int(y)
+        except (TypeError, ValueError):
+            return None
+        if y < 1000 or y > 2100:
+            return None
+        try:
+            m = int(m) if m not in (None, "", 0) and 1 <= int(m) <= 12 else 1
+        except (TypeError, ValueError):
+            m = 1
+        try:
+            d = int(d) if d not in (None, "", 0) and 1 <= int(d) <= 31 else 1
+        except (TypeError, ValueError):
+            d = 1
+        return int((datetime(y, m, d, tzinfo=timezone.utc) - EPOCH).total_seconds())
+
+    start_limit = int((datetime(2026, 1, 1, tzinfo=timezone.utc) - EPOCH).total_seconds())
+    end_limit = int((datetime(2000, 1, 1, tzinfo=timezone.utc) - EPOCH).total_seconds())
+    out = []
+    for f in gj.get("features", []):
+        p = f.get("properties", {})
+        vi = by_num.get(p.get("Volcano_Number"))
+        if vi is None:
+            continue
+        start = date_secs(p.get("StartDateYear"), p.get("StartDateMonth"), p.get("StartDateDay"))
+        if start is None or start >= start_limit:
+            continue
+        end_year = p.get("EndDateYear")
+        end_mod = str(p.get("EndDateYearModifier") or "")
+        sy = int(p.get("StartDateYear"))
+        if end_year in (None, ""):
+            if sy >= 1990:
+                ongoing, end = True, start_limit
+            else:
+                ongoing, end = False, start + 364 * 86400
+        elif end_mod in (">", ">=") or int(end_year) >= 2026:
+            ongoing, end = True, start_limit
+        else:
+            ongoing = False
+            ey = int(end_year)
+            m = p.get("EndDateMonth")
+            d = p.get("EndDateDay")
+            try:
+                m = int(m) if m not in (None, "", 0) and 1 <= int(m) <= 12 else 12
+            except (TypeError, ValueError):
+                m = 12
+            try:
+                d = int(d) if d not in (None, "", 0) and 1 <= int(d) <= 31 else 28
+            except (TypeError, ValueError):
+                d = 28
+            end = int((datetime(ey, m, d, tzinfo=timezone.utc) - EPOCH).total_seconds())
+            if end < start:
+                end = start
+        if end <= end_limit or start >= start_limit:
+            continue
+        vei = p.get("ExplosivityIndexMax")
+        try:
+            vei = int(vei)
+        except (TypeError, ValueError):
+            vei = None
+        out.append({"v": vi, "from": start, "to": end, "ongoing": ongoing, "vei": vei,
+                    "start": str(p.get("StartDateYear")) + ("-" + str(p.get("StartDateMonth")) if p.get("StartDateMonth") else "")
+                             + ("-" + str(p.get("StartDateDay")) if p.get("StartDateDay") else "")})
+    out.sort(key=lambda e: (e["from"], e["v"]))
+    (OUT / "eruptions.json").write_text(json.dumps({"list": out}, separators=(",", ":")), encoding="utf-8")
+    hot = sorted({e["v"] for e in out if e["to"] >= int((datetime(2024, 1, 1, tzinfo=timezone.utc) - EPOCH).total_seconds())})
+    warm = sorted({e["v"] for e in out} - set(hot))
+    names = [volcanoes[i]["name"] for i in hot]
+    print(f"  erupciones 2000-2025: {len(out)} en {len({e['v'] for e in out})} volcanes; recientes: {names}")
+    return {"count": len(out), "volcanoes": len({e["v"] for e in out}), "hotIdx": hot, "warmIdx": warm}
+
+
 def build_shakemaps(rows, terrain_meta, terrain_arr, force):
     """ShakeMap (MMI) compacto para los sismos M6+ que lo tienen: grilla + contornos."""
     raw_dir = RAW / "shakemaps"
@@ -565,6 +648,7 @@ def main():
     terrain_arr = np.frombuffer((OUT / "terrain.bin").read_bytes(), dtype="<i2").reshape(terrain["rows"], terrain["cols"])
     shakemaps = build_shakemaps(rows, terrain, terrain_arr, args.force)
     volcanoes = build_layers(args.force, rows)
+    eruptions = build_eruptions(volcanoes, args.force)
     mechs = build_mechanisms(rows, args.force)
     rupture = build_rupture(args.force)
     history1985 = build_history(args.force)
@@ -667,6 +751,7 @@ def main():
         "sep19": sep19_facts,
         "annual": annual_facts,
         "shakemaps": shakemaps,
+        "eruptions": {k: eruptions[k] for k in ("count", "volcanoes", "hotIdx", "warmIdx")},
     }
     featured = {}
     for key, eid in {"tehuantepec": "us2000ahv0", "puebla": "us2000ar20", "michoacan": "us7000i9bw"}.items():
@@ -699,6 +784,7 @@ def main():
     assert annual_facts["average"] == 116.0, "promedio anual inesperado"
     assert shakemaps["count"] >= 70, f"ShakeMaps insuficientes: {shakemaps['count']}"
     assert (OUT / "shakemaps.bin").stat().st_size > 500000, "grillas de sacudida vacías"
+    assert eruptions["count"] >= 10 and len(eruptions["hotIdx"]) == 3, "erupciones GVP inesperadas"
 
     scene = {
         "retrieved": retrieved,
@@ -721,6 +807,8 @@ def main():
         "gmrt": {"url": "https://www.gmrt.org/services/GridServer",
                  "citation": "Ryan et al. (2009), doi:10.1029/2008GC002332"},
         "gvp": {"url": "https://volcano.si.edu/", "layer": "Smithsonian_VOTW_Holocene_Volcanoes"},
+        "gvp_eruptions": {"url": "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows",
+                          "layer": "Smithsonian_VOTW_Holocene_Eruptions", "filter": "episodios que tocan 2000-2025"},
         "plates": {"url": "https://github.com/fraxen/tectonicplates", "citation": "Bird (2003), doi:10.1029/2001GC000252"},
         "coast": {"url": "https://www.naturalearthdata.com/", "layer": "ne_50m_coastline"},
     }

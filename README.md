@@ -17,9 +17,10 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   vista de sección se dibuja el perfil de la losa en el plano de corte.
 - **Capas:** Tierra, Losa, Volcanes (46 holocenos del GVP Smithsonian, con conos
   de relieve y cráter; brillo rojo si su última erupción es de 2024 o después,
-  pardo si es de 2000 o más reciente), Placas (Bird, 2003), Etiquetas,
-  Mecanismos, Nombres de volcanes (rótulos opcionales con antisolapamiento,
-  ordenados por altura) y línea de costa.
+  pardo si es de 2000 o más reciente, y un halo que sigue las erupciones del GVP
+  —18 episodios en 5 volcanes— en la fecha de la línea de tiempo), Placas (Bird,
+  2003), Etiquetas, Mecanismos, Nombres de volcanes (rótulos opcionales con
+  antisolapamiento, ordenados por altura) y línea de costa.
 - **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
   levantar superficie (0–120 km), corte E–O o N–S con posición ajustable, rejilla
   de 100 km en profundidad / 200 km a lo largo y escala de profundidad
@@ -50,14 +51,21 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   5 km), mecanismo focal con bola de playa impresa (M 6+) y enlace a USGS; el
   sismo seleccionado se marca con un anillo y una línea vertical.
 - **Volcanes interactivos:** lista «Buscar volcán» en el panel, tooltip al pasar
-  el cursor y ficha al hacer clic (país, elevación, última erupción, tipo y
-  enlace al Smithsonian GVP), con pin de selección en el mapa.
+  el cursor (con aviso si está en erupción en la fecha de la línea de tiempo) y
+  ficha al hacer clic (país, elevación, última erupción, tipo, episodios
+  eruptivos del GVP y enlace al Smithsonian), con pin de selección en el mapa.
+- **Clases de profundidad:** la leyenda permite ocultar o mostrar cada clase
+  (0–70, 70–150, 150–300, 300+ km); su conteo sigue la línea de tiempo, la
+  magnitud mínima y el modo histórico. Incluye aviso de profundidades redondeadas
+  por el USGS (897 sismos a exactamente 10 km).
 - **Mapa:** brújula que sigue la orientación de la cámara, barra de escala en las
-  vistas cenitales (Mapa), botón «Reiniciar» en la cabecera y órbita completa
-  (arrastrando se puede mirar el bloque desde abajo, con el relieve iluminado
-  por una luz inferior).
-- **Línea de tiempo:** marcas clicables de los sismos M 7+ del periodo mostrado,
-  además del histograma y la reproducción.
+  vistas cenitales (Mapa y mapa de 1985, con FOV de 4° casi ortográfico), botón
+  «Reiniciar» en la cabecera y órbita completa (arrastrando se puede mirar el
+  bloque desde abajo, con el relieve iluminado por una luz inferior).
+- **Línea de tiempo:** histograma de dos tonos (parte transcurrida y total),
+  contador descriptivo («N sismos de magnitud ≥ M»), barras naranjas clicables
+  de episodios eruptivos del GVP (en el modo histórico no aparecen), marcas
+  clicables de los sismos M 7+ del periodo mostrado y reproducción.
 
 ## Estructura
 
@@ -110,7 +118,7 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 | USGS ComCat histórico | serie de 1985 | 33 sismos M 4.5+ del 19 sep al 31 dic 1985; mecanismo GCMT del M 8.0 |
 | Slab2, Central America (`cam`) | losa de Cocos | grilla 0.05°; Hayes et al. (2018). No hay modelo Slab2 propio para la placa Rivera |
 | GMRT GridServer | relieve y batimetría | resolución `med`, remuestreada a 0.05°; Ryan et al. (2009) |
-| GVP Smithsonian | volcanes holocenos | 46 en la caja |
+| GVP Smithsonian | volcanes holocenos y erupciones | 46 volcanes en la caja; capa WFS de erupciones holocenas (18 episodios que tocan 2000–2025 en 5 volcanes) |
 | PB2002 (Bird, 2003) | fronteras de placas | vía `fraxen/tectonicplates` |
 | Natural Earth | costa 1:50m | |
 

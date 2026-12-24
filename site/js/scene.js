@@ -7,6 +7,7 @@ import {
 } from "./data.js";
 
 const FOV = 32;
+const MAP_FOV = 4; // FOV mínimo en vistas cenitales: perspectiva casi ortográfica
 const D2R = Math.PI / 180;
 const UP_Y = new THREE.Vector3(0, 1, 0);
 const UP_MAP = new THREE.Vector3(0, 0, -1);
@@ -52,6 +53,7 @@ uniform float uSelected;
 uniform float uViewportH;
 uniform float uGhost;
 uniform float uMinMag;
+uniform vec4 uClassOn;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vSel;
@@ -69,7 +71,8 @@ vec3 ramp(float d) {
 
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || (uCutOn > 0.5 && side < 0.0)) {
+  float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
@@ -129,6 +132,7 @@ uniform float uCutOn;
 uniform float uViewportH;
 uniform float uGhost;
 uniform float uMinMag;
+uniform vec4 uClassOn;
 varying vec2 vCell;
 varying float vAlpha;
 
@@ -136,7 +140,8 @@ float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
 
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || (uCutOn > 0.5 && side < 0.0)) {
+  float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
@@ -246,6 +251,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     viewName: "3d",
     selected: -1,
     minMag: 4.5,
+    classOn: [1, 1, 1, 1],
     t0: 0,
     t1: 1e9,
   };
@@ -453,6 +459,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   // volcanes: conos con relieve, cráter y brillo para los de erupción reciente
   const volcanoGroup = new THREE.Group();
   terrainGroup.add(volcanoGroup);
+  const glowData = [];
+  let glowGeo = null, glowPoints = null;
   {
     const buildVolcanoGeo = (rings, isCrater, base) => {
       const SEG = 16;
@@ -509,7 +517,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     const craterMesh = new THREE.InstancedMesh(craterGeo, craterMat, nV);
     const rockHot = new THREE.Color(0xffd2b8), rockWarm = new THREE.Color(0xffc49a), rockCold = new THREE.Color(0xffffff);
     const craterHot = new THREE.Color(0xff5a26), craterWarm = new THREE.Color(0xb9663f), craterCold = new THREE.Color(0x4a4441);
-    const glowPositions = [];
+    const em = data.meta.eruptions;
+    const hotSet = new Set(em?.hotIdx || data.volcanoes.flatMap((v, i) => (v.last != null && v.last >= 2024 ? [i] : [])));
+    const warmSet = new Set(em?.warmIdx || data.volcanoes.flatMap((v, i) => (v.last != null && v.last >= 2000 && v.last < 2024 ? [i] : [])));
     const dummy = new THREE.Object3D();
     data.volcanoes.forEach((v, i) => {
       const surf = data.elevAt(v.lon, v.lat) / 1000 * RELIEF;
@@ -522,18 +532,19 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       dummy.updateMatrix();
       rockMesh.setMatrixAt(i, dummy.matrix);
       craterMesh.setMatrixAt(i, dummy.matrix);
-      const hot = v.last != null && v.last >= 2024;
-      const warm = v.last != null && v.last >= 2000 && !hot;
+      const hot = hotSet.has(i);
+      const warm = warmSet.has(i);
       rockMesh.setColorAt(i, hot ? rockHot : warm ? rockWarm : rockCold);
       craterMesh.setColorAt(i, hot ? craterHot : warm ? craterWarm : craterCold);
-      if (hot) glowPositions.push(xOf(v.lon), surf + hKm * 0.95, zOf(v.lat));
+      const ivs = data.eruptions?.byVolcano?.[i];
+      if (ivs && ivs.length) glowData.push({ x: xOf(v.lon), y: surf + hKm * 0.95, z: zOf(v.lat), ivs });
     });
     rockMesh.instanceMatrix.needsUpdate = true;
     craterMesh.instanceMatrix.needsUpdate = true;
     if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
     if (craterMesh.instanceColor) craterMesh.instanceColor.needsUpdate = true;
     volcanoGroup.add(rockMesh, craterMesh);
-    if (glowPositions.length) {
+    if (glowData.length) {
       const gc = document.createElement("canvas");
       gc.width = gc.height = 64;
       const g2 = gc.getContext("2d");
@@ -543,17 +554,33 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       gr.addColorStop(1, "rgba(255,80,30,0)");
       g2.fillStyle = gr;
       g2.fillRect(0, 0, 64, 64);
-      const gg = new THREE.BufferGeometry();
-      gg.setAttribute("position", new THREE.Float32BufferAttribute(glowPositions, 3));
+      glowGeo = new THREE.BufferGeometry();
+      glowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(glowData.length * 3), 3));
       const gm = new THREE.PointsMaterial({
         map: new THREE.CanvasTexture(gc), size: 30, sizeAttenuation: false, transparent: true,
         depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff, opacity: 0.95,
       });
       clippedMats.push(gm);
-      const gp = new THREE.Points(gg, gm);
-      gp.renderOrder = 2;
-      volcanoGroup.add(gp);
+      glowPoints = new THREE.Points(glowGeo, gm);
+      glowPoints.frustumCulled = false;
+      glowPoints.renderOrder = 2;
+      volcanoGroup.add(glowPoints);
     }
+  }
+  // el brillo del cono sigue la fecha de la línea de tiempo (erupciones GVP)
+  function updateVolcanoGlow() {
+    if (!glowGeo) return;
+    const t = state.t1;
+    const pos = glowGeo.attributes.position.array;
+    let c = 0;
+    for (const g of glowData) {
+      if (!g.ivs.some((e) => e.from <= t && t <= e.to)) continue;
+      pos[c * 3] = g.x; pos[c * 3 + 1] = g.y; pos[c * 3 + 2] = g.z;
+      c++;
+    }
+    glowGeo.setDrawRange(0, c);
+    glowGeo.attributes.position.needsUpdate = true;
+    glowPoints.visible = c > 0;
   }
 
   // ------------------------------------------------------------- losa Slab2
@@ -789,6 +816,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     uSelected: { value: -1 },
     uViewportH: { value: 1 },
     uMinMag: { value: 4.5 },
+    uClassOn: { value: new THREE.Vector4(1, 1, 1, 1) },
   };
   const quakeMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uGhost: { value: 0 } },
@@ -1016,6 +1044,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   stemLine.frustumCulled = false; stemLine.renderOrder = 9; stemLine.visible = false;
   scene.add(stemLine);
 
+  function classOnForDepth(d) {
+    return state.classOn[d < 70 ? 0 : d < 150 ? 1 : d < 300 ? 2 : 3];
+  }
   function updateStem() {
     const i = state.selected;
     if (i < 0) { stemLine.visible = false; return; }
@@ -1026,13 +1057,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       idx = main1985;
       x = xOf(epi1985.lon); z = zOf(epi1985.lat);
       lon = epi1985.lon; lat = epi1985.lat; depth = hd.depth[idx];
-      if (hd.mag[idx] < state.minMag) { stemLine.visible = false; return; }
+      if (hd.mag[idx] < state.minMag || !classOnForDepth(depth)) { stemLine.visible = false; return; }
     } else {
       ds = activeDs();
       idx = i;
       x = ds.pos[idx * 3]; z = ds.pos[idx * 3 + 2];
       lon = ds.lon[idx]; lat = ds.lat[idx]; depth = ds.depth[idx];
-      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag) {
+      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag || !classOnForDepth(depth)) {
         stemLine.visible = false; return;
       }
     }
@@ -1123,14 +1154,14 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   // ------------------------------------------------------------- cámara
   const view = {
-    target: new THREE.Vector3(0, -85, 40), dist: 5200, theta: -0.52, phi: 1.06, up: UP_Y.clone(),
+    target: new THREE.Vector3(0, -85, 40), dist: 5200, theta: -0.52, phi: 1.06, up: UP_Y.clone(), fov: FOV,
   };
   let tween = null;
   let dirtyView = false;
 
   function snapshot() {
     return {
-      target: view.target.clone(), dist: view.dist, theta: view.theta, phi: view.phi, up: view.up.clone(),
+      target: view.target.clone(), dist: view.dist, theta: view.theta, phi: view.phi, up: view.up.clone(), fov: view.fov,
     };
   }
   function applyPose(p) {
@@ -1139,6 +1170,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     view.theta = p.theta;
     view.phi = p.phi;
     view.up.copy(p.up);
+    view.fov = p.fov ?? FOV;
   }
   function updateCamera() {
     const sp = Math.sin(view.phi), cp = Math.cos(view.phi);
@@ -1150,6 +1182,14 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     camera.up.copy(view.up);
     camera.lookAt(view.target);
     camera.updateMatrixWorld();
+    // FOV y planos near/far adaptados a la distancia (la vista Mapa usa FOV mínimo)
+    const near = Math.max(1, view.dist * 0.03), far = view.dist * 4 + 9000;
+    let dirtyProj = false;
+    if (camera.fov !== view.fov) { camera.fov = view.fov; dirtyProj = true; }
+    if (Math.abs(camera.near - near) > 0.01 || Math.abs(camera.far - far) > 1) {
+      camera.near = near; camera.far = far; dirtyProj = true;
+    }
+    if (dirtyProj) camera.updateProjectionMatrix();
   }
 
   function pose3d() {
@@ -1157,14 +1197,14 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return {
       target: new THREE.Vector3(0, -80, 40),
       dist: Math.max(6376 / aspect, 4600),
-      theta: -0.52, phi: 1.06, up: UP_Y.clone(),
+      theta: -0.52, phi: 1.06, up: UP_Y.clone(), fov: FOV,
     };
   }
   function poseMap() {
     const aspect = Math.max(0.4, camera.aspect);
-    const halfFov = Math.tan(FOV * D2R / 2);
+    const halfFov = Math.tan(MAP_FOV * D2R / 2);
     const dist = Math.max(HALF_X / (halfFov * aspect), HALF_Z / halfFov) * 1.16;
-    return { target: new THREE.Vector3(0, 0, 0), dist, theta: 0, phi: 0.00015, up: UP_MAP.clone() };
+    return { target: new THREE.Vector3(0, 0, 0), dist, theta: 0, phi: 0.00015, up: UP_MAP.clone(), fov: MAP_FOV };
   }
   function poseSection() {
     const aspect = Math.max(0.4, camera.aspect);
@@ -1189,7 +1229,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     const dist = Math.max(height / 2 / halfFov, width / 2 / (halfFov * aspect)) * 1.06;
     const phi = Math.PI / 2 - 0.0015;
     const theta = ew ? 0 : -Math.PI / 2;
-    return { target, dist, theta, phi, up: UP_Y.clone() };
+    return { target, dist, theta, phi, up: UP_Y.clone(), fov: FOV };
   }
   function poseGulf() {
     // noroeste: península de Baja California y Golfo de California
@@ -1197,7 +1237,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return {
       target: new THREE.Vector3(xOf(-111.2), -40, zOf(28.2)),
       dist: Math.max(2350, 1900 / aspect),
-      theta: -0.42, phi: 1.02, up: UP_Y.clone(),
+      theta: -0.42, phi: 1.02, up: UP_Y.clone(), fov: FOV,
     };
   }
   function poseRupture() {
@@ -1206,20 +1246,20 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return {
       target: new THREE.Vector3(xOf(-94.55), -46, zOf(15.5)),
       dist: Math.max(900, 800 / aspect),
-      theta: -0.55, phi: 1.22, up: UP_Y.clone(),
+      theta: -0.55, phi: 1.22, up: UP_Y.clone(), fov: FOV,
     };
   }
   function poseMap1985() {
     // mapa enfocado entre Michoacán y Ciudad de México (norte arriba)
     const aspect = Math.max(0.4, camera.aspect);
-    const halfFov = Math.tan(FOV * D2R / 2);
+    const halfFov = Math.tan(MAP_FOV * D2R / 2);
     const lonA = -105.2, lonB = -97.9, latA = 16.3, latB = 20.4;
     const width = (lonB - lonA) * KM_LON * 1.08;
     const height = (latB - latA) * 111.195 * 1.08;
     const dist = Math.max(width / 2 / (halfFov * aspect), height / 2 / halfFov);
     return {
       target: new THREE.Vector3(xOf((lonA + lonB) / 2), 0, zOf((latA + latB) / 2)),
-      dist, theta: 0, phi: 0.00015, up: UP_MAP.clone(),
+      dist, theta: 0, phi: 0.00015, up: UP_MAP.clone(), fov: MAP_FOV,
     };
   }
   function presetPose(name) {
@@ -1303,10 +1343,16 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     state.t0 = t0; state.t1 = t1;
     shared.uT0.value = t0; shared.uT1.value = t1;
     updateStem();
+    updateVolcanoGlow();
   }
   function setMinMag(m) {
     state.minMag = m;
     shared.uMinMag.value = m;
+    updateStem();
+  }
+  function setClassOn(arr) {
+    state.classOn = [0, 1, 2, 3].map((k) => (arr[k] ? 1 : 0));
+    shared.uClassOn.value.set(state.classOn[0], state.classOn[1], state.classOn[2], state.classOn[3]);
     updateStem();
   }
   function setRuptureTime(t) {
@@ -1401,7 +1447,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   function panBy(dx, dy) {
     const h = canvas.clientHeight;
-    const k = 2 * view.dist * Math.tan(FOV * D2R / 2) / h;
+    const k = 2 * view.dist * Math.tan(camera.fov * D2R / 2) / h;
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
     const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
     view.target.addScaledVector(right, -dx * k);
@@ -1409,6 +1455,11 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function beginFreeOrbit() {
     if (view.up.distanceTo(UP_Y) > 0.01) {
+      // salir de la vista Mapa (FOV mínimo): conservar el tamaño aparente al volver al FOV normal
+      if (camera.fov !== FOV) {
+        view.dist = view.dist * Math.tan(camera.fov * D2R / 2) / Math.tan(FOV * D2R / 2);
+        view.fov = FOV;
+      }
       view.up.copy(UP_Y);
       view.phi = Math.max(view.phi, 0.22);
       view.theta = 0;
@@ -1459,7 +1510,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     } else if (pointers.size === 2 && dragMode === "pinch") {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchDist > 0) view.dist = clamp(view.dist * pinchDist / Math.max(1, d), 300, 14000);
+      if (pinchDist > 0) view.dist = clamp(view.dist * pinchDist / Math.max(1, d), camera.fov < 10 ? 4000 : 300, camera.fov < 10 ? 300000 : 30000);
       pinchDist = d; tween = null; dirtyView = true; onUserMove?.();
     }
   }
@@ -1483,7 +1534,11 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function onWheel(e) {
     e.preventDefault();
     tween = null; dirtyView = true; onUserMove?.();
-    view.dist = clamp(view.dist * Math.exp(e.deltaY * 0.0011), 250, 14000);
+    view.dist = clamp(
+      view.dist * Math.exp(e.deltaY * 0.0011),
+      camera.fov < 10 ? 4000 : 250,
+      camera.fov < 10 ? 300000 : 30000,
+    );
   }
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
@@ -1499,7 +1554,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return depthY(ds.depth[i], state.depthScale);
   }
   function sizePx(ds, i, dist) {
-    const focal = canvas.clientHeight / (2 * Math.tan(FOV * D2R / 2));
+    const focal = canvas.clientHeight / (2 * Math.tan(camera.fov * D2R / 2));
     return magDiameter(ds.mag[i]) * focal / Math.max(1, dist);
   }
   function pick(px, py) {
@@ -1508,7 +1563,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     let best = -1, bestScore = Infinity;
     const c = state.cut;
     for (let i = 0; i < ds.n; i++) {
-      if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag) continue;
+      if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag || !classOnForDepth(ds.depth[i])) continue;
       const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
       if (c.on) {
         const side = c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon));
@@ -1530,13 +1585,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (state.sep19) {
       const x = xOf(epi1985.lon), z = zOf(epi1985.lat);
       const side = c.on ? (c.dir === "ew" ? (zOf(c.lat) - z) : (x - xOf(c.lon))) : 1;
-      if (side >= 0) {
+      if (side >= 0 && classOnForDepth(hd.depth[main1985])) {
         const y = depthY(hd.depth[main1985], state.depthScale);
         tmpV.set(x, y, z).project(camera);
         if (tmpV.z > -1 && tmpV.z < 1) {
           const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
           const d = Math.hypot(sx - px, sy - py);
-          const focal = h / (2 * Math.tan(FOV * D2R / 2));
+          const focal = h / (2 * Math.tan(camera.fov * D2R / 2));
           const dist = camera.position.distanceTo(new THREE.Vector3(x, y, z));
           const r = Math.max(9, magDiameter(hd.mag[main1985]) * focal / Math.max(1, dist) * 0.55);
           if (d <= r && d - hd.mag[main1985] * 0.6 < bestScore) best = n;
@@ -1630,7 +1685,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     const topdown = state.viewName === "map" || state.viewName === "map1985";
     scaleEl.hidden = !topdown;
     if (topdown) {
-      const kmPerPx = 2 * view.dist * Math.tan(FOV * D2R / 2) / canvas.clientHeight;
+      const kmPerPx = 2 * view.dist * Math.tan(camera.fov * D2R / 2) / canvas.clientHeight;
       const nice = [2000, 1000, 500, 250, 200, 100, 50, 25, 10];
       const km = nice.find((d) => d / kmPerPx <= 140) || 10;
       scaleEl.style.width = (km / kmPerPx).toFixed(1) + "px";
@@ -1764,7 +1819,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function updateSep19Labels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     for (const it of sep19Items) {
-      if (!state.sep19) { it.el.style.display = "none"; continue; }
+      if (!state.sep19 || !classOnForDepth(it.depth)) { it.el.style.display = "none"; continue; }
       tmpV.set(it.x, depthY(it.depth, state.depthScale), it.z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) { it.el.style.display = "none"; continue; }
       const px = (tmpV.x * 0.5 + 0.5) * w + it.dx;
@@ -1793,6 +1848,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   updateClipPlane();
   updateCutUniforms();
   applyClipping();
+  updateVolcanoGlow();
   buildSlab();
   buildCutGrid();
   buildFrame();
@@ -1811,6 +1867,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       view.target.lerpVectors(tween.from.target, tween.to.target, e);
       view.dist = mix(tween.from.dist, tween.to.dist, e);
+      view.fov = mix(tween.from.fov, tween.to.fov, e);
       view.theta = mix(tween.from.theta, tween.to.theta, e);
       view.phi = mix(tween.from.phi, tween.to.phi, e);
       view.up.copy(tween.from.up).lerp(tween.to.up, e).normalize();
@@ -1828,7 +1885,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   requestAnimationFrame(frame);
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setRuptureTime, setSelected, setCut, setHistory, setSep19,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setSelected, setCut, setHistory, setSep19,
     setView, setViewFast, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake,
     state, view, LIFT_MAX,
   };

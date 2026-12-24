@@ -1,5 +1,5 @@
 {
- "retrieved": "2026-12-22",
+ "retrieved": "2026-12-24",
  "bounds": {
   "west": -118.0,
   "east": -86.0,
@@ -160,6 +160,19 @@
   },
   "shakemaps": {
    "count": 74
+  },
+  "eruptions": {
+   "count": 18,
+   "volcanoes": 5,
+   "hotIdx": [
+    13,
+    29,
+    34
+   ],
+   "warmIdx": [
+    9,
+    27
+   ]
   }
  },
  "featured": {

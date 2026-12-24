@@ -1,5 +1,5 @@
 {
- "retrieved_utc": "2026-12-22",
+ "retrieved_utc": "2026-12-24",
  "usgs": {
   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
   "params": {
@@ -25,6 +25,11 @@
  "gvp": {
   "url": "https://volcano.si.edu/",
   "layer": "Smithsonian_VOTW_Holocene_Volcanoes"
+ },
+ "gvp_eruptions": {
+  "url": "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows",
+  "layer": "Smithsonian_VOTW_Holocene_Eruptions",
+  "filter": "episodios que tocan 2000-2025"
  },
  "plates": {
   "url": "https://github.com/fraxen/tectonicplates",

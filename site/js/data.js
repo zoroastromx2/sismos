@@ -52,7 +52,7 @@ export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
 export async function loadData(progress) {
   const files = [
     ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"], ["mechs.json", "json"],
-    ["rupture.json", "json"], ["history1985.json", "json"],
+    ["rupture.json", "json"], ["history1985.json", "json"], ["eruptions.json", "json"],
     ["shakemaps.json", "json"], ["shakemaps_contours.json", "json"],
     ["shakemaps.bin", "arrayBuffer"],
     ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["terrain.bin", "arrayBuffer"],
@@ -65,7 +65,7 @@ export async function loadData(progress) {
     progress(++done / files.length);
     return value;
   };
-  const [meta, events, layers, mechs, rupture, history, shakeMeta, shakeContours, shkBuf, qb, sb, tb] =
+  const [meta, events, layers, mechs, rupture, history, erupRaw, shakeMeta, shakeContours, shkBuf, qb, sb, tb] =
     await Promise.all(files.map(([n, t]) => get(n, t)));
   const n = meta.count;
   const q = new DataView(qb);
@@ -118,6 +118,9 @@ export async function loadData(progress) {
     const v = slabArr[r * sm.cols + c];
     return v === -32768 ? null : v / 10;
   };
+  const erupList = erupRaw.list || [];
+  const erupByVolcano = {};
+  for (const e of erupList) (erupByVolcano[e.v] ||= []).push(e);
   return {
     meta, n, lon, lat, depth, mag, time,
     ids: events.ids, places: events.places, magTypes: events.magTypes,
@@ -127,5 +130,6 @@ export async function loadData(progress) {
     mechCell: new Map(mechs.entries.map((e, k) => [e.i, k])), rupture,
     history: historyData,
     shakemaps: { events: shakeMeta.events, contours: shakeContours, grid: new Int8Array(shkBuf) },
+    eruptions: { list: erupList, byVolcano: erupByVolcano },
   };
 }

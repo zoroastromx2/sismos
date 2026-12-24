@@ -220,6 +220,7 @@ optgroup, option { background: #0b1218; color: var(--ink); }
 .vstates i.hot { background: #ff5a26; box-shadow: 0 0 5px #ff5a26; }
 .vstates i.warm { background: #b06a45; }
 .vstates b { color: var(--soft); font-weight: 600; }
+.vstates + .lg-note { margin-top: 6px; }
 .shake-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 7px; }
 .shake-legend span { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--soft); }
 .shake-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; box-shadow: 0 0 0 1px #0008; }
@@ -246,7 +247,15 @@ optgroup, option { background: #0b1218; color: var(--ink); }
   border: 2px solid var(--accent); border-radius: 50%;
   box-shadow: 0 0 0 2px #0008, inset 0 0 0 2px #0006, 0 0 14px #ffd07a66;
 }
-.big-marks { position: absolute; left: 0; right: 0; top: 0; height: 24px; pointer-events: none; z-index: 2; }
+.big-marks { position: absolute; left: 0; right: 0; top: 0; height: 24px; pointer-events: none; z-index: 3; }
+.erupt-marks { position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none; z-index: 2; }
+.erupt-marks button {
+  position: absolute; top: 1px; height: 3px; min-width: 4px; padding: 0; border-radius: 2px;
+  background: #ff9a5c; opacity: .9; pointer-events: auto; box-shadow: 0 0 0 1px #0b1218aa;
+}
+.erupt-marks button::after { content: ""; position: absolute; inset: -3px 0; }
+.erupt-marks button.ongoing { background: #ff5a26; box-shadow: 0 0 5px #ff5a2688, 0 0 0 1px #0b1218aa; }
+.erupt-marks button:hover, .erupt-marks button:focus-visible { background: #fff; opacity: 1; }
 .big-marks button {
   position: absolute; top: 50%; transform: translate(-50%, -50%); padding: 0; border-radius: 50%;
   background: var(--accent); border: 1.5px solid #0b1218; cursor: pointer; pointer-events: auto;
@@ -306,15 +315,24 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 18px; ma
 output { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 input[type="range"]:disabled { opacity: .4; cursor: default; }
 .legend .lg-title { font-size: 11.5px; color: var(--soft); margin: 0 0 7px; }
-.legend-depth { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-.legend-depth li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink); }
+.legend .lg-note + .lg-note { margin-top: 4px; }
+.legend .lg-note + .lg-title { margin-top: 10px; }
+.legend-depth { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.legend-depth li { display: block; }
+.legend-depth button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 4px; border-radius: 6px;
+  font-size: 12px; color: var(--ink); text-align: left;
+}
+.legend-depth button:hover { background: #ffffff0d; }
+.legend-depth button[aria-pressed="false"] { color: var(--muted); }
+.legend-depth button[aria-pressed="false"] .dot { opacity: .3; box-shadow: none; }
 .legend-depth .dot {
   width: 12px; height: 12px; border-radius: 50%; flex: none;
   box-shadow: 0 0 0 1px #0009, inset -2px -2px 3px #0006;
 }
 .legend-depth .count { margin-left: auto; color: var(--muted); font-size: 11.5px; }
-.legend-depth li.zero { color: var(--muted); }
-.legend-depth li.zero .dot { opacity: .35; }
+.legend-depth button.zero { color: var(--muted); }
+.legend-depth button.zero .dot { opacity: .35; }
 .legend-mag { display: flex; align-items: flex-end; gap: 14px; height: 48px; margin-bottom: 8px; padding-left: 3px; }
 .legend-mag span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; font-size: 10.5px; color: var(--muted); line-height: 1; }
 .legend-mag i {
@@ -350,9 +368,11 @@ input[type="range"]:disabled { opacity: .4; cursor: default; }
 #play { min-width: 108px; }
 #play[aria-pressed="true"] { color: var(--accent); border-color: #ffd07a66; }
 #time-label { margin-left: auto; font-size: 12px; color: var(--soft); white-space: nowrap; }
+.count-label { font-size: 12px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tl-bar { position: relative; padding-top: 2px; }
 #hist { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 24px; pointer-events: none; }
-#hist-path { fill: #ffd07a55; }
+#hist-total { fill: #ffd07a2b; }
+#hist-path { fill: #ffd07a80; }
 .tl-bar input[type="range"] { position: relative; display: block; margin-top: 15px; z-index: 1; }
 .ticks { position: relative; height: 14px; margin-top: 1px; }
 .ticks span { position: absolute; top: 1px; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
