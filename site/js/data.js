@@ -27,6 +27,9 @@ export function cutExtent(azDeg) {
   const [nx, nz] = cutNormal(azDeg);
   return Math.abs(nx) * HALF_X + Math.abs(nz) * HALF_Z;
 }
+export function cutLimit(azDeg) {
+  return Math.max(1, Math.floor(cutExtent(azDeg) - 5));
+}
 export function cutGeometry(azDeg, offset) {
   const [nx, nz] = cutNormal(azDeg);
   const tx = -nz, tz = nx;
@@ -70,14 +73,15 @@ export const magDiameter = m => 16 + Math.max(0, m - 4.5) * 12;
 const nf = new Intl.NumberFormat("es-MX");
 export const fmtInt = n => nf.format(n);
 
-export const fmtDate = t => new Intl.DateTimeFormat("es-MX", {
+const dfDate = new Intl.DateTimeFormat("es-MX", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-}).format(toDate(t)).replace(".", "");
-
-export const fmtDateTime = t => new Intl.DateTimeFormat("es-MX", {
+});
+const dfDateTime = new Intl.DateTimeFormat("es-MX", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   hourCycle: "h23", timeZone: "UTC",
-}).format(toDate(t)).replace(".", "") + " UTC";
+});
+export const fmtDate = t => dfDate.format(toDate(t)).replace(".", "");
+export const fmtDateTime = t => dfDateTime.format(toDate(t)).replace(".", "") + " UTC";
 
 export const prettyVolcanoName = n => {
   const k = n.indexOf(", ");
@@ -87,9 +91,8 @@ export const prettyVolcanoName = n => {
 export async function loadData(progress) {
   const files = [
     ["scene.json", "json"], ["events.json", "json"], ["layers.json", "json"], ["mechs.json", "json"],
-    ["ruptures.json", "json"], ["pager.json", "json"], ["history1985.json", "json"], ["eruptions.json", "json"],
-    ["shakemaps.json", "json"], ["shakemaps_contours.json", "json"],
-    ["shakemaps.bin", "arrayBuffer"],
+    ["ruptures.json", "json"], ["rupture_us2000ahv0.json", "json"], ["pager.json", "json"],
+    ["history1985.json", "json"], ["eruptions.json", "json"], ["shakemaps.json", "json"],
     ["quakes.bin", "arrayBuffer"], ["slab.bin", "arrayBuffer"], ["slab_thk.bin", "arrayBuffer"],
     ["terrain.bin", "arrayBuffer"],
   ];
@@ -101,8 +104,8 @@ export async function loadData(progress) {
     progress(++done / files.length);
     return value;
   };
-  const [meta, events, layers, mechs, rupRaw, pagerRaw, history, erupRaw, shakeMeta, shakeContours,
-    shkBuf, qb, sb, thkb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
+  const [meta, events, layers, mechs, rupMeta, tehuRup, pagerRaw, history, erupRaw, shakeMeta,
+    qb, sb, thkb, tb] = await Promise.all(files.map(([n, t]) => get(n, t)));
   const n = meta.count;
   const q = new DataView(qb);
   const lon = new Float32Array(n), lat = new Float32Array(n), depth = new Float32Array(n);
@@ -158,19 +161,48 @@ export async function loadData(progress) {
   const erupList = erupRaw.list || [];
   const erupByVolcano = {};
   for (const e of erupList) (erupByVolcano[e.v] ||= []).push(e);
-  const models = rupRaw.models || [];
-  const rupture = models.find((m) => m.id === "us2000ahv0") || models[0];
+  const rupModels = rupMeta.models || [];
+  const ruptureCache = new Map([[tehuRup.id, tehuRup]]);
+  const loadRuptureModel = async (id) => {
+    if (ruptureCache.has(id)) return ruptureCache.get(id);
+    const res = await fetch("data/rupture_" + id + ".json");
+    if (!res.ok) throw new Error("No se pudo cargar la ruptura " + id + " (" + res.status + ")");
+    const model = await res.json();
+    ruptureCache.set(id, model);
+    return model;
+  };
+  const shakemaps = { events: shakeMeta.events, grid: null, contours: null };
+  let shakePromise = null;
+  shakemaps.load = () => {
+    if (shakemaps.grid) return Promise.resolve(shakemaps);
+    if (!shakePromise) {
+      const getRes = async (name) => {
+        const res = await fetch("data/" + name);
+        if (!res.ok) throw new Error("No se pudo cargar data/" + name + " (" + res.status + ")");
+        return res;
+      };
+      shakePromise = Promise.all([
+        getRes("shakemaps.bin").then((r) => r.arrayBuffer()),
+        getRes("shakemaps_contours.json").then((r) => r.json()),
+      ]).then(([buf, contours]) => {
+        shakemaps.grid = new Int8Array(buf);
+        shakemaps.contours = contours;
+        return shakemaps;
+      }).catch((err) => { shakePromise = null; throw err; });
+    }
+    return shakePromise;
+  };
   return {
     meta, n, lon, lat, depth, mag, time,
     ids: events.ids, places: events.places, magTypes: events.magTypes,
     slab: slabArr, slabThk, terrain, elevAt, slabDepthAt,
     volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
     mechs, mechByEvent: new Map(mechs.entries.map((e) => [e.i, e])),
-    mechCell: new Map(mechs.entries.map((e, k) => [e.i, k])), rupture,
-    ruptures: { models, byEvent: new Map(models.map((m) => [m.i, m])) },
+    mechCell: new Map(mechs.entries.map((e, k) => [e.i, k])), rupture: tehuRup,
+    ruptures: { models: rupModels, byEvent: new Map(rupModels.map((m) => [m.i, m])), loadModel: loadRuptureModel },
     pager: pagerRaw.events || {},
     history: historyData,
-    shakemaps: { events: shakeMeta.events, contours: shakeContours, grid: new Int8Array(shkBuf) },
+    shakemaps,
     eruptions: { list: erupList, byVolcano: erupByVolcano },
   };
 }

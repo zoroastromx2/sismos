@@ -23,10 +23,10 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   2003), Etiquetas, Mecanismos, Nombres de volcanes (rótulos opcionales con
   antisolapamiento, ordenados por altura) y línea de costa.
 - **Controles:** profundidad ×1 / ×2 (transición suave en los primeros 100 km),
-  levantar superficie (0–120 km), corte vertical con dirección libre (azimut
-  0–175°) y posición ajustable, más un tirador arrastrable sobre el corte en la
-  vista Mapa; rejilla de 100 km en profundidad / 200 km a lo largo y escala de
-  profundidad (100–400 km) en el corte, vistas 3D, Mapa y Sección.
+  levantar superficie (0–120 km), corte vertical con lado conservado en azimut
+  libre (0–175°) y posición ajustable, más un tirador arrastrable sobre el corte
+  en la vista Mapa; rejilla de 100 km en profundidad / 200 km a lo largo y escala
+  de profundidad (100–400 km) en el corte, vistas 3D, Mapa y Sección.
 - **Mecanismos focales:** capa opcional con bolas de playa de esfera completa
   (evaluadas con el tensor de momento del USGS y la orientación de la cámara)
   para los 98 sismos de M 6+; la ficha muestra la esfera inferior impresa
@@ -35,7 +35,8 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
 - **Sacudida (ShakeMap):** al seleccionar un sismo M 6+ con ShakeMap del USGS
   (74 de 98) se pinta la intensidad de Mercalli sobre tierra y contornos finos
   sobre el mar, con leyenda de colores e intensidad máxima en tierra en la
-  ficha. Capa «Sacudida» activada por defecto en Capas.
+  ficha. Capa «Sacudida» activada por defecto en Capas. La grilla y los contornos
+  se cargan bajo demanda la primera vez que se selecciona un sismo con ShakeMap.
 - **Población expuesta (PAGER):** en la ficha de los 46 sismos M 6+ con producto
   `losspager` del USGS se muestra el nivel de alerta (verde, amarilla, naranja o
   roja), el MMI máximo y la población expuesta por banda de sacudida (III–IV,
@@ -47,6 +48,8 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   Acapulco y 2022 Michoacán), con selector de evento en el panel y acceso desde
   la ficha del sismo; la cámara encuadra el modelo elegido y la animación
   enciende cada parche al iniciar su deslizamiento (máximo y duración propios).
+  Tehuantepec 2017 se carga al inicio (para el capítulo 10); los otros 8 modelos
+  se cargan bajo demanda al elegirlos.
 - **Historia:** 10 capítulos temáticos, un capítulo especial sobre el M 8.0 del
   19 de septiembre de 1985 (con su propia serie histórica, línea
   epicentro–Ciudad de México y línea de tiempo «sep 1985»), un capítulo sobre
@@ -119,14 +122,18 @@ USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 `site/data/*` y `data/raw/sources.json`, y comprueba la integridad de los datos
 (conteos, formas de las rejillas, eventos destacados). La construcción se hace
 en un directorio temporal y solo reemplaza `site/data/` si todo pasa; los crudos
-truncados o ilegibles se rechazan y se vuelven a descargar. Pruebas:
-`python scripts/test_build_data.py` y `node --test scripts/test_math.mjs`.
+truncados o ilegibles se rechazan y se vuelven a descargar. La fecha de consulta
+(`retrieved`) se conserva mientras no haya descargas nuevas y `built` registra
+cada compilación. Pruebas: `python scripts/test_build_data.py` (con el Python de
+QGIS), `node --test scripts/test_math.mjs` y `node --test scripts/test_app_smoke.mjs`
+(esta última usa Chrome/Chromium headless si está instalado). El workflow de Pages
+ejecuta `node --check`, ambas pruebas Node y valida todos los JSON de `site/data/`.
 
 ## Datos y método
 
 | Fuente | Uso | Nota |
 | --- | --- | --- |
-| USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-22 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
+| USGS ComCat FDSN | catálogo sísmico | consulta 2026-12-24 UTC; `eventtype=earthquake`; magnitudes mezclan tipos (mb, mww, mw…) |
 | USGS detalles de evento | mecanismos focales y rupturas finitas | tensores de momento M 6+; 9 modelos `FFM.geojson` (3,184 parches en total; Tehuantepec 192 parches) |
 | USGS PAGER | población expuesta | 46 sismos M 6+ con producto `losspager` (`json/exposures.json` o `exposure.xml`) |
 | USGS ShakeMap | sacudida (MMI) | grilla MMI de baja resolución + contornos `cont_mmi.json` de 74 sismos M 6+ |

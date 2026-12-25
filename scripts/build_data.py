@@ -37,6 +37,7 @@ MINMAG = 4.5
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 UA = {"User-Agent": "sismos-mx-build/1.0 (github pages map)"}
+DOWNLOADED = []
 
 
 def write_atomic(path, data):
@@ -70,7 +71,7 @@ def cache_ok(path, suffix=None):
             ds = None
         elif suffix == ".xyz":
             lines = path.read_text(encoding="utf-8").splitlines()
-            if len(lines) < 100000:
+            if len(lines) < 300000:
                 return False
             for line in (lines[0], lines[-1]):
                 a = line.split(",")
@@ -97,6 +98,7 @@ def ensure_raw(url, path, params=None, force=False, timeout=240):
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
+    DOWNLOADED.append(path.relative_to(ROOT).as_posix())
     return path
 
 
@@ -190,6 +192,7 @@ def build_slab(force):
     r1 = int(round((27.0 - 14.0) / 0.05)) + 1
     crop = grid[:r1, :c1].copy()
     crop_thk = thk[:r1, :c1].copy()
+    assert np.array_equal(crop != -32768, crop_thk != -32768), "máscaras de profundidad y espesor distintas"
     valid = crop[crop != -32768].astype(np.float32) / 10.0
     valid_thk = crop_thk[crop_thk != -32768].astype(np.float32) / 10.0
     max_depth = float(valid.max()) if valid.size else 0.0
@@ -198,7 +201,7 @@ def build_slab(force):
     print(f"  losa: {crop.shape[1]}x{crop.shape[0]} celdas, {valid.size} válidas, prof. máx {max_depth:.1f} km, "
           f"espesor {valid_thk.min():.1f}-{valid_thk.max():.1f} km")
     return {"lon0": -113.0, "lat0": 27.0, "step": 0.05, "cols": int(crop.shape[1]),
-            "rows": int(crop.shape[0]), "maxDepth": round(max_depth, 1),
+            "rows": int(crop.shape[0]), "maxDepth": round(max_depth, 1), "validCells": int(valid.size),
             "thkMin": round(float(valid_thk.min()), 1), "thkMax": round(float(valid_thk.max()), 1)}
 
 
@@ -466,7 +469,12 @@ def build_ruptures(rows, force):
               f"slip máx {max_slip:.2f} m, duración {duration:.1f} s")
     models.sort(key=lambda m: (m["time"], m["id"]))
     assert len(models) >= 8, f"faltan modelos de ruptura: {len(models)}"
-    (OUT / "ruptures.json").write_text(json.dumps({"models": models}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    metas = []
+    for m in models:
+        full = json.dumps(m, ensure_ascii=False, separators=(",", ":"))
+        (OUT / f"rupture_{m['id']}.json").write_text(full, encoding="utf-8")
+        metas.append({k: v for k, v in m.items() if k != "patches"} | {"patchCount": len(m["patches"])})
+    (OUT / "ruptures.json").write_text(json.dumps({"models": metas}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (OUT / "rupture.json").unlink(missing_ok=True)
     tehu = next(m for m in models if m["id"] == "us2000ahv0")
     summary = {k: tehu[k] for k in ("mag", "strike", "dip", "rake", "lengthKm", "widthKm", "depthTopKm",
@@ -794,6 +802,7 @@ def build_history(force):
 
 def build_outputs(force):
     RAW.mkdir(parents=True, exist_ok=True)
+    DOWNLOADED.clear()
     print("Construyendo datos de Bajo México")
     rows = build_quakes(force)
     slab = build_slab(force)
@@ -806,7 +815,13 @@ def build_outputs(force):
     rupture = build_ruptures(rows, force)
     pager = build_pager(rows, force)
     history1985 = build_history(force)
-    retrieved = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    built = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    prev_retrieved = None
+    try:
+        prev_retrieved = json.loads((RAW / "sources.json").read_text(encoding="utf-8")).get("retrieved_utc")
+    except Exception:
+        pass
+    retrieved = built if DOWNLOADED or not prev_retrieved else prev_retrieved
 
     mags = np.array([r[2] for r in rows])
     depths = np.array([r[3] for r in rows])
@@ -920,6 +935,7 @@ def build_outputs(force):
     assert sum(counts_edges(depths).values()) == len(rows), "las clases de profundidad no suman el total"
     assert facts["shallow"]["ge300"] == 0, "hay sismos de 300 km o más: revisar la historia"
     assert slab["cols"] == 541 and slab["rows"] == 261 and slab["maxDepth"] > 0, "losa inesperada"
+    assert slab.get("validCells", 0) >= 22000, f"cobertura de losa insuficiente: {slab.get('validCells')}"
     assert slab.get("thkMax", 0) > 20 and (OUT / "slab_thk.bin").stat().st_size == (OUT / "slab.bin").stat().st_size, "espesor de losa inesperado"
     assert terrain["cols"] == 641 and terrain["rows"] == 381, "terreno inesperado"
     assert len(volcanoes) == 46, f"volcanes inesperados: {len(volcanoes)}"
@@ -946,6 +962,7 @@ def build_outputs(force):
 
     scene = {
         "retrieved": retrieved,
+        "built": built,
         "bounds": {"west": WEST, "east": EAST, "south": SOUTH, "north": NORTH},
         "start": START, "end": END, "magMin": MINMAG,
         "count": len(rows),
@@ -955,6 +972,7 @@ def build_outputs(force):
     (OUT / "scene.json").write_text(json.dumps(scene, ensure_ascii=False, indent=1), encoding="utf-8")
     sources = {
         "retrieved_utc": retrieved,
+        "built_utc": built,
         "usgs": {"url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
                  "params": {"starttime": START, "endtime": END, "minmagnitude": MINMAG,
                             "minlatitude": SOUTH, "maxlatitude": NORTH,

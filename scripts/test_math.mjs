@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  HALF_X, HALF_Z, zOf, cutNormal, cutExtent, cutGeometry, depthClass, depthY,
+  HALF_X, HALF_Z, zOf, cutNormal, cutExtent, cutLimit, cutGeometry, depthClass, depthY,
 } from "../site/js/data.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
@@ -36,6 +36,11 @@ test("cutGeometry returns a valid chord inside the block", () => {
   }
   assert.equal(cutGeometry(0, HALF_Z + 1), null);
   assert.ok(cutGeometry(0, HALF_Z - 1));
+  for (const az of [0, 45, 120, 175]) {
+    assert.ok(cutLimit(az) < cutExtent(az));
+    assert.ok(cutGeometry(az, cutLimit(az)));
+    assert.ok(cutGeometry(az, -cutLimit(az)));
+  }
 });
 
 test("depth classes and x1/x2 mapping", () => {

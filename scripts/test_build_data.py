@@ -127,13 +127,22 @@ class BuildAtomicTest(unittest.TestCase):
         models = json.loads((data_dir / "ruptures.json").read_text(encoding="utf-8"))["models"]
         self.assertEqual(len(models), 9)
         self.assertIn("us2000ahv0", {m["id"] for m in models})
+        total = 0
         for m in models:
-            self.assertTrue(m["patches"])
-            self.assertGreater(m["maxSlip"], 0)
-            self.assertGreater(m["duration"], 0)
+            self.assertNotIn("patches", m)
+            self.assertGreater(m["patchCount"], 0)
+            full = json.loads((data_dir / f"rupture_{m['id']}.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(full["patches"]), m["patchCount"])
+            self.assertGreater(full["maxSlip"], 0)
+            self.assertGreater(full["duration"], 0)
+            total += m["patchCount"]
+        self.assertEqual(total, 3184)
         pager = json.loads((data_dir / "pager.json").read_text(encoding="utf-8"))["events"]
         self.assertEqual(len(pager), 46)
         self.assertEqual({v["src"] for v in pager.values()}, {"json", "xml"})
+        scene = json.loads((data_dir / "scene.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(scene["slab"]["validCells"], 22000)
+        self.assertIn("built", scene)
 
 
 if __name__ == "__main__":

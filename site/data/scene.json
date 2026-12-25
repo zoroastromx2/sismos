@@ -1,5 +1,6 @@
 {
  "retrieved": "2026-12-24",
+ "built": "2026-12-25",
  "bounds": {
   "west": -118.0,
   "east": -86.0,
@@ -17,6 +18,7 @@
   "cols": 541,
   "rows": 261,
   "maxDepth": 393.8,
+  "validCells": 22360,
   "thkMin": 24.4,
   "thkMax": 59.1
  },

@@ -3,7 +3,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import {
   HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf, lonOf, latOf,
-  depthY, magDiameter, cutNormal, cutExtent, cutGeometry, prettyVolcanoName,
+  depthY, magDiameter, cutNormal, cutExtent, cutLimit, cutGeometry, prettyVolcanoName,
 } from "./data.js";
 
 const FOV = 32;
@@ -302,6 +302,15 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     t1: 1e9,
   };
 
+  let needsRender = true, rafPending = false;
+  function requestRender() {
+    needsRender = true;
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(frame);
+    }
+  }
+
   const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
   const clipPlanesOn = [clipPlane];
   const clippedMats = [];
@@ -414,8 +423,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   let shakeIdx = -1;
   function applyShake() {
     const ev = state.layers.shaking && shakeIdx >= 0 ? data.shakemaps?.events?.[String(shakeIdx)] : null;
-    if (!ev) { shakeMesh.visible = false; shakeLines.visible = false; return; }
-    const grid = data.shakemaps.grid;
+    const grid = data.shakemaps?.grid;
+    if (!ev || !grid) { shakeMesh.visible = false; shakeLines.visible = false; return; }
     const { offset, cols, rows, x0, y0, dx, dy } = ev;
     const sample = (lo, la) => {
       const fx = (lo - x0) / dx, fy = (la - y0) / dy;
@@ -466,6 +475,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function setShake(i) {
     shakeIdx = i == null ? -1 : i;
     applyShake();
+    requestRender();
   }
 
   // línea de costa (queda a nivel del mar cuando se levanta la superficie)
@@ -790,13 +800,15 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
               cpos.push(xOf(cross[q][0]), y, zOf(cross[q][1]), xOf(cross[q + 1][0]), y, zOf(cross[q + 1][1]));
             }
           }
-          // borde del modelo (celdas válidas junto a celdas sin dato): contorno del límite
-          const nb = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]];
-          for (let e = 0; e < 4; e++) {
-            const [nr, nc] = nb[e];
-            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && valid(nr, nc)) continue;
-            const a = corners[e], b = corners[(e + 1) % 4];
-            epos.push(xOf(a[0]), depthY(a[2], k) + 0.8, zOf(a[1]), xOf(b[0]), depthY(b[2], k) + 0.8, zOf(b[1]));
+          // borde del modelo (una sola vez, no por cada nivel de contorno)
+          if (L === levels[0]) {
+            const nb = [[r - 1, c], [r, c + 1], [r + 1, c], [r, c - 1]];
+            for (let e = 0; e < 4; e++) {
+              const [nr, nc] = nb[e];
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && valid(nr, nc)) continue;
+              const a = corners[e], b = corners[(e + 1) % 4];
+              epos.push(xOf(a[0]), depthY(a[2], k) + 0.8, zOf(a[1]), xOf(b[0]), depthY(b[2], k) + 0.8, zOf(b[1]));
+            }
           }
         }
       }
@@ -1149,6 +1161,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function setRuptureModel(model) {
     buildRuptureGeometry(model);
     rupUniforms.uNow.value = model ? model.duration + 2 : 1e9;
+    requestRender();
   }
   setRuptureModel(data.rupture);
 
@@ -1401,8 +1414,9 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     dirtyView = false;
     refreshVisibility();
     const to = presetPose(name);
-    if (!fly || matchMedia("(prefers-reduced-motion: reduce)").matches) { tween = null; applyPose(to); return; }
+    if (!fly || matchMedia("(prefers-reduced-motion: reduce)").matches) { tween = null; applyPose(to); requestRender(); return; }
     tween = { from: snapshot(), to, t0: performance.now(), dur: 850 };
+    requestRender();
   }
 
   // ------------------------------------------------------------- API de estado
@@ -1429,8 +1443,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     overlay1985.visible = state.sep19;
     overlay1985.material.depthTest = !topdown;
     applySlabVisibility();
-    applyShake();
     updateStem();
+    requestRender();
   }
   function setHistory(on) {
     state.history = !!on;
@@ -1445,6 +1459,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   function setLayers(patch) {
     Object.assign(state.layers, patch);
+    if ("shaking" in patch) applyShake();
     refreshVisibility();
   }
   function setLift(km) {
@@ -1462,26 +1477,30 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     buildFrame();
     refreshVisibility();
     if (state.viewName === "section" && !dirtyView) setView("section", { fly: false });
-    renderer.render(scene, camera);
+    requestRender();
   }
   function setTime(t0, t1) {
     state.t0 = t0; state.t1 = t1;
     shared.uT0.value = t0; shared.uT1.value = t1;
     updateStem();
     updateVolcanoGlow();
+    requestRender();
   }
   function setMinMag(m) {
     state.minMag = m;
     shared.uMinMag.value = m;
     updateStem();
+    requestRender();
   }
   function setClassOn(arr) {
     state.classOn = [0, 1, 2, 3].map((k) => (arr[k] ? 1 : 0));
     shared.uClassOn.value.set(state.classOn[0], state.classOn[1], state.classOn[2], state.classOn[3]);
     updateStem();
+    requestRender();
   }
   function setRuptureTime(t) {
     rupUniforms.uNow.value = t;
+    requestRender();
   }
   function setSelected(i) {
     state.selected = i == null ? -1 : i;
@@ -1504,6 +1523,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       selPoint.visible = false;
     }
     updateStem();
+    requestRender();
   }
   function updateCutUniforms() {
     const c = state.cut;
@@ -1521,8 +1541,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     }
     if (p.az != null) p.az = ((p.az % 360) + 360) % 360;
     if (p.offset != null) {
-      const ext = cutExtent(p.az ?? state.cut.az);
-      p.offset = clamp(p.offset, -ext, ext);
+      const lim = cutLimit(p.az ?? state.cut.az);
+      p.offset = clamp(p.offset, -lim, lim);
     }
     Object.assign(state.cut, p);
     updateClipPlane();
@@ -1533,6 +1553,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     applySlabVisibility();
     updateStem();
     if (state.cut.on && state.viewName === "section" && !dirtyView) setView("section", { fly: false });
+    requestRender();
   }
   // ------------------------------------------------------------- controles
   const pointers = new Map();
@@ -1624,11 +1645,12 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
         view.phi = clamp(view.phi + dy * 0.0042, 0.001, Math.PI - 0.03);
         if (view.phi > 0.04) view.up.copy(UP_Y);
       }
+      requestRender();
     } else if (pointers.size === 2 && dragMode === "pinch") {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchDist > 0) view.dist = clamp(view.dist * pinchDist / Math.max(1, d), camera.fov < 10 ? 4000 : 300, camera.fov < 10 ? 300000 : 30000);
-      pinchDist = d; tween = null; dirtyView = true; onUserMove?.();
+      pinchDist = d; tween = null; dirtyView = true; onUserMove?.(); requestRender();
     }
   }
   function onPointerUp(e) {
@@ -1656,6 +1678,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       camera.fov < 10 ? 4000 : 250,
       camera.fov < 10 ? 300000 : 30000,
     );
+    requestRender();
   }
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
@@ -1766,6 +1789,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
   function setSelectedVolcano(i) {
     volcanoSel = i == null ? -1 : i;
+    requestRender();
   }
   function updateVolcanoPin() {
     if (volcanoSel < 0 || !state.layers.volcanoes) { vpin.hidden = true; return; }
@@ -1962,6 +1986,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     camera.updateProjectionMatrix();
     shared.uViewportH.value = renderer.domElement.height;
     if (!dirtyView) applyPose(presetPose(state.viewName));
+    requestRender();
   }
   new ResizeObserver(resize).observe(stage);
 
@@ -1979,7 +2004,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   updateCamera();
 
   function frame(now) {
-    requestAnimationFrame(frame);
+    rafPending = false;
     if (tween) {
       const k = clamp((now - tween.t0) / tween.dur, 0, 1);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -1990,18 +2015,23 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       view.phi = mix(tween.from.phi, tween.to.phi, e);
       view.up.copy(tween.from.up).lerp(tween.to.up, e).normalize();
       if (k >= 1) tween = null;
+      needsRender = true;
     }
-    updateCamera();
-    updateLabels();
-    updateDepthLabels();
-    updateSep19Labels();
-    updateVolcanoLabels();
-    updateVolcanoPin();
-    updateCompassScale();
-    updateCutGrip();
-    renderer.render(scene, camera);
+    if (needsRender) {
+      needsRender = false;
+      updateCamera();
+      updateLabels();
+      updateDepthLabels();
+      updateSep19Labels();
+      updateVolcanoLabels();
+      updateVolcanoPin();
+      updateCompassScale();
+      updateCutGrip();
+      renderer.render(scene, camera);
+    }
+    if (tween) requestRender();
   }
-  requestAnimationFrame(frame);
+  requestRender();
 
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setRuptureModel,
