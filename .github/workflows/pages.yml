@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Pruebas y validación
         run: |
+          node --check site/js/i18n.js
           node --check site/js/data.js
           node --check site/js/scene.js
           node --check site/js/story.js

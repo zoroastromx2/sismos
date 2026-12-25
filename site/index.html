@@ -3,30 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bajo México · Sismos y profundidad</title>
-<meta name="description" content="Sismos de magnitud 4.5 y más, 2000–2025, en México y Centroamérica, a la profundidad donde comenzaron. Bloque 3D interactivo con datos del USGS, Slab2 y GMRT.">
+<title data-i18n="meta.title">Bajo México · Sismos y profundidad</title>
+<meta name="description" content="Sismos de magnitud 4.5 y más, 2000–2025, en México y Centroamérica, a la profundidad donde comenzaron. Bloque 3D interactivo con datos del USGS, Slab2 y GMRT." data-i18n-content="meta.description">
 <meta name="theme-color" content="#080d12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23080d12'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ec8734'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffe8bd'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<script type="module">
+import { initLanguage, applyStatic } from "./js/i18n.js";
+initLanguage();
+applyStatic();
+</script>
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <a class="brand" href="./">Sismos de México</a>
-    <nav aria-label="Enlaces">
-      <button id="reset-map" type="button" title="Volver al inicio">Reiniciar</button>
-      <a href="#fuentes">Fuentes y método</a>
-      <button id="export" type="button" title="Descargar la vista actual como PNG">Descargar imagen</button>
+    <a class="brand" href="./">Bajo México</a>
+    <nav aria-label="Enlaces" data-i18n-aria-label="nav.label">
+      <button id="reset-map" type="button" title="Volver al inicio" data-i18n="nav.reset" data-i18n-title="nav.resetTitle">Reiniciar</button>
+      <a href="#fuentes" data-i18n="nav.sources">Fuentes y método</a>
+      <button id="export" type="button" title="Descargar la vista actual como PNG" data-i18n="nav.export" data-i18n-title="nav.exportTitle">Descargar imagen</button>
       <a href="https://github.com/zoroastromx2/sismos" target="_blank" rel="noopener">GitHub</a>
+      <div class="lang-switch" role="group" aria-label="Idioma" data-i18n-aria-label="lang.label">
+        <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      </div>
     </nav>
   </header>
 
   <main>
-    <aside id="story" aria-label="Historia">
+    <aside id="story" aria-label="Historia" data-i18n-aria-label="story.label">
       <div class="story-head">
-        <p class="overline">Sismos de México · 2000–2025</p>
+        <p class="overline" data-i18n="story.overline">Sismos de México · 2000–2025</p>
         <h1>Bajo México</h1>
-        <p class="lede">Sismos de magnitud 4.5 y más, 2000–2025, a la profundidad donde comenzaron.</p>
+        <p class="lede" data-i18n="story.lede">Sismos de magnitud 4.5 y más, 2000–2025, a la profundidad donde comenzaron.</p>
       </div>
       <section class="chapter" aria-live="polite">
         <p id="ch-kicker" class="kicker"></p>
@@ -35,100 +44,100 @@
         <ul id="ch-facts" class="facts"></ul>
       </section>
       <div class="chnav">
-        <button id="prev" type="button" aria-label="Capítulo anterior" title="Capítulo anterior">←</button>
-        <div id="pips" class="pips" aria-label="Capítulos"></div>
-        <button id="next" type="button" aria-label="Capítulo siguiente" title="Capítulo siguiente">→</button>
+        <button id="prev" type="button" aria-label="Capítulo anterior" title="Capítulo anterior" data-i18n-aria-label="story.prevTitle" data-i18n-title="story.prevTitle">←</button>
+        <div id="pips" class="pips" aria-label="Capítulos" data-i18n-aria-label="story.pipsLabel"></div>
+        <button id="next" type="button" aria-label="Capítulo siguiente" title="Capítulo siguiente" data-i18n-aria-label="story.nextTitle" data-i18n-title="story.nextTitle">→</button>
       </div>
       <details class="notes">
-        <summary>Cómo leer el mapa</summary>
-        <p>Cada esfera marca dónde comenzó un sismo: su epicentro a la profundidad hipocentral. El color indica la profundidad bajo el nivel del mar y el tamaño, la magnitud reportada por el catálogo (que mezcla tipos de magnitud). Los puntos tenues son sismos ocultos bajo el relieve; «Levantar superficie» o desactivar «Tierra» los deja a la vista.</p>
-        <p>El corte es un plano vertical: el deslizador elige el lado que se conserva (azimut 0–175°), quita el lado opuesto del bloque y muestra los sismos de los 150 km posteriores al plano en color pleno; los más lejanos se atenúan. «Sección» mira de frente al corte y «Mapa» mira desde arriba con el norte hacia arriba y perspectiva casi ortográfica; en la vista Mapa puedes arrastrar el tirador del corte para desplazarlo. La rejilla del corte va cada 100 km de profundidad y 200 km a lo largo. En la leyenda, haz clic en una clase de profundidad para ocultarla o mostrarla; su conteo sigue la línea de tiempo y el filtro de magnitud.</p>
-        <p>La superficie es relieve GMRT exagerado seis veces; la profundidad es real o el doble con «Profundidad ×2», con una transición suave en los primeros 100 km. La losa es el modelo Slab2 (región Central America) con espesor (cara inferior y borde tramados) y contornos cada 50 km; no incluye un modelo propio para la placa Rivera. Los conos son volcanes activos en el Holoceno según el Smithsonian y no están a escala; su brillo marca erupciones en la fecha de la línea de tiempo (GVP) y las barras naranjas de la línea de tiempo indican episodios eruptivos. Las bolas de playa del mapa son esferas completas de los tensores del USGS (la ficha muestra la esfera inferior impresa); la ficha de un sismo M 6+ con ShakeMap incluye además la población expuesta por nivel de sacudida de PAGER.</p>
+        <summary data-i18n="notes.summary">Cómo leer el mapa</summary>
+        <p data-i18n="notes.p1">Cada esfera marca dónde comenzó un sismo: su epicentro a la profundidad hipocentral. El color indica la profundidad bajo el nivel del mar y el tamaño, la magnitud reportada por el catálogo (que mezcla tipos de magnitud). Los puntos tenues son sismos ocultos bajo el relieve; «Levantar superficie» o desactivar «Tierra» los deja a la vista.</p>
+        <p data-i18n="notes.p2">El corte es un plano vertical: el deslizador elige el lado que se conserva (azimut 0–175°), quita el lado opuesto del bloque y muestra los sismos de los 150 km posteriores al plano en color pleno; los más lejanos se atenúan. «Sección» mira de frente al corte y «Mapa» mira desde arriba con el norte hacia arriba y perspectiva casi ortográfica; en la vista Mapa puedes arrastrar el tirador del corte para desplazarlo. La rejilla del corte va cada 100 km de profundidad y 200 km a lo largo. En la leyenda, haz clic en una clase de profundidad para ocultarla o mostrarla; su conteo sigue la línea de tiempo y el filtro de magnitud.</p>
+        <p data-i18n="notes.p3">La superficie es relieve GMRT exagerado seis veces; la profundidad es real o el doble con «Profundidad ×2», con una transición suave en los primeros 100 km. La losa es el modelo Slab2 (región Central America) con espesor (cara inferior y borde tramados) y contornos cada 50 km; no incluye un modelo propio para la placa Rivera. Los conos son volcanes activos en el Holoceno según el Smithsonian y no están a escala; su brillo marca erupciones en la fecha de la línea de tiempo (GVP) y las barras naranjas de la línea de tiempo indican episodios eruptivos. Las bolas de playa del mapa son esferas completas de los tensores del USGS (la ficha muestra la esfera inferior impresa); la ficha de un sismo M 6+ con ShakeMap incluye además la población expuesta por nivel de sacudida de PAGER.</p>
       </details>
     </aside>
 
-    <section id="stage" aria-label="Mapa 3D de sismos">
-      <canvas id="canvas" tabindex="0" aria-label="Bloque 3D de sismos de México y Centroamérica. Arrastra para girar, usa la rueda para acercar y haz clic en un sismo para ver su ficha."></canvas>
+    <section id="stage" aria-label="Mapa 3D de sismos" data-i18n-aria-label="stage.label">
+      <canvas id="canvas" tabindex="0" aria-label="Bloque 3D de sismos de México y Centroamérica. Arrastra para girar, usa la rueda para acercar y haz clic en un sismo para ver su ficha." data-i18n-aria-label="canvas.aria"></canvas>
       <div id="labels" aria-hidden="true"></div>
-      <div id="hint">Arrastra para girar · Mayús + arrastra para mover · Rueda para acercar · Clic o pasa el cursor sobre un sismo</div>
+      <div id="hint" data-i18n="hint">Arrastra para girar · Mayús + arrastra para mover · Rueda para acercar · Clic o pasa el cursor sobre un sismo</div>
       <div id="tip" class="tip" hidden></div>
       <div id="card" class="card" hidden>
-        <button id="card-close" class="x" type="button" aria-label="Cerrar ficha">×</button>
-        <p class="kicker">Sismo seleccionado</p>
+        <button id="card-close" class="x" type="button" aria-label="Cerrar ficha" data-i18n-aria-label="card.close">×</button>
+        <p class="kicker" data-i18n="card.kicker">Sismo seleccionado</p>
         <h3 id="card-title"></h3>
         <dl>
-          <div><dt>Magnitud</dt><dd id="card-mag"></dd></div>
-          <div><dt>Profundidad</dt><dd id="card-depth"></dd></div>
-          <div><dt>Fecha (UTC)</dt><dd id="card-date"></dd></div>
+          <div><dt data-i18n="card.mag">Magnitud</dt><dd id="card-mag"></dd></div>
+          <div><dt data-i18n="card.depth">Profundidad</dt><dd id="card-depth"></dd></div>
+          <div><dt data-i18n="card.date">Fecha (UTC)</dt><dd id="card-date"></dd></div>
         </dl>
         <p id="card-mech" class="card-mech" hidden></p>
         <p id="card-slab" class="card-note" hidden></p>
         <p id="card-shake" class="card-note" hidden></p>
         <div id="card-pager" class="card-pager" hidden></div>
         <p id="card-local" class="card-note" hidden></p>
-        <div id="card-beach" class="card-beach" hidden role="img" aria-label="Mecanismo focal, esfera inferior"></div>
+        <div id="card-beach" class="card-beach" hidden role="img" aria-label="Mecanismo focal, esfera inferior" data-i18n-aria-label="card.beachAria"></div>
         <button id="card-rupture" type="button" class="card-action" hidden></button>
-        <a id="card-link" href="#" target="_blank" rel="noopener">Ver ficha en USGS →</a>
+        <a id="card-link" href="#" target="_blank" rel="noopener" data-i18n="card.usgs">Ver ficha en USGS →</a>
       </div>
       <div id="vcard" class="card" hidden>
-        <button id="vcard-close" class="x" type="button" aria-label="Cerrar ficha">×</button>
-        <p class="kicker">Volcán seleccionado</p>
+        <button id="vcard-close" class="x" type="button" aria-label="Cerrar ficha" data-i18n-aria-label="card.close">×</button>
+        <p class="kicker" data-i18n="vcard.kicker">Volcán seleccionado</p>
         <h3 id="vcard-title"></h3>
         <dl>
-          <div><dt>País</dt><dd id="vcard-country"></dd></div>
-          <div><dt>Elevación</dt><dd id="vcard-elev"></dd></div>
-          <div><dt>Última erupción</dt><dd id="vcard-last"></dd></div>
+          <div><dt data-i18n="vcard.country">País</dt><dd id="vcard-country"></dd></div>
+          <div><dt data-i18n="vcard.elev">Elevación</dt><dd id="vcard-elev"></dd></div>
+          <div><dt data-i18n="vcard.last">Última erupción</dt><dd id="vcard-last"></dd></div>
         </dl>
         <p id="vcard-type" class="card-note"></p>
         <p id="vcard-eruptions" class="card-note" hidden></p>
-        <a id="vcard-link" href="#" target="_blank" rel="noopener">Ver ficha en GVP →</a>
+        <a id="vcard-link" href="#" target="_blank" rel="noopener" data-i18n="vcard.gvp">Ver ficha en GVP →</a>
       </div>
       <div id="loading">
-        <p>Cargando los sismos…</p>
+        <p data-i18n="loading">Cargando los sismos…</p>
         <div class="bar"><i id="loadbar"></i></div>
       </div>
       <div id="error" class="error" hidden></div>
     </section>
 
-    <aside id="panel" aria-label="Capas y controles">
+    <aside id="panel" aria-label="Capas y controles" data-i18n-aria-label="panel.label">
       <section class="group">
-        <h3>Capas</h3>
+        <h3 data-i18n="panel.layers">Capas</h3>
         <div class="checks">
-          <label><input type="checkbox" data-layer="terrain" checked> Tierra</label>
-          <label><input type="checkbox" data-layer="slab" checked> Losa (Slab2)</label>
-          <label><input type="checkbox" data-layer="volcanoes" checked> Volcanes</label>
-          <label><input type="checkbox" data-layer="plates" checked> Placas</label>
-          <label><input type="checkbox" data-layer="labels" checked> Etiquetas</label>
-          <label title="Mecanismos focales del USGS para M 6 o más"><input type="checkbox" data-layer="mechanisms"> Mecanismos</label>
-          <label title="Colorea la sacudida del USGS (ShakeMap) al seleccionar un sismo"><input type="checkbox" data-layer="shaking" checked> Sacudida</label>
-          <label class="wide" title="Mostrar los nombres de los volcanes visibles"><input type="checkbox" data-layer="volcanoLabels"> Nombres de volcanes</label>
+          <label><input type="checkbox" data-layer="terrain" checked><span data-i18n="layer.terrain">Tierra</span></label>
+          <label><input type="checkbox" data-layer="slab" checked><span data-i18n="layer.slab">Losa (Slab2)</span></label>
+          <label><input type="checkbox" data-layer="volcanoes" checked><span data-i18n="layer.volcanoes">Volcanes</span></label>
+          <label><input type="checkbox" data-layer="plates" checked><span data-i18n="layer.plates">Placas</span></label>
+          <label><input type="checkbox" data-layer="labels" checked><span data-i18n="layer.labels">Etiquetas</span></label>
+          <label title="Mecanismos focales del USGS para M 6 o más" data-i18n-title="layer.mechanismsTitle"><input type="checkbox" data-layer="mechanisms"><span data-i18n="layer.mechanisms">Mecanismos</span></label>
+          <label title="Colorea la sacudida del USGS (ShakeMap) al seleccionar un sismo" data-i18n-title="layer.shakingTitle"><input type="checkbox" data-layer="shaking" checked><span data-i18n="layer.shaking">Sacudida</span></label>
+          <label class="wide" title="Mostrar los nombres de los volcanes visibles" data-i18n-title="layer.volcanoLabelsTitle"><input type="checkbox" data-layer="volcanoLabels"><span data-i18n="layer.volcanoLabels">Nombres de volcanes</span></label>
         </div>
       </section>
 
       <section class="group">
-        <h3><label for="volcanolist">Buscar volcán</label></h3>
-        <select id="volcanolist" aria-label="Buscar un volcán">
-          <option value="">Elige un volcán…</option>
+        <h3><label for="volcanolist" data-i18n="volcano.search">Buscar volcán</label></h3>
+        <select id="volcanolist" aria-label="Buscar un volcán" data-i18n-aria-label="volcano.selectAria">
+          <option value="" data-i18n="volcano.choose">Elige un volcán…</option>
         </select>
         <p class="vstates" aria-hidden="true">
-          <span><i class="hot"></i>Reciente <b id="vstate-hot"></b></span>
-          <span><i class="warm"></i>Desde 2000 <b id="vstate-warm"></b></span>
-          <span><i></i>Otros <b id="vstate-other"></b></span>
+          <span><i class="hot"></i><span data-i18n="volcano.recent">Reciente</span><b id="vstate-hot"></b></span>
+          <span><i class="warm"></i><span data-i18n="volcano.since2000">Desde 2000</span><b id="vstate-warm"></b></span>
+          <span><i></i><span data-i18n="volcano.others">Otros</span><b id="vstate-other"></b></span>
         </p>
-        <p class="lg-note">El brillo del cono indica erupción en la fecha de la línea de tiempo; las barras naranjas de la línea de tiempo marcan episodios eruptivos del GVP.</p>
+        <p class="lg-note" data-i18n="volcano.note">El brillo del cono indica erupción en la fecha de la línea de tiempo; las barras naranjas de la línea de tiempo marcan episodios eruptivos del GVP.</p>
       </section>
 
       <section class="group">
-        <h3>Profundidad</h3>
-        <div class="seg" role="group" aria-label="Escala de profundidad">
+        <h3 data-i18n="depth.heading">Profundidad</h3>
+        <div class="seg" role="group" aria-label="Escala de profundidad" data-i18n-aria-label="depth.scaleAria">
           <button type="button" data-depth="1" aria-pressed="true">×1</button>
           <button type="button" data-depth="2" aria-pressed="false">×2</button>
         </div>
       </section>
 
       <section class="group">
-        <h3>Mostrar magnitud</h3>
-        <div class="seg" role="group" aria-label="Magnitud mínima">
+        <h3 data-i18n="mag.heading">Mostrar magnitud</h3>
+        <div class="seg" role="group" aria-label="Magnitud mínima" data-i18n-aria-label="mag.aria">
           <button type="button" data-minmag="4.5" aria-pressed="true">M 4.5+</button>
           <button type="button" data-minmag="5" aria-pressed="false">M 5+</button>
           <button type="button" data-minmag="6" aria-pressed="false">M 6+</button>
@@ -137,33 +146,33 @@
       </section>
 
       <section class="group">
-        <h3><label for="lift">Levantar superficie</label></h3>
+        <h3><label for="lift" data-i18n="lift.label">Levantar superficie</label></h3>
         <input id="lift" type="range" min="0" max="120" step="1" value="0">
         <output id="lift-out" for="lift">En su sitio</output>
       </section>
 
       <section class="group" id="cut-group">
-        <h3>Corte</h3>
-        <label class="check"><input id="cut-on" type="checkbox"> Cortar el bloque</label>
+        <h3 data-i18n="cut.heading">Corte</h3>
+        <label class="check"><input id="cut-on" type="checkbox"><span data-i18n="cut.on">Cortar el bloque</span></label>
         <div class="cut-slider">
-          <label for="cut-az">Lado que conserva</label>
-          <input id="cut-az" type="range" min="0" max="175" step="1" value="0" aria-label="Lado del bloque que conserva el corte" title="Lado del bloque que se conserva; el corte es perpendicular">
+          <label for="cut-az" data-i18n="cut.side">Lado que conserva</label>
+          <input id="cut-az" type="range" min="0" max="175" step="1" value="0" aria-label="Lado del bloque que conserva el corte" title="Lado del bloque que se conserva; el corte es perpendicular" data-i18n-aria-label="cut.sideAria" data-i18n-title="cut.sideTitle">
           <output id="cut-az-out" for="cut-az"></output>
         </div>
         <div class="cut-slider">
-          <label for="cut-pos">Posición</label>
-          <input id="cut-pos" type="range" min="-1050" max="1050" step="1" value="-900" aria-label="Posición del corte">
+          <label for="cut-pos" data-i18n="cut.position">Posición</label>
+          <input id="cut-pos" type="range" min="-1050" max="1050" step="1" value="-900" aria-label="Posición del corte" data-i18n-aria-label="cut.posAria">
           <output id="cut-out" for="cut-pos"></output>
         </div>
-        <div class="seg views" role="group" aria-label="Vista">
+        <div class="seg views" role="group" aria-label="Vista" data-i18n-aria-label="cut.viewsAria">
           <button type="button" data-view="3d" aria-pressed="true">3D</button>
-          <button type="button" data-view="map" aria-pressed="false">Mapa</button>
-          <button type="button" data-view="section" aria-pressed="false">Sección</button>
+          <button type="button" data-view="map" aria-pressed="false" data-i18n="view.map">Mapa</button>
+          <button type="button" data-view="section" aria-pressed="false" data-i18n="view.section">Sección</button>
         </div>
       </section>
 
       <section class="group" id="shake-group" hidden>
-        <h3>Sacudida · ShakeMap (Mercalli)</h3>
+        <h3 data-i18n="shake.heading">Sacudida · ShakeMap (Mercalli)</h3>
         <div class="shake-legend">
           <span><i style="background:#bfccff"></i>II–III</span>
           <span><i style="background:#8ee8ff"></i>IV</span>
@@ -174,43 +183,43 @@
           <span><i style="background:#ff2a2a"></i>IX</span>
           <span><i style="background:#ff40ff"></i>X+</span>
         </div>
-        <p class="lg-note">Color sobre tierra y líneas finas sobre el mar. Intensidad máxima en tierra: <b id="shake-max"></b> (USGS ShakeMap).</p>
+        <p class="lg-note"><span data-i18n="shake.noteBefore">Color sobre tierra y líneas finas sobre el mar. Intensidad máxima en tierra:</span> <b id="shake-max"></b> <span data-i18n="shake.noteAfter">(USGS ShakeMap).</span></p>
       </section>
 
       <section class="group" id="rupture-group">
-        <h3>Ruptura finita · USGS</h3>
-        <label class="check"><input type="checkbox" data-layer="rupture"> Mostrar modelo de ruptura</label>
-        <select id="rupture-model" aria-label="Modelo de ruptura finita"></select>
+        <h3 data-i18n="rupture.heading">Ruptura finita · USGS</h3>
+        <label class="check"><input type="checkbox" data-layer="rupture"><span data-i18n="rupture.layer">Mostrar modelo de ruptura</span></label>
+        <select id="rupture-model" aria-label="Modelo de ruptura finita" data-i18n-aria-label="rupture.selectAria"></select>
         <div class="rupture-row">
-          <button id="rupture-play" type="button" aria-pressed="false">▶ Animar</button>
+          <button id="rupture-play" type="button" aria-pressed="false" data-i18n="rupture.animate">▶ Animar</button>
           <output id="rupture-out"></output>
         </div>
       </section>
 
       <section class="group legend">
-        <h3>Leyenda</h3>
-        <p class="lg-title">Color = profundidad bajo el nivel del mar (km)</p>
+        <h3 data-i18n="legend.heading">Leyenda</h3>
+        <p class="lg-title" data-i18n="legend.color">Color = profundidad bajo el nivel del mar (km)</p>
         <ul id="legend-depth" class="legend-depth"></ul>
-        <p class="lg-note">Clic en una clase para ocultarla o mostrarla; el conteo sigue la línea de tiempo y la magnitud.</p>
+        <p class="lg-note" data-i18n="legend.classNote">Clic en una clase para ocultarla o mostrarla; el conteo sigue la línea de tiempo y la magnitud.</p>
         <p class="lg-note" id="depth-note"></p>
-        <p class="lg-title">Tamaño = magnitud (no es intensidad)</p>
+        <p class="lg-title" data-i18n="legend.size">Tamaño = magnitud (no es intensidad)</p>
         <div id="legend-mag" class="legend-mag"></div>
-        <p class="lg-note">El color cambia de forma continua: cada muestra es el color del centro de su rango. El catálogo mezcla tipos de magnitud (mb, Mww, Mw…).</p>
-        <p class="lg-note lg-mech">Mecanismos (capa): bolas de playa del USGS para M 6+, esfera completa en el mapa (gira con la cámara); la ficha muestra la esfera inferior impresa. Naranja = cuadrantes comprimidos (empuje inicial hacia afuera); claro = dilatados.</p>
-        <p class="lg-note lg-rup">Ruptura finita (capa): cada parche se ilumina al iniciar su deslizamiento; amarillo → rojo según el deslizamiento del modelo elegido (máximo en el panel).</p>
+        <p class="lg-note" data-i18n="legend.colorNote">El color cambia de forma continua: cada muestra es el color del centro de su rango. El catálogo mezcla tipos de magnitud (mb, Mww, Mw…).</p>
+        <p class="lg-note lg-mech" data-i18n="legend.mech">Mecanismos (capa): bolas de playa del USGS para M 6+, esfera completa en el mapa (gira con la cámara); la ficha muestra la esfera inferior impresa. Naranja = cuadrantes comprimidos (empuje inicial hacia afuera); claro = dilatados.</p>
+        <p class="lg-note lg-rup" data-i18n="legend.rupture">Ruptura finita (capa): cada parche se ilumina al iniciar su deslizamiento; amarillo → rojo según el deslizamiento del modelo elegido (máximo en el panel).</p>
       </section>
     </aside>
 
-    <section id="timeline" aria-label="Línea de tiempo">
+    <section id="timeline" aria-label="Línea de tiempo" data-i18n-aria-label="timeline.label">
       <div class="tl-top">
-        <div class="spans" role="group" aria-label="Periodo">
-          <button type="button" data-span="all" aria-pressed="true">2000–2025</button>
-          <button type="button" data-span="2025" aria-pressed="false">2025</button>
-          <button type="button" data-span="sep2017" aria-pressed="false">sep 2017</button>
-          <button type="button" data-span="abr2010" aria-pressed="false">abr 2010</button>
-          <button type="button" data-span="sep1985" aria-pressed="false" disabled>sep 1985</button>
+        <div class="spans" role="group" aria-label="Periodo" data-i18n-aria-label="spans.aria">
+          <button type="button" data-span="all" aria-pressed="true" data-i18n="span.all">2000–2025</button>
+          <button type="button" data-span="2025" aria-pressed="false" data-i18n="span.2025">2025</button>
+          <button type="button" data-span="sep2017" aria-pressed="false" data-i18n="span.sep2017">sep 2017</button>
+          <button type="button" data-span="abr2010" aria-pressed="false" data-i18n="span.abr2010">abr 2010</button>
+          <button type="button" data-span="sep1985" aria-pressed="false" disabled data-i18n="span.sep1985">sep 1985</button>
         </div>
-        <button id="play" type="button" aria-pressed="false">▶ Reproducir</button>
+        <button id="play" type="button" aria-pressed="false" data-i18n="play.play">▶ Reproducir</button>
         <output id="time-label" for="time"></output>
         <output id="count-label" class="count-label"></output>
       </div>
@@ -222,15 +231,15 @@
         </svg>
         <div id="big" class="big-marks" aria-hidden="true"></div>
         <div id="erupt-marks" class="erupt-marks"></div>
-        <input id="time" type="range" min="0" max="312" step="1" value="312" aria-label="Momento de la línea de tiempo">
+        <input id="time" type="range" min="0" max="312" step="1" value="312" aria-label="Momento de la línea de tiempo" data-i18n-aria-label="time.aria">
         <div id="ticks" class="ticks" aria-hidden="true"></div>
       </div>
     </section>
   </main>
 
   <footer id="fuentes">
-    <p><strong>Fuentes:</strong> USGS ComCat, consultado el <span id="retrieved-date">24 dic 2026</span> (incluye catálogo histórico 1985, mecanismo GCMT, modelos de ruptura finita y PAGER) · Slab2, región Central America (Hayes et al., 2018) · GMRT (Ryan et al., 2009) · Volcanes y erupciones: Global Volcanism Program, Smithsonian · Fronteras de placas: Bird (2003), PB2002 · Costa: Natural Earth.</p>
-    <p>Proyección plana local con longitudes escaladas a 23.5°N (los bordes se estiran hasta ~8 %). Hecho con Three.js. El catálogo y el modelo de losa son interpretaciones: no es un pronóstico sísmico.</p>
+    <p><strong data-i18n="footer.sourcesLabel">Fuentes:</strong> <span data-i18n="footer.sourcesBefore">USGS ComCat, consultado el</span> <span id="retrieved-date" data-i18n="footer.retrievedFallback">24 dic 2026</span> <span data-i18n="footer.sourcesAfter">(incluye catálogo histórico 1985, mecanismo GCMT, modelos de ruptura finita y PAGER) · Slab2, región Central America (Hayes et al., 2018) · GMRT (Ryan et al., 2009) · Volcanes y erupciones: Global Volcanism Program, Smithsonian · Fronteras de placas: Bird (2003), PB2002 · Costa: Natural Earth.</span></p>
+    <p data-i18n="footer.note">Proyección plana local con longitudes escaladas a 23.5°N (los bordes se estiran hasta ~8 %). Hecho con Three.js. El catálogo y el modelo de losa son interpretaciones: no es un pronóstico sísmico.</p>
   </footer>
 </div>
 <script type="module" src="js/app.js"></script>

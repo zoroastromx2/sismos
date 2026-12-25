@@ -1,5 +1,6 @@
 // Carga de datos y matemática de la escena. Unidades del mundo: kilómetros.
 // x corre al este, y hacia arriba (0 = nivel del mar), z hacia el sur.
+import { getLang, t } from "./i18n.js";
 
 const BOUNDS = { west: -118, east: -86, south: 14, north: 33 };
 const LON0 = (BOUNDS.west + BOUNDS.east) / 2; // -102
@@ -70,18 +71,30 @@ export const depthY = (d, k) => -(d + (k - 1) * gDepth(d));
 // Diámetro del símbolo en km (el shader lo convierte a píxeles con la perspectiva).
 export const magDiameter = m => 16 + Math.max(0, m - 4.5) * 12;
 
-const nf = new Intl.NumberFormat("es-MX");
-export const fmtInt = n => nf.format(n);
+const NF = { es: new Intl.NumberFormat("es-MX"), en: new Intl.NumberFormat("en-US") };
+export const fmtInt = n => NF[getLang()].format(n);
 
-const dfDate = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-});
-const dfDateTime = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-  hourCycle: "h23", timeZone: "UTC",
-});
-export const fmtDate = t => dfDate.format(toDate(t)).replace(".", "");
-export const fmtDateTime = t => dfDateTime.format(toDate(t)).replace(".", "") + " UTC";
+const DF_DATE = {
+  es: new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+  en: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+};
+const DF_DATE_TIME = {
+  es: new Intl.DateTimeFormat("es-MX", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "UTC",
+  }),
+  en: new Intl.DateTimeFormat("en-US", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "UTC",
+  }),
+};
+const DF_MONTH_YEAR = {
+  es: new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" }),
+  en: new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
+};
+export const fmtDate = seconds => DF_DATE[getLang()].format(toDate(seconds)).replace(".", "");
+export const fmtDateTime = seconds => DF_DATE_TIME[getLang()].format(toDate(seconds)).replace(".", "") + " UTC";
+export const fmtMonthYear = seconds => DF_MONTH_YEAR[getLang()].format(toDate(seconds)).replace(".", "");
 
 export const prettyVolcanoName = n => {
   const k = n.indexOf(", ");
@@ -99,7 +112,7 @@ export async function loadData(progress) {
   let done = 0;
   const get = async (name, type) => {
     const res = await fetch("data/" + name);
-    if (!res.ok) throw new Error("No se pudo cargar data/" + name + " (" + res.status + ")");
+    if (!res.ok) throw new Error(t("data.loadError", { name, status: res.status }));
     const value = await res[type]();
     progress(++done / files.length);
     return value;
@@ -166,7 +179,7 @@ export async function loadData(progress) {
   const loadRuptureModel = async (id) => {
     if (ruptureCache.has(id)) return ruptureCache.get(id);
     const res = await fetch("data/rupture_" + id + ".json");
-    if (!res.ok) throw new Error("No se pudo cargar la ruptura " + id + " (" + res.status + ")");
+    if (!res.ok) throw new Error(t("data.ruptureError", { id, status: res.status }));
     const model = await res.json();
     ruptureCache.set(id, model);
     return model;
@@ -178,7 +191,7 @@ export async function loadData(progress) {
     if (!shakePromise) {
       const getRes = async (name) => {
         const res = await fetch("data/" + name);
-        if (!res.ok) throw new Error("No se pudo cargar data/" + name + " (" + res.status + ")");
+        if (!res.ok) throw new Error(t("data.loadError", { name, status: res.status }));
         return res;
       };
       shakePromise = Promise.all([

@@ -60,6 +60,11 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   septiembre de 1985. Cada capítulo tiene enlace propio (`#cap-1` … `#cap-13`).
 - **Descargar imagen:** botón en la cabecera que exporta la vista actual (mapa
   WebGL + etiquetas proyectadas + pie con capítulo y fuentes) como PNG.
+- **Idioma (ES/EN):** selector `ES | EN` en la cabecera. El español es el idioma
+  por defecto; el inglés traduce toda la interfaz, los 13 capítulos, la leyenda,
+  las fichas y el pie del PNG, con fechas y números en `en-US`. La preferencia se
+  guarda en `localStorage` (`sismos.lang`), se puede compartir con `?lang=en`
+  (o `?lang=es`) y cambiar de idioma no pierde el estado ni recarga la página.
 - **Ficha del sismo:** clic en un sismo muestra magnitud, profundidad, fecha UTC,
   hora local de Ciudad de México, posición relativa a la losa Slab2 (redondeada a
   5 km), mecanismo focal con bola de playa impresa (M 6+) y enlace a USGS; el
@@ -88,8 +93,9 @@ site/                 sitio estático (lo que se publica)
   index.html
   styles.css
   js/data.js          carga de datos y proyección
+  js/i18n.js          diccionarios ES/EN, textos, locale y preferencia
   js/scene.js         Three.js: terreno, losa, sismos, corte, cámara
-  js/story.js         capítulos de la historia
+  js/story.js         capítulos de la historia (ES/EN)
   js/app.js           línea de tiempo, controles, ficha, leyenda
   data/               datos procesados (binarios + JSON)
   vendor/             three.module.min.js (r170)

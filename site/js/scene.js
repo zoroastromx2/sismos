@@ -5,6 +5,7 @@ import {
   HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf, lonOf, latOf,
   depthY, magDiameter, cutNormal, cutExtent, cutLimit, cutGeometry, prettyVolcanoName,
 } from "./data.js";
+import { t, translateMapLabel } from "./i18n.js";
 
 const FOV = 32;
 const MAP_FOV = 4; // FOV mínimo en vistas cenitales: perspectiva casi ortográfica
@@ -975,12 +976,14 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const cutGrip = document.createElement("div");
   cutGrip.id = "cutgrip";
   cutGrip.hidden = true;
-  cutGrip.innerHTML = '<svg aria-hidden="true"><title>Arrastra para mover el corte</title>'
+  cutGrip.innerHTML = '<svg aria-hidden="true"><title></title>'
     + '<line class="cut-grip-line" x1="0" y1="0" x2="0" y2="0"></line>'
     + '<g class="cut-grip-handle"><circle class="cut-grip-hit" r="20"></circle><circle r="12"></circle>'
     + '<path d="M-5 0H5M-5 0L-2 -3M-5 0L-2 3M5 0L2 -3M5 0L2 3"></path></g></svg>';
   stage.append(cutGrip);
   const cutGripLine = cutGrip.querySelector("line");
+  const cutGripTitle = cutGrip.querySelector("title");
+  cutGripTitle.textContent = t("scene.cutGripTitle");
   const cutGripHandle = cutGrip.querySelector(".cut-grip-handle");
   let gripPointer = null;
   const gripRay = new THREE.Raycaster();
@@ -1232,7 +1235,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const labels = data.labels.map((l) => {
     const el = document.createElement("div");
     el.className = "lbl lbl-" + l.kind;
-    el.textContent = l.t;
+    el.textContent = translateMapLabel(l.t);
     labelBox.append(el);
     return { ...l, el, x: xOf(l.lon), z: zOf(l.lat), elev: data.elevAt(l.lon, l.lat) / 1000 * RELIEF };
   });
@@ -1258,7 +1261,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   const histLabel = document.createElement("div");
   histLabel.className = "lbl lbl-hist";
-  histLabel.textContent = "≈ " + hd.cdmxKm + " km a Ciudad de México";
+  histLabel.textContent = t("scene.histLabel", { km: hd.cdmxKm });
   histLabel.style.display = "none";
   labelBox.append(histLabel);
 
@@ -1288,11 +1291,23 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   ].map((it) => {
     const el = document.createElement("div");
     el.className = "lbl lbl-sep19";
-    el.textContent = "19 sep " + it.year + " · M " + it.mag.toFixed(1);
+    el.textContent = t("scene.sep19Label", { year: it.year, mag: it.mag.toFixed(1) });
     el.style.display = "none";
     sep19Box.append(el);
     return { ...it, el };
   });
+
+  function refreshLanguage() {
+    for (const l of labels) { l.el.textContent = translateMapLabel(l.t); l.w = 0; }
+    histLabel.textContent = t("scene.histLabel", { km: hd.cdmxKm });
+    histLabel._w = 0;
+    for (const it of sep19Items) {
+      it.el.textContent = t("scene.sep19Label", { year: it.year, mag: it.mag.toFixed(1) });
+      it.el._w = 0;
+    }
+    cutGripTitle.textContent = t("scene.cutGripTitle");
+    requestRender();
+  }
 
   // ------------------------------------------------------------- cámara
   const view = {
@@ -2036,7 +2051,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setRuptureModel,
     setSelected, setCut, setHistory, setSep19,
-    setView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake,
+    setView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake, refreshLanguage,
     state, view, LIFT_MAX,
   };
 }

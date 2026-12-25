@@ -1,8 +1,11 @@
 // Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
 import {
-  loadData, secs, toDate, fmtDate, fmtDateTime, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
+  loadData, secs, toDate, fmtDate, fmtDateTime, fmtMonthYear, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
   cutLimit, cutGeometry, lonOf, latOf, prettyVolcanoName,
 } from "./data.js";
+import {
+  getLang, t, initLanguage, setLang, applyStatic, monthShort, COMPASS_NAMES,
+} from "./i18n.js";
 import { createScene } from "./scene.js";
 import { CHAPTERS } from "./story.js";
 
@@ -16,6 +19,21 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 
+initLanguage();
+applyStatic();
+
+const fmtLocal = {
+  es: new Intl.DateTimeFormat("es-MX", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "America/Mexico_City",
+  }),
+  en: new Intl.DateTimeFormat("en-US", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "America/Mexico_City",
+  }),
+};
+const dayMonth = (day, month) => getLang() === "en" ? monthShort(month) + " " + day : day + " " + monthShort(month);
+
 const spans = {
   all: {
     t0: secs(2000), t1: secs(2026), steps: 312, seconds: 34,
@@ -25,32 +43,30 @@ const spans = {
   "2025": {
     t0: secs(2025), t1: secs(2026), steps: 365, seconds: 16,
     at: (k) => secs(2025) + k * 86400,
-    ticks: ["ene", "mar", "may", "jul", "sep", "nov"].map((s, i) => [secs(2025, i * 2), s]),
+    ticks: [0, 2, 4, 6, 8, 10].map((m) => [secs(2025, m), () => monthShort(m)]),
   },
   sep2017: {
     t0: secs(2017, 8), t1: secs(2017, 9), steps: 120, seconds: 18,
     at: (k) => secs(2017, 8) + k * 21600,
-    ticks: [[1, "1 sep"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2017, 8, d), s]),
+    ticks: [[1, () => dayMonth(1, 8)], [8, "8"], [15, "15"], [22, "22"], [29, "29"]]
+      .map(([d, s]) => [secs(2017, 8, d), s]),
   },
   abr2010: {
     t0: secs(2010, 3), t1: secs(2010, 4), steps: 120, seconds: 16,
     at: (k) => secs(2010, 3) + k * 21600,
-    ticks: [[1, "1 abr"], [8, "8"], [15, "15"], [22, "22"], [29, "29"]].map(([d, s]) => [secs(2010, 3, d), s]),
+    ticks: [[1, () => dayMonth(1, 3)], [8, "8"], [15, "15"], [22, "22"], [29, "29"]]
+      .map(([d, s]) => [secs(2010, 3, d), s]),
   },
   sep1985: {
     t0: secs(1985, 8, 19), t1: secs(1985, 9, 19), steps: 120, seconds: 16,
     at: (k) => secs(1985, 8, 19) + k * 21600,
-    ticks: [[19, "19 sep"], [21, "21"], [24, "24"], [27, "27"], [30, "30"], [3, "3 oct"], [9, "9"], [15, "15"]]
-      .map(([d, s]) => [d <= 30 ? secs(1985, 8, d) : secs(1985, 9, d), s]),
+    ticks: [
+      [secs(1985, 8, 19), () => dayMonth(19, 8)], [secs(1985, 8, 21), "21"], [secs(1985, 8, 24), "24"],
+      [secs(1985, 8, 27), "27"], [secs(1985, 8, 30), "30"], [secs(1985, 9, 3), () => dayMonth(3, 9)],
+      [secs(1985, 9, 9), "9"], [secs(1985, 9, 15), "15"],
+    ],
   },
 };
-
-const fmtMonthYear = new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" });
-
-const fmtLocal = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-  hourCycle: "h23", timeZone: "America/Mexico_City",
-});
 
 let data, scene;
 let span, k = 0, playing = null, chapter = 0, selected = -1, volcanoSel = -1, rupturePlaying = null, ruptureModel = null;
@@ -109,7 +125,7 @@ function updateStats() {
   });
   const label = $("#count-label");
   if (label) {
-    const text = fmtInt(total) + " sismos de magnitud ≥ M " + minMag;
+    const text = t(total === 1 ? "count.one" : "count.many", { n: fmtInt(total), m: minMag });
     setText(label, text);
     const timeEl = $("#time");
     if (timeEl) {
@@ -136,7 +152,7 @@ function buildEruptionMarks() {
     btn.className = "erupt-mark" + (e.ongoing ? " ongoing" : "");
     btn.style.left = pct.toFixed(3) + "%";
     btn.style.width = w.toFixed(3) + "%";
-    btn.title = prettyVolcanoName(v.name) + " · erupción " + eruptionText(e) + " (GVP)";
+    btn.title = t("eruption.title", { volcano: prettyVolcanoName(v.name), text: eruptionText(e) });
     btn.setAttribute("aria-label", btn.title);
     btn.addEventListener("click", (ev) => { ev.stopPropagation(); selectVolcano(e.v); });
     marks.push(btn);
@@ -146,9 +162,9 @@ function buildEruptionMarks() {
 
 function buildTicks() {
   const box = $("#ticks");
-  box.replaceChildren(...span.ticks.map(([t, text]) => {
-    const s = el("span", { textContent: text });
-    const pct = Math.max(0, Math.min(1, (t - span.t0) / (span.t1 - span.t0))) * 100;
+  box.replaceChildren(...span.ticks.map(([time, label]) => {
+    const s = el("span", { textContent: typeof label === "function" ? label() : label });
+    const pct = Math.max(0, Math.min(1, (time - span.t0) / (span.t1 - span.t0))) * 100;
     s.style.left = `clamp(20px, ${pct}%, calc(100% - 20px))`;
     return s;
   }));
@@ -178,9 +194,9 @@ function buildBigMarks() {
 }
 
 function timeText(now) {
-  if (span.key === "all") return k >= span.steps ? "2000 – 2025" : "hasta " + fmtMonthYear.format(toDate(now)).replace(".", "");
+  if (span.key === "all") return k >= span.steps ? "2000 – 2025" : t("timeline.until", { date: fmtMonthYear(now) });
   if (span.key === "2025") return fmtDate(k >= span.steps ? span.t1 - 43200 : now);
-  if (span.key === "sep1985") return k >= span.steps ? "19 sep – 18 oct 1985" : fmtDateTime(now);
+  if (span.key === "sep1985") return k >= span.steps ? t("timeline.sep1985End") : fmtDateTime(now);
   return fmtDateTime(k >= span.steps ? span.t1 - 60 : now);
 }
 
@@ -205,7 +221,7 @@ function stopPlay() {
   cancelAnimationFrame(playing.raf);
   playing = null;
   press($("#play"), false);
-  $("#play").textContent = "▶ Reproducir";
+  $("#play").textContent = t("play.play");
 }
 
 function tickPlay(now) {
@@ -226,7 +242,7 @@ function startPlay() {
   if (k >= span.steps) { k = 0; $("#time").value = 0; applyTime(); }
   playing = { from: k, start: performance.now(), raf: 0 };
   press($("#play"), true);
-  $("#play").textContent = "❚❚ Pausa";
+  $("#play").textContent = t("play.pause");
   playing.raf = requestAnimationFrame(tickPlay);
 }
 
@@ -261,7 +277,7 @@ function ruptureLabel(m) {
     .replace(/ Earthquake$/i, "")
     .replace(/,\s*(Mexico|Guatemala|El Salvador|Honduras)$/i, "")
     .trim();
-  return year + " · M " + m.mag.toFixed(1) + " · " + place + " (" + patchCount(m) + " parches)";
+  return t("rupture.label", { year, mag: m.mag.toFixed(1), place, n: patchCount(m) });
 }
 function populateRuptureList() {
   const sel = $("#rupture-model");
@@ -273,7 +289,7 @@ function populateRuptureList() {
 function ruptureIdleText() {
   const m = currentRupture();
   if (!m) return "";
-  return patchCount(m) + " parches · " + Math.round(m.duration) + " s · máx " + m.maxSlip.toFixed(1) + " m";
+  return t("rupture.idle", { n: patchCount(m), s: Math.round(m.duration), v: m.maxSlip.toFixed(1) });
 }
 function syncRuptureUI() {
   const m = currentRupture();
@@ -287,7 +303,7 @@ function stopRupture() {
   cancelAnimationFrame(rupturePlaying.raf);
   rupturePlaying = null;
   press($("#rupture-play"), false);
-  $("#rupture-play").textContent = "▶ Animar";
+  $("#rupture-play").textContent = t("rupture.animate");
 }
 async function selectRuptureModel(id, { focus = true, fly = true } = {}) {
   const meta = (data.ruptures?.models || []).find((x) => x.id === id) || data.rupture;
@@ -328,22 +344,22 @@ function startRupture() {
   const realSec = Math.max(4, Math.min(9, dur * 0.1));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     scene.setRuptureTime(end);
-    $("#rupture-out").textContent = "Ruptura completa · " + Math.round(dur) + " s";
+    $("#rupture-out").textContent = t("rupture.complete", { s: Math.round(dur) });
     return;
   }
   scene.setRuptureTime(0);
   press($("#rupture-play"), true);
-  $("#rupture-play").textContent = "↻ Repetir";
-  $("#rupture-out").textContent = "t = 0 s · dura " + Math.round(dur) + " s";
+  $("#rupture-play").textContent = t("rupture.replay");
+  $("#rupture-out").textContent = t("rupture.t0", { s: Math.round(dur) });
   const t0 = performance.now();
   const step = (now) => {
     if (!rupturePlaying) return;
-    const t = Math.min(end, (now - t0) / 1000 * end / realSec);
-    scene.setRuptureTime(t);
-    $("#rupture-out").textContent = t >= end
-      ? "Ruptura completa · " + Math.round(dur) + " s"
-      : "t = " + Math.round(t) + " s · dura " + Math.round(dur) + " s";
-    if (t >= end) { stopRupture(); return; }
+    const tx = Math.min(end, (now - t0) / 1000 * end / realSec);
+    scene.setRuptureTime(tx);
+    $("#rupture-out").textContent = tx >= end
+      ? t("rupture.complete", { s: Math.round(dur) })
+      : t("rupture.t", { t: Math.round(tx), s: Math.round(dur) });
+    if (tx >= end) { stopRupture(); return; }
     rupturePlaying.raf = requestAnimationFrame(step);
   };
   rupturePlaying = { raf: 0 };
@@ -372,10 +388,10 @@ function showTip(i, clientX, clientY) {
   const ds = hist ? data.history : data;
   const mt = ds.magTypes?.[idx];
   tip.replaceChildren(
-    el("strong", { textContent: ds.places[idx] || "Sismo" }),
+    el("strong", { textContent: ds.places[idx] || t("tip.quake") }),
     el("span", { textContent: "M " + ds.mag[idx].toFixed(1) + (mt ? " · " + mt : "") + " · " + ds.depth[idx].toFixed(1) + " km" }),
     el("span", { textContent: fmtDateTime(ds.time[idx]) }),
-    el("em", { textContent: "Clic para ver la ficha" }),
+    el("em", { textContent: t("tip.click") }),
   );
   tip.hidden = false;
   placeTip(tip, clientX, clientY);
@@ -383,19 +399,19 @@ function showTip(i, clientX, clientY) {
 
 // ------------------------------------------------------------------ volcanes
 function lastEruptionText(y) {
-  if (y == null) return "Sin fecha";
-  return y <= 0 ? "≈ " + Math.abs(y) + " a. C." : String(y);
+  if (y == null) return t("volcano.noDate");
+  return y <= 0 ? t("volcano.bc", { y: Math.abs(y) }) : String(y);
 }
 function eruptionYears(e) {
   const y0 = parseInt(e.start, 10);
   const y1 = toDate(e.to).getUTCFullYear();
-  return e.ongoing ? y0 + "–en curso" : (y0 === y1 ? String(y0) : y0 + "–" + y1);
+  return e.ongoing ? y0 + "–" + t("volcano.ongoing") : (y0 === y1 ? String(y0) : y0 + "–" + y1);
 }
 function eruptionText(e) {
-  return eruptionYears(e) + (e.vei != null ? " (VEI " + e.vei + ")" : "");
+  return eruptionYears(e) + (e.vei != null ? t("eruption.vei", { vei: e.vei }) : "");
 }
-function volcanoActiveAt(i, t) {
-  return (data.eruptions?.byVolcano?.[i] || []).some((e) => e.from <= t && t <= e.to);
+function volcanoActiveAt(i, time) {
+  return (data.eruptions?.byVolcano?.[i] || []).some((e) => e.from <= time && time <= e.to);
 }
 function showVolcanoTip(i, clientX, clientY) {
   const tip = $("#tip");
@@ -403,12 +419,12 @@ function showVolcanoTip(i, clientX, clientY) {
   const kids = [
     el("strong", { textContent: prettyVolcanoName(v.name) }),
     el("span", { textContent: (v.country || "") + (v.elev != null ? " · " + fmtInt(v.elev) + " m" : "") }),
-    el("span", { textContent: "Última erupción: " + lastEruptionText(v.last) }),
+    el("span", { textContent: t("volcano.lastPrefix") + lastEruptionText(v.last) }),
   ];
   if (scene && volcanoActiveAt(i, scene.state.t1)) {
-    kids.push(el("span", { textContent: "En erupción en la fecha de la línea de tiempo" }));
+    kids.push(el("span", { textContent: t("volcano.active") }));
   }
-  kids.push(el("em", { textContent: "Clic para ver la ficha" }));
+  kids.push(el("em", { textContent: t("tip.click") }));
   tip.replaceChildren(...kids);
   tip.hidden = false;
   placeTip(tip, clientX, clientY);
@@ -419,10 +435,14 @@ function populateVolcanoList() {
   const vs = data.volcanoes.map((v, i) => ({ ...v, i, label: prettyVolcanoName(v.name) }));
   const isRecent = (v) => v.last != null && v.last >= 2000;
   const mk = (v) => el("option", { value: String(v.i), textContent: v.label });
-  const recent = vs.filter(isRecent).sort((a, b) => a.label.localeCompare(b.label, "es"));
-  const others = vs.filter((v) => !isRecent(v)).sort((a, b) => a.label.localeCompare(b.label, "es"));
-  if (recent.length) sel.append(el("optgroup", { label: "Con erupción desde 2000" }, ...recent.map(mk)));
-  sel.append(el("optgroup", { label: "Otros" }, ...others.map(mk)));
+  const recent = vs.filter(isRecent).sort((a, b) => a.label.localeCompare(b.label, getLang()));
+  const others = vs.filter((v) => !isRecent(v)).sort((a, b) => a.label.localeCompare(b.label, getLang()));
+  const placeholder = sel.querySelector('option[value=""]');
+  const groups = [];
+  if (recent.length) groups.push(el("optgroup", { label: t("volcano.groupRecent") }, ...recent.map(mk)));
+  groups.push(el("optgroup", { label: t("volcano.groupOthers") }, ...others.map(mk)));
+  sel.replaceChildren(...(placeholder ? [placeholder] : []), ...groups);
+  sel.value = volcanoSel >= 0 ? String(volcanoSel) : "";
   const em = data.meta.eruptions;
   const hotN = em?.hotIdx ? em.hotIdx.length : vs.filter((v) => v.last != null && v.last >= 2024).length;
   const warmN = em?.warmIdx ? em.warmIdx.length : vs.filter((v) => v.last != null && v.last >= 2000 && v.last < 2024).length;
@@ -457,12 +477,12 @@ function selectVolcano(i) {
   $("#vcard-country").textContent = v.country || "—";
   $("#vcard-elev").textContent = v.elev != null ? fmtInt(v.elev) + " m" : "—";
   $("#vcard-last").textContent = lastEruptionText(v.last);
-  $("#vcard-type").textContent = v.type ? "Tipo: " + v.type : "";
+  $("#vcard-type").textContent = v.type ? t("volcano.type", { type: v.type }) : "";
   const erEl = $("#vcard-eruptions");
   if (erEl) {
-    const list = data.eruptions?.byVolcano?.[idx] || [];
-    erEl.hidden = !list.length;
-    if (list.length) erEl.textContent = "Erupciones GVP: " + list.map(eruptionText).join(" · ");
+    const erups = data.eruptions?.byVolcano?.[idx] || [];
+    erEl.hidden = !erups.length;
+    if (erups.length) erEl.textContent = t("volcano.eruptions", { list: erups.map(eruptionText).join(" · ") });
   }
   $("#vcard-link").href = "https://volcano.si.edu/volcano.cfm?vn=" + (v.num ?? "");
   if (list) list.value = String(idx);
@@ -472,7 +492,7 @@ function selectVolcano(i) {
 // ------------------------------------------------------------------ selección
 function fmtPop(n) {
   if (n >= 1e6) return (n / 1e6).toFixed(1) + " M";
-  if (n >= 1e3) return Math.round(n / 1e3) + " mil";
+  if (n >= 1e3) return Math.round(n / 1e3) + " " + (getLang() === "en" ? "K" : "mil");
   return fmtInt(Math.round(n));
 }
 function fillPager(box, pg) {
@@ -483,21 +503,21 @@ function fillPager(box, pg) {
     ["V–VI", (b[4] || 0) + (b[5] || 0), "MMI V–VI"],
     ["VII", b[6] || 0, "MMI VII"],
     ["VIII", b[7] || 0, "MMI VIII"],
-    ["IX+", (b[8] || 0) + (b[9] || 0), "MMI IX o más"],
+    ["IX+", (b[8] || 0) + (b[9] || 0), getLang() === "en" ? "MMI IX or more" : "MMI IX o más"],
   ];
   const maxV = Math.max(1, ...bands.map(([, v]) => v));
   const head = el("div", { className: "pager-head" });
-  head.append(el("b", { textContent: "Población expuesta · PAGER" }));
-  const alertNames = { green: "verde", yellow: "amarilla", orange: "naranja", red: "roja" };
-  if (pg.alert && alertNames[pg.alert]) {
-    head.append(el("span", { className: "pager-alert " + pg.alert, textContent: "Alerta " + alertNames[pg.alert] }));
+  head.append(el("b", { textContent: t("pager.head") }));
+  const alertLevels = new Set(["green", "yellow", "orange", "red"]);
+  if (pg.alert && alertLevels.has(pg.alert)) {
+    head.append(el("span", { className: "pager-alert " + pg.alert, textContent: t("pager.alert." + pg.alert) }));
   }
-  if (pg.maxMmi != null) head.append(el("span", { textContent: "· MMI máx. " + pg.maxMmi.toFixed(1) }));
+  if (pg.maxMmi != null) head.append(el("span", { textContent: t("pager.maxMmi", { v: pg.maxMmi.toFixed(1) }) }));
   const kids = [head];
   for (const [label, v, title] of bands) {
     if (v <= 0) continue;
     const row = el("div", { className: "pager-row" });
-    row.title = title + ": " + fmtInt(Math.round(v)) + " personas expuestas (USGS PAGER)";
+    row.title = t("pager.rowTitle", { band: title, n: fmtInt(Math.round(v)) });
     const bar = el("span", { className: "pager-bar" });
     const fill = el("i");
     fill.style.width = (Math.sqrt(v / maxV) * 100).toFixed(1) + "%";
@@ -506,7 +526,7 @@ function fillPager(box, pg) {
     kids.push(row);
   }
   if (pg.src === "xml") {
-    kids.push(el("p", { className: "pager-note", textContent: "Evento antiguo: estimación agrupando ciudades por piso de MMI." }));
+    kids.push(el("p", { className: "pager-note", textContent: t("pager.note") }));
   }
   box.replaceChildren(...kids);
   box.hidden = false;
@@ -536,7 +556,7 @@ function selectEvent(i) {
     }).catch((err) => console.error(err));
   }
   const mt = ds.magTypes?.[idx];
-  $("#card-title").textContent = ds.places[idx] || "Sismo";
+  $("#card-title").textContent = ds.places[idx] || t("tip.quake");
   $("#card-mag").textContent = "M " + ds.mag[idx].toFixed(1) + (mt ? " · " + mt : "");
   $("#card-depth").textContent = ds.depth[idx].toFixed(1) + " km";
   $("#card-date").textContent = fmtDateTime(ds.time[idx]);
@@ -549,9 +569,12 @@ function selectEvent(i) {
   }
   const mechEl = $("#card-mech");
   if (mechEl) {
-    const names = { inversa: "inversa (compresión)", normal: "normal (extensión)", transcurrente: "transcurrente (rumbo)" };
+    const names = { inversa: t("mech.inversa"), normal: t("mech.normal"), transcurrente: t("mech.transcurrente") };
     mechEl.hidden = !mechType;
-    if (mechType) mechEl.textContent = "Mecanismo: falla " + (names[mechType] || mechType) + (hist ? " · GCMT-USGS" : " · tensor USGS");
+    if (mechType) {
+      mechEl.textContent = t("card.mechPrefix") + (names[mechType] || mechType)
+        + (hist ? t("card.mechSuffixHist") : t("card.mechSuffixTensor"));
+    }
   }
   // profundidad relativa al techo de la losa Slab2 (redondeada a 5 km)
   const slabEl = $("#card-slab");
@@ -561,8 +584,8 @@ function selectEvent(i) {
       const rel = Math.round((ds.depth[idx] - sd) / 5) * 5;
       slabEl.hidden = false;
       slabEl.textContent = rel === 0
-        ? "≈ al nivel de la losa (Slab2)"
-        : "≈ " + Math.abs(rel) + " km " + (rel > 0 ? "por debajo" : "por encima") + " de la losa (Slab2)";
+        ? t("card.slabLevel")
+        : t(rel > 0 ? "card.slabBelow" : "card.slabAbove", { n: Math.abs(rel) });
     } else slabEl.hidden = true;
   }
   // sacudida máxima en tierra (ShakeMap)
@@ -570,10 +593,10 @@ function selectEvent(i) {
   if (shakeEl) {
     if (shake) {
       shakeEl.hidden = false;
-      shakeEl.textContent = "Sacudida máxima en tierra: MMI " + (shake.maxLand ?? shake.maxGrid).toFixed(1) + " · USGS ShakeMap";
+      shakeEl.textContent = t("card.shake", { v: (shake.maxLand ?? shake.maxGrid).toFixed(1) });
     } else if (!hist && data.mag[idx] >= 6) {
       shakeEl.hidden = false;
-      shakeEl.textContent = "Sin ShakeMap del USGS para este sismo";
+      shakeEl.textContent = t("card.noShake");
     } else shakeEl.hidden = true;
   }
   updateShakeUI();
@@ -584,7 +607,7 @@ function selectEvent(i) {
   const locEl = $("#card-local");
   if (locEl) {
     locEl.hidden = false;
-    locEl.textContent = "Hora local (CDMX): " + fmtLocal.format(toDate(ds.time[idx])).replace(".", "");
+    locEl.textContent = t("card.local", { d: fmtLocal[getLang()].format(toDate(ds.time[idx])).replace(".", "") });
   }
   // bola de playa impresa (esfera inferior) para M 6+ del catálogo
   const beach = $("#card-beach");
@@ -604,7 +627,7 @@ function selectEvent(i) {
   if (rupBtn) {
     const rm = !hist ? data.ruptures?.byEvent?.get(idx) : null;
     rupBtn.hidden = !rm;
-    if (rm) rupBtn.textContent = "Ver ruptura finita (" + patchCount(rm) + " parches · " + Math.round(rm.duration) + " s) →";
+    if (rm) rupBtn.textContent = t("card.rupture", { n: patchCount(rm), s: Math.round(rm.duration) });
   }
   card.hidden = false;
 }
@@ -622,19 +645,18 @@ function syncMinMag() {
 function syncLift() {
   const v = scene.state.lift;
   $("#lift").value = v;
-  const txt = v < 1 ? "En su sitio" : Math.round(v) + " km";
+  const txt = v < 1 ? t("lift.out") : Math.round(v) + " km";
   $("#lift-out").textContent = txt;
   $("#lift").setAttribute("aria-valuetext", txt);
 }
-const AZ_NAMES = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
 function azCompass(az) {
-  return AZ_NAMES[Math.round((((az % 360) + 360) % 360) / 22.5) % 16];
+  return COMPASS_NAMES[getLang()][Math.round((((az % 360) + 360) % 360) / 22.5) % 16];
 }
 function cutLabel(c) {
   const geo = cutGeometry(c.az, c.offset);
-  if (!geo) return "Corte fuera del bloque";
+  if (!geo) return t("cut.outside");
   const lon = lonOf(geo.mid[0]), lat = latOf(geo.mid[1]);
-  return "Conserva " + azCompass(c.az) + " · " + Math.abs(lat).toFixed(1) + "°N, " + Math.abs(lon).toFixed(1) + "°O";
+  return t("cut.keeps", { dir: azCompass(c.az), lat: Math.abs(lat).toFixed(1), lon: Math.abs(lon).toFixed(1) });
 }
 function syncCutUI() {
   if (!scene) return;
@@ -650,7 +672,7 @@ function syncCutUI() {
   const lim = cutLimit(c.az);
   pos.min = String(-lim); pos.max = String(lim); pos.step = "1";
   pos.value = String(Math.round(c.offset));
-  const txt = c.on ? cutLabel(c) : "Corte desactivado";
+  const txt = c.on ? cutLabel(c) : t("cut.off");
   $("#cut-out").textContent = txt;
   pos.setAttribute("aria-valuetext", txt);
 }
@@ -674,16 +696,16 @@ function markView(name) {
 function buildLegend() {
   const s = data.meta.facts.shallow;
   const rows = [
-    ["0–70 km", depthHex[1], s.lt70 === 0],
-    ["70–150 km", depthHex[2], s.d70_150 === 0],
-    ["150–300 km", depthHex[3], s.d150_300 === 0],
-    ["300 km o más", depthHex[4], s.ge300 === 0],
+    [t("depth.0"), depthHex[1], s.lt70 === 0],
+    [t("depth.1"), depthHex[2], s.d70_150 === 0],
+    [t("depth.2"), depthHex[3], s.d150_300 === 0],
+    [t("depth.3"), depthHex[4], s.ge300 === 0],
   ];
   $("#legend-depth").replaceChildren(...rows.map(([name, color, zero], k) => {
     const b = el("button", { type: "button" });
     b.dataset.class = String(k);
     b.setAttribute("aria-pressed", "true");
-    b.title = "Mostrar u ocultar sismos de " + name;
+    b.title = t("legend.toggleTitle", { name });
     if (zero) b.classList.add("zero");
     const dot = el("i", { className: "dot" });
     dot.style.background = color;
@@ -720,9 +742,10 @@ function buildDepthNote() {
   };
   const a10 = at(10), a33 = at(33), a35 = at(35);
   const pct = Math.round(a10.n / data.n * 100);
-  box.textContent = "Aviso: el USGS redondea muchas profundidades. " + fmtInt(a10.n) + " sismos (" + pct + " %) figuran exactamente a 10 km"
-    + (a10.m6 ? " (" + a10.m6 + " de ellos M 6+)" : "")
-    + "; " + fmtInt(a33.n) + " a 33 km y " + fmtInt(a35.n) + " a 35 km.";
+  box.textContent = t("depth.note", {
+    n10: fmtInt(a10.n), pct, m6: a10.m6 ? t("depth.noteM6", { n: a10.m6 }) : "",
+    n33: fmtInt(a33.n), n35: fmtInt(a35.n),
+  });
 }
 
 // ------------------------------------------------------------------ historia
@@ -757,16 +780,19 @@ const ctrl = {
 };
 
 function renderChapter() {
-  const ch = CHAPTERS[chapter];
-  $("#ch-kicker").textContent = ch.kicker;
-  $("#ch-title").textContent = ch.title;
-  $("#ch-body").textContent = ch.body;
-  $("#ch-facts").replaceChildren(...ch.facts.map((t) => el("li", { textContent: t })));
+  const lang = getLang();
+  const txt = CHAPTERS[chapter][lang] || CHAPTERS[chapter].es;
+  $("#ch-kicker").textContent = txt.kicker;
+  $("#ch-title").textContent = txt.title;
+  $("#ch-body").textContent = txt.body;
+  $("#ch-facts").replaceChildren(...txt.facts.map((fact) => el("li", { textContent: fact })));
   $("#prev").disabled = chapter === 0;
   $("#next").disabled = chapter === CHAPTERS.length - 1;
   $("#pips").replaceChildren(...CHAPTERS.map((ch, i) => {
-    const b = el("button", { type: "button", title: "Capítulo " + (i + 1) + ": " + ch.title });
-    b.setAttribute("aria-label", "Capítulo " + (i + 1) + ": " + ch.title);
+    const title = (ch[lang] || ch.es).title;
+    const label = t("chapter.title", { n: i + 1, title });
+    const b = el("button", { type: "button", title: label });
+    b.setAttribute("aria-label", label);
     b.setAttribute("aria-current", String(i === chapter));
     b.addEventListener("click", () => goChapter(i));
     return b;
@@ -799,6 +825,10 @@ function goChapter(i) {
 }
 
 // ------------------------------------------------------------------ exportar imagen
+function retrievedDateText() {
+  if (!data?.meta?.retrieved) return "";
+  return fmtDate((Date.parse(data.meta.retrieved + "T00:00:00Z") - EPOCH) / 1000);
+}
 function buildExportCanvas() {
   const base = scene.captureBase();
   const ctx = base.getContext("2d");
@@ -871,7 +901,7 @@ function buildExportCanvas() {
   o.fillText($("#ch-title").textContent || "Bajo México", padX, base.height + 52 * ratio);
   o.fillStyle = "#8d9ba2";
   o.font = `500 ${10 * ratio}px Inter, system-ui, sans-serif`;
-  o.fillText("Datos: USGS ComCat · Slab2 (Hayes et al., 2018) · GMRT · GVP Smithsonian · PB2002 (Bird, 2003) · Natural Earth", padX, base.height + 75 * ratio);
+  o.fillText(t("export.data", { date: retrievedDateText() }), padX, base.height + 75 * ratio);
   return out;
 }
 function exportImage() {
@@ -885,6 +915,43 @@ function exportImage() {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 3000);
   }, "image/png");
+}
+
+// ------------------------------------------------------------------ idioma
+function syncLanguageButtons() {
+  all("[data-lang]").forEach((b) => press(b, b.dataset.lang === getLang()));
+}
+function updatePlayLabels() {
+  const play = $("#play");
+  if (play) play.textContent = t(playing ? "play.pause" : "play.play");
+  const rplay = $("#rupture-play");
+  if (rplay) rplay.textContent = t(rupturePlaying ? "rupture.replay" : "rupture.animate");
+}
+function refreshLanguageUI() {
+  applyStatic();
+  syncLanguageButtons();
+  const dateEl = $("#retrieved-date");
+  if (dateEl) dateEl.textContent = retrievedDateText();
+  renderChapter();
+  buildTicks();
+  buildBigMarks();
+  buildEruptionMarks();
+  buildLegend();
+  buildDepthNote();
+  populateVolcanoList();
+  populateRuptureList();
+  updateStats();
+  applyTime();
+  syncAll();
+  syncRuptureUI();
+  updatePlayLabels();
+  if (!rupturePlaying) {
+    const out = $("#rupture-out");
+    if (out) out.textContent = ruptureIdleText();
+  }
+  if (volcanoSel >= 0) selectVolcano(volcanoSel);
+  else if (selected >= 0) selectEvent(selected);
+  scene.refreshLanguage();
 }
 
 // ------------------------------------------------------------------ eventos de UI
@@ -949,6 +1016,11 @@ function wireUI() {
     k = +e.target.value;
     applyTime();
   });
+  all("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.lang === getLang()) return;
+    setLang(b.dataset.lang);
+    refreshLanguageUI();
+  }));
   $("#card-close").addEventListener("click", () => selectEvent(null));
   $("#vcard-close").addEventListener("click", () => selectVolcano(-1));
   $("#reset-map").addEventListener("click", () => goChapter(0));
@@ -978,7 +1050,7 @@ function wireUI() {
       const m = currentRupture();
       scene.setRuptureModel(m);
       scene.setRuptureTime(m.duration + 2);
-      $("#rupture-out").textContent = "Modelo completo · " + Math.round(m.duration) + " s";
+      $("#rupture-out").textContent = t("rupture.layerOn", { s: Math.round(m.duration) });
     } else {
       $("#rupture-out").textContent = ruptureIdleText();
     }
@@ -990,10 +1062,10 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
   .then((d) => {
     data = d;
     ruptureModel = data.rupture;
+    applyStatic();
+    syncLanguageButtons();
     const dateEl = $("#retrieved-date");
-    if (dateEl && data.meta.retrieved) {
-      dateEl.textContent = fmtDate((Date.parse(data.meta.retrieved + "T00:00:00Z") - EPOCH) / 1000);
-    }
+    if (dateEl) dateEl.textContent = retrievedDateText();
     buildLegend();
     buildDepthNote();
     populateVolcanoList();
@@ -1018,5 +1090,5 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
     $("#loading").hidden = true;
     const box = $("#error");
     box.hidden = false;
-    box.textContent = "No se pudo cargar el mapa: " + err.message;
+    box.textContent = t("load.error", { msg: err.message });
   });
