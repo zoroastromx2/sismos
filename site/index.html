@@ -224,6 +224,13 @@ applyStatic();
 
       <details class="psec" id="sec-stats" open>
         <summary class="psec-sum"><span data-i18n="psec.stats">Resumen</span></summary>
+        <section class="group" id="region-filter-group" aria-labelledby="region-heading">
+          <div class="region-filter-head">
+            <h3 id="region-heading" data-i18n="region.heading">Región sísmica</h3>
+            <button id="region-filter-all" type="button" class="mech-reset" hidden data-i18n="region.all">Todas</button>
+          </div>
+          <div id="region-filter-list" class="region-filter-list" role="group" aria-label="Filtrar por región sísmica" data-i18n-aria-label="region.aria"></div>
+        </section>
         <section class="group" id="stats-group" aria-labelledby="stats-heading">
           <h3 id="stats-heading" data-i18n="stats.heading">Resumen de la selección</h3>
           <dl class="stats-grid">
@@ -231,27 +238,49 @@ applyStatic();
             <div><dt data-i18n="stats.maxMag">Mag. máx.</dt><dd id="stat-max-mag">—</dd></div>
             <div><dt data-i18n="stats.avgDepth">Prof. prom.</dt><dd id="stat-avg-depth">—</dd></div>
           </dl>
-          <div class="dhist">
+          <div id="chart-dhist" class="dhist">
             <div class="dhist-head">
               <span class="dhist-title" data-i18n="dhist.title">Distribución por profundidad</span>
-              <div class="dhist-scale" role="group" aria-label="Escala del histograma" data-i18n-aria-label="dhist.scaleAria">
-                <button type="button" data-dhist-scale="sqrt" aria-pressed="true" title="Escala raíz cuadrada" data-i18n-title="dhist.sqrtTitle">√</button>
-                <button type="button" data-dhist-scale="lin" aria-pressed="false" data-i18n="dhist.lin" title="Escala lineal" data-i18n-title="dhist.linTitle">Lin</button>
+              <div class="chart-head-actions">
+                <div class="dhist-scale" role="group" aria-label="Escala del histograma" data-i18n-aria-label="dhist.scaleAria">
+                  <button type="button" data-dhist-scale="sqrt" aria-pressed="true" title="Escala raíz cuadrada" data-i18n-title="dhist.sqrtTitle">√</button>
+                  <button type="button" data-dhist-scale="lin" aria-pressed="false" data-i18n="dhist.lin" title="Escala lineal" data-i18n-title="dhist.linTitle">Lin</button>
+                </div>
+                <button type="button" class="chart-expand" data-chart-expand="dhist" title="Ampliar gráfica" aria-label="Ampliar gráfica" data-i18n-title="chartModal.expand" data-i18n-aria-label="chartModal.expand">⤢</button>
               </div>
             </div>
             <div id="depth-hist" class="dhist-bars" role="group" aria-label="Histograma de profundidad focal" data-i18n-aria-label="dhist.aria"></div>
             <div class="dhist-axis" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>300 km</span></div>
             <p id="dhist-readout" class="dhist-readout" aria-live="polite"></p>
           </div>
-          <div class="dscatter">
+          <div id="chart-dscatter" class="dscatter">
             <div class="dscatter-head">
               <span class="dscatter-title" data-i18n="dscatter.title">Magnitud vs. profundidad</span>
-              <span class="dscatter-sub" aria-hidden="true">km ↓</span>
+              <div class="chart-head-actions">
+                <span class="dscatter-sub" aria-hidden="true">km ↓</span>
+                <button type="button" class="chart-expand" data-chart-expand="dscatter" title="Ampliar gráfica" aria-label="Ampliar gráfica" data-i18n-title="chartModal.expand" data-i18n-aria-label="chartModal.expand">⤢</button>
+              </div>
             </div>
             <div class="dscatter-wrap">
               <canvas id="depth-scatter" aria-label="Gráfico de dispersión de magnitud frente a profundidad focal" data-i18n-aria-label="dscatter.aria"></canvas>
             </div>
             <p id="dscatter-readout" class="dscatter-readout" aria-live="polite"></p>
+          </div>
+          <div id="chart-sprofile" class="sprofile">
+            <div class="sprofile-head">
+              <span class="sprofile-title" data-i18n="sprofile.title">Perfil de subducción (Slab2)</span>
+              <div class="chart-head-actions">
+                <div class="dhist-scale" role="group" aria-label="Modo del perfil de subducción" data-i18n-aria-label="sprofile.modeAria">
+                  <button type="button" data-sprofile-mode="profile" aria-pressed="true" data-i18n="sprofile.modeProfile" title="Profundidad focal frente a profundidad de la losa Slab2" data-i18n-title="sprofile.modeProfileTitle">Perfil</button>
+                  <button type="button" data-sprofile-mode="offset" aria-pressed="false" data-i18n="sprofile.modeOffset" title="Distribución de distancia vertical a la losa Slab2" data-i18n-title="sprofile.modeOffsetTitle">Δ Losa</button>
+                </div>
+                <button type="button" class="chart-expand" data-chart-expand="sprofile" title="Ampliar gráfica" aria-label="Ampliar gráfica" data-i18n-title="chartModal.expand" data-i18n-aria-label="chartModal.expand">⤢</button>
+              </div>
+            </div>
+            <div class="sprofile-wrap">
+              <canvas id="slab-profile" aria-label="Perfil de profundidad de hipocentros respecto a la interfaz de subducción Slab2" data-i18n-aria-label="sprofile.aria"></canvas>
+            </div>
+            <p id="sprofile-readout" class="sprofile-readout" aria-live="polite"></p>
           </div>
         </section>
       </details>
@@ -331,6 +360,27 @@ applyStatic();
       </div>
     </div>
     <div id="cmp-body" class="cmp-body"></div>
+  </div>
+</div>
+
+<div id="chart-modal" class="cmp-modal chart-modal" role="dialog" aria-modal="true" aria-labelledby="chart-modal-title" hidden>
+  <div class="cmp-backdrop" data-chart-close></div>
+  <div class="cmp-dialog chart-dialog">
+    <div class="cmp-head">
+      <div>
+        <p class="kicker" data-i18n="chartModal.kicker">Vista ampliada</p>
+        <h2 id="chart-modal-title"></h2>
+      </div>
+      <div class="cmp-head-actions">
+        <div class="seg chart-tabs" role="group" aria-label="Cambiar gráfica" data-i18n-aria-label="chartModal.tabsAria">
+          <button type="button" data-chart-tab="dhist" aria-pressed="false" data-i18n="chartModal.tabDhist">Profundidad</button>
+          <button type="button" data-chart-tab="dscatter" aria-pressed="false" data-i18n="chartModal.tabDscatter">Mag. vs. Prof.</button>
+          <button type="button" data-chart-tab="sprofile" aria-pressed="false" data-i18n="chartModal.tabSprofile">Slab2</button>
+        </div>
+        <button id="chart-modal-close" type="button" class="cmp-x" aria-label="Cerrar gráfica" data-i18n-aria-label="chartModal.close" data-chart-close>×</button>
+      </div>
+    </div>
+    <div id="chart-modal-body" class="chart-modal-body"></div>
   </div>
 </div>
 

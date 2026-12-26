@@ -390,6 +390,32 @@ input[type="checkbox"] { accent-color: var(--warm); width: 14px; height: 14px; m
 .mech-filter-list button.zero { color: var(--muted); }
 .mech-filter-list button.zero .m-icon { opacity: .28; }
 .mech-filter-list .count { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+.region-filter-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px;
+}
+.region-filter-head h3 { margin-bottom: 0; }
+.region-filter-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+}
+.region-filter-list button {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  min-width: 0; padding: 5px 7px; border-radius: 6px;
+  font-size: 11.5px; color: var(--ink); text-align: left;
+  background: #ffffff07; border: 1px solid var(--line);
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+.region-filter-list button > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.region-filter-list button:hover { background: #ffffff12; color: #fff; }
+.region-filter-list button[aria-pressed="true"] {
+  background: #ffd07a1f; border-color: #ffd07a88; color: #fff;
+}
+.region-filter-list button.zero { color: var(--muted); opacity: .72; }
+.region-filter-list .count {
+  color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; flex: none;
+}
+.region-filter-list button[aria-pressed="true"] .count { color: var(--accent); }
 .m-icon {
   width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block;
   box-shadow: 0 0 0 1px #000a; position: relative; overflow: hidden;
@@ -509,6 +535,33 @@ input[type="range"]:disabled { opacity: .4; cursor: default; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .dscatter-readout.active { color: var(--soft); }
+.sprofile { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line2); }
+.sprofile-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;
+}
+.sprofile-title { font-size: 11px; color: var(--soft); }
+.sprofile-wrap {
+  position: relative; width: 100%; height: 146px;
+  background: #ffffff05; border: 1px solid var(--line2); border-radius: 6px; overflow: hidden;
+}
+#slab-profile {
+  display: block; width: 100%; height: 100%; cursor: crosshair;
+}
+#slab-profile.hovering { cursor: pointer; }
+.sprofile-readout {
+  margin-top: 5px; font-size: 10.5px; line-height: 1.35; color: var(--muted); min-height: 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sprofile-readout.active { color: var(--soft); }
+.chart-head-actions { display: flex; align-items: center; gap: 5px; flex: none; }
+.chart-expand {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 4px;
+  font-size: 11px; line-height: 1; color: var(--muted);
+  border: 1px solid var(--line); background: #ffffff06;
+  transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+.chart-expand:hover { color: #fff; background: #ffffff14; border-color: #ffffff38; }
 .legend .lg-title { font-size: 11.5px; color: var(--soft); margin: 0 0 7px; }
 .legend .lg-note + .lg-note { margin-top: 4px; }
 .legend .lg-note + .lg-title { margin-top: 10px; }
@@ -773,4 +826,43 @@ footer strong { color: var(--soft); font-weight: 600; }
   .cmp-val-num { font-size: 16px; }
   .cmp-band-row { grid-template-columns: 38px 1fr 1fr; gap: 6px; font-size: 10.5px; }
   .cmp-band-cell b { width: 42px; font-size: 10px; }
+  .chart-dialog .cmp-head { flex-wrap: wrap; align-items: center; }
+  .chart-dialog .cmp-head-actions { width: 100%; justify-content: space-between; }
+  .chart-modal-body { padding: 12px 14px 16px; }
+  .chart-modal-body .dscatter-wrap,
+  .chart-modal-body .sprofile-wrap { height: min(52dvh, 340px); }
+  .chart-modal-body .dhist-bars { height: min(44dvh, 280px); }
+}
+
+/* ---------------------------------------------------------------- gráficas ampliadas */
+.chart-dialog { width: min(880px, 100%); }
+.chart-tabs { margin: 0; }
+.chart-tabs button { padding: 4px 9px; font-size: 11px; white-space: nowrap; }
+.chart-modal-body {
+  padding: 16px 20px 20px; overflow-y: auto; overscroll-behavior: contain;
+}
+.chart-modal-body > .dhist,
+.chart-modal-body > .dscatter,
+.chart-modal-body > .sprofile {
+  margin-top: 0; padding-top: 0; border-top: 0;
+}
+.chart-modal-body .dhist-head,
+.chart-modal-body .dscatter-head,
+.chart-modal-body .sprofile-head {
+  justify-content: flex-end; margin-bottom: 10px;
+}
+.chart-modal-body .dhist-title,
+.chart-modal-body .dscatter-title,
+.chart-modal-body .sprofile-title,
+.chart-modal-body .chart-expand { display: none; }
+.chart-modal-body .dhist-scale button { padding: 3px 9px; font-size: 11.5px; }
+.chart-modal-body .dscatter-sub { font-size: 11px; }
+.chart-modal-body .dhist-bars { height: min(48vh, 340px); gap: 3px; }
+.chart-modal-body .dhist-axis { font-size: 11px; margin-top: 5px; }
+.chart-modal-body .dscatter-wrap,
+.chart-modal-body .sprofile-wrap { height: min(58vh, 420px); border-radius: 8px; }
+.chart-modal-body .dhist-readout,
+.chart-modal-body .dscatter-readout,
+.chart-modal-body .sprofile-readout {
+  margin-top: 8px; font-size: 12.5px; white-space: normal; min-height: 18px;
 }

@@ -1,7 +1,7 @@
 // Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
 import {
   loadData, secs, toDate, fmtDate, fmtDateTime, fmtMonthYear, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
-  cutLimit, cutGeometry, lonOf, latOf, prettyVolcanoName,
+  cutLimit, cutGeometry, lonOf, latOf, prettyVolcanoName, REGIONS, regionById, inRegion,
 } from "./data.js";
 import {
   getLang, t, initLanguage, setLang, applyStatic, monthShort, COMPASS_NAMES,
@@ -86,6 +86,17 @@ let dscatterPts = [];
 let dscatterHover = -1;
 let dscatterResizeObs = null;
 
+const SPROFILE_BIN_STEP = 10;
+const SPROFILE_MIN_OFF = -80;
+const SPROFILE_MAX_OFF = 80;
+const SPROFILE_BINS = (SPROFILE_MAX_OFF - SPROFILE_MIN_OFF) / SPROFILE_BIN_STEP; // 16 bins
+let sprofileMode = "profile";
+let sprofilePts = [];
+let sprofileHover = -1;
+let sprofileBinHover = -1;
+let sprofileStats = { n: 0, near: 0, above: 0, below: 0, bins: new Array(SPROFILE_BINS).fill(0) };
+let sprofileResizeObs = null;
+
 let cmpA = -1;
 let cmpB = -1;
 let cmpInitialized = false;
@@ -113,6 +124,14 @@ function mechPass(i, isHistory) {
   return code >= 1 && code <= 3 && !!m[code - 1];
 }
 
+let activeRegionId = "all";
+let activeRegion = null;
+function regionPass(i, isHistory) {
+  if (!activeRegion) return true;
+  const ds = isHistory ? data.history : data;
+  return inRegion(activeRegion, ds.lon[i], ds.lat[i]);
+}
+
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
   if (!span) return;
@@ -124,7 +143,7 @@ function buildHistogram() {
   const ds = hist ? data.history : data;
   for (let i = 0; i < ds.n; i++) {
     const t = ds.time[i];
-    if (t < span.t0 || t >= span.t1 || ds.mag[i] < minMag || !classOn[depthClass(ds.depth[i])] || !mechPass(i, hist)) continue;
+    if (t < span.t0 || t >= span.t1 || ds.mag[i] < minMag || !classOn[depthClass(ds.depth[i])] || !mechPass(i, hist) || !regionPass(i, hist)) continue;
     counts[Math.min(bins - 1, Math.floor((t - span.t0) / (span.t1 - span.t0) * bins))]++;
   }
   const top = Math.sqrt(Math.max(1, ...counts)), w = 1000 / bins;
@@ -247,6 +266,7 @@ function updateStats() {
   const { minMag, classOn, t0, t1, mechOn } = scene.state;
   const counts = [0, 0, 0, 0];
   const mechCounts = [0, 0, 0];
+  const regCounts = new Array(REGIONS.length).fill(0);
   const bins = new Array(DHIST_BINS).fill(0);
   let poolTotal = 0;
   let total = 0;
@@ -257,9 +277,18 @@ function updateStats() {
     if (t < t0 || t > t1 || ds.mag[i] < minMag) continue;
     const d = ds.depth[i];
     const c = depthClass(d);
+    const inReg = regionPass(i, hist);
+    const okMech = mechPass(i, hist);
+    if (okMech && classOn[c]) {
+      const lo = ds.lon[i], la = ds.lat[i];
+      for (let r = 0; r < REGIONS.length; r++) {
+        if (inRegion(REGIONS[r], lo, la)) regCounts[r]++;
+      }
+    }
+    if (!inReg) continue;
     const mc = mechCodeOf(i, hist);
     if (mc >= 1 && mc <= 3 && classOn[c]) mechCounts[mc - 1]++;
-    if (!mechPass(i, hist)) continue;
+    if (!okMech) continue;
     counts[c]++;
     poolTotal++;
     bins[Math.max(0, Math.min(DHIST_BINS - 1, Math.floor(d / DHIST_STEP)))]++;
@@ -272,6 +301,7 @@ function updateStats() {
   dhistLast = { bins, poolTotal };
   renderDepthHist();
   renderDepthScatter();
+  renderSlabProfile();
   all("[data-class]").forEach((b) => {
     const c = +b.dataset.class;
     const on = classOn[c] ? "true" : "false";
@@ -291,6 +321,15 @@ function updateStats() {
   });
   const resetBtn = $("#mech-filter-all");
   if (resetBtn) resetBtn.hidden = !filtered;
+  all("[data-region]").forEach((b) => {
+    const idx = REGIONS.findIndex((r) => r.id === b.dataset.region);
+    if (idx < 0) return;
+    press(b, activeRegionId === b.dataset.region);
+    b.classList.toggle("zero", regCounts[idx] === 0);
+    setText(b.querySelector(".count"), fmtInt(regCounts[idx]));
+  });
+  const regReset = $("#region-filter-all");
+  if (regReset) regReset.hidden = activeRegionId === "all";
   setText($("#stat-total"), fmtInt(total));
   setText($("#stat-max-mag"), total > 0 ? "M " + maxMag.toFixed(1) : "—");
   setText($("#stat-avg-depth"), total > 0 ? (depthSum / total).toFixed(1) + " km" : "—");
@@ -401,7 +440,7 @@ function renderDepthScatter() {
 
   for (let i = 0; i < ds.n; i++) {
     const t = ds.time[i];
-    if (t < t0 || t > t1 || ds.mag[i] < minMag || !mechPass(i, hist)) continue;
+    if (t < t0 || t > t1 || ds.mag[i] < minMag || !mechPass(i, hist) || !regionPass(i, hist)) continue;
     const mag = ds.mag[i];
     const depth = ds.depth[i];
     const cls = depthClass(depth);
@@ -514,6 +553,400 @@ function wireDepthScatter() {
   }
 }
 
+function fmtSlabOffset(diff) {
+  const r = Math.round(diff);
+  if (r === 0) return t("sprofile.atSlab");
+  return (r > 0 ? "+" : "−") + Math.abs(r) + " km";
+}
+
+function sprofileBinRange(b) {
+  const lo = SPROFILE_MIN_OFF + b * SPROFILE_BIN_STEP;
+  const hi = lo + SPROFILE_BIN_STEP;
+  const fmt = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+  if (b === 0) return `≤ ${fmt(hi)} km`;
+  if (b === SPROFILE_BINS - 1) return `≥ ${fmt(lo)} km`;
+  return `${fmt(lo)}–${fmt(hi)} km`;
+}
+
+function refreshSlabProfileReadout() {
+  const out = $("#sprofile-readout");
+  if (!out) return;
+  if (sprofileMode === "profile" && sprofileHover >= 0 && data) {
+    const pt = sprofilePts.find((p) => p.idx === sprofileHover);
+    if (pt) {
+      const hidden = pt.on ? "" : t("sprofile.hidden");
+      out.textContent = t("sprofile.point", {
+        mag: pt.mag.toFixed(1),
+        depth: pt.depth.toFixed(0),
+        slab: pt.slab.toFixed(0),
+        diff: fmtSlabOffset(pt.diff),
+      }) + hidden;
+      out.classList.add("active");
+      return;
+    }
+  }
+  if (sprofileMode === "offset" && sprofileBinHover >= 0 && sprofileBinHover < SPROFILE_BINS) {
+    const c = sprofileStats.bins[sprofileBinHover] || 0;
+    const pct = sprofileStats.n > 0 ? (c / sprofileStats.n * 100).toFixed(1) : "0.0";
+    out.textContent = t(c === 1 ? "sprofile.binOne" : "sprofile.binMany", {
+      range: sprofileBinRange(sprofileBinHover),
+      n: fmtInt(c),
+      pct,
+    });
+    out.classList.add("active");
+    return;
+  }
+  if (sprofileStats.n === 0) {
+    out.textContent = t("sprofile.empty");
+    out.classList.remove("active");
+    return;
+  }
+  const pct = Math.round(sprofileStats.near / sprofileStats.n * 100);
+  if (sprofileMode === "offset") {
+    out.textContent = t("sprofile.summaryOffset", {
+      pct,
+      above: fmtInt(sprofileStats.above),
+      below: fmtInt(sprofileStats.below),
+    });
+  } else {
+    out.textContent = t("sprofile.summary", {
+      pct,
+      near: fmtInt(sprofileStats.near),
+      n: fmtInt(sprofileStats.n),
+    });
+  }
+  out.classList.remove("active");
+}
+
+function renderSlabProfile() {
+  const canvas = $("#slab-profile");
+  if (!canvas || !data || !scene) return;
+  const wrap = canvas.parentElement;
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  if (w < 10 || h < 10) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const hist = !!scene.state.history;
+  const ds = hist ? data.history : data;
+  const { minMag, classOn, t0, t1 } = scene.state;
+  const pts = [];
+  const bins = new Array(SPROFILE_BINS).fill(0);
+  let activeN = 0, near = 0, above = 0, below = 0, rawMax = 0;
+
+  for (let i = 0; i < ds.n; i++) {
+    const t = ds.time[i];
+    if (t < t0 || t > t1 || ds.mag[i] < minMag || !mechPass(i, hist) || !regionPass(i, hist)) continue;
+    const sd = data.slabDepthAt ? data.slabDepthAt(ds.lon[i], ds.lat[i]) : null;
+    if (sd == null) continue;
+    const mag = ds.mag[i];
+    const depth = ds.depth[i];
+    const cls = depthClass(depth);
+    const on = !!classOn[cls];
+    const diff = depth - sd;
+    pts.push({ idx: i, mag, depth, slab: sd, diff, cls, on });
+    if (on) {
+      activeN++;
+      if (Math.abs(diff) <= 20) near++;
+      else if (diff < 0) above++;
+      else below++;
+      const bi = Math.max(0, Math.min(SPROFILE_BINS - 1, Math.floor((diff - SPROFILE_MIN_OFF) / SPROFILE_BIN_STEP)));
+      bins[bi]++;
+      rawMax = Math.max(rawMax, depth, Math.min(sd, 280));
+    }
+  }
+  sprofileStats = { n: activeN, near, above, below, bins };
+
+  const padL = 26, padR = 10, padT = 10, padB = 19;
+  const plotW = Math.max(10, w - padL - padR);
+  const plotH = Math.max(10, h - padT - padB);
+  ctx.font = "9.5px Inter, ui-sans-serif, system-ui, sans-serif";
+
+  if (sprofileMode === "offset") {
+    sprofilePts = [];
+    const maxB = Math.max(1, ...bins);
+    const bw = plotW / SPROFILE_BINS;
+    const xOfOff = (off) => padL + ((off - SPROFILE_MIN_OFF) / (SPROFILE_MAX_OFF - SPROFILE_MIN_OFF)) * plotW;
+
+    // Shaded ±20 km coupling band
+    const bx0 = xOfOff(-20), bx1 = xOfOff(20);
+    ctx.fillStyle = "rgba(255, 208, 122, 0.09)";
+    ctx.fillRect(bx0, padT, bx1 - bx0, plotH);
+
+    // Subtle horizontal gridlines
+    ctx.strokeStyle = "#ffffff10";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + plotH + 0.5);
+    ctx.lineTo(w - padR, padT + plotH + 0.5);
+    ctx.moveTo(padL, padT + Math.round(plotH * 0.5) + 0.5);
+    ctx.lineTo(w - padR, padT + Math.round(plotH * 0.5) + 0.5);
+    ctx.stroke();
+
+    // Bars
+    for (let b = 0; b < SPROFILE_BINS; b++) {
+      const c = bins[b];
+      const lo = SPROFILE_MIN_OFF + b * SPROFILE_BIN_STEP;
+      const inBand = lo >= -20 && lo < 20;
+      const hov = b === sprofileBinHover;
+      const x = padL + b * bw + 1;
+      const barW = Math.max(1.5, bw - 2);
+      if (hov) {
+        ctx.fillStyle = "#ffffff12";
+        ctx.fillRect(padL + b * bw, padT, bw, plotH);
+      }
+      if (c > 0) {
+        const bh = Math.max(2, (c / maxB) * (plotH - 4));
+        const y = padT + plotH - bh;
+        ctx.fillStyle = inBand
+          ? (hov ? "#ffe0a3" : "#ec8734")
+          : lo < 0
+            ? (hov ? "#a6d8e6" : "#6ea8bd")
+            : (hov ? "#df9e7d" : "#a86b4e");
+        ctx.fillRect(x, y, barW, bh);
+      }
+    }
+
+    // Center line at 0 km (Slab2 interface)
+    const cx = Math.round(xOfOff(0)) + 0.5;
+    ctx.beginPath();
+    ctx.strokeStyle = "#ffd07a";
+    ctx.lineWidth = 1.3;
+    ctx.moveTo(cx, padT);
+    ctx.lineTo(cx, padT + plotH);
+    ctx.stroke();
+
+    // Side hints
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#8d9ba2";
+    ctx.textAlign = "left";
+    ctx.fillText("← " + t("sprofile.offsetNeg"), padL + 2, padT + 1);
+    ctx.textAlign = "right";
+    ctx.fillText(t("sprofile.offsetPos") + " →", w - padR - 2, padT + 1);
+
+    // X-axis ticks
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (const v of [-80, -40, -20, 0, 20, 40, 80]) {
+      const tx = xOfOff(v);
+      ctx.fillStyle = v === 0 ? "#ffd07a" : "#8d9ba2";
+      const lbl = v === 0 ? "0" : (v > 0 ? "+" : "−") + Math.abs(v);
+      ctx.fillText(lbl, tx, padT + plotH + 4);
+    }
+
+    refreshSlabProfileReadout();
+    return;
+  }
+
+  // Profile mode: X = Slab2 depth, Y = Focal depth (downward)
+  const axisMax = Math.max(100, Math.min(300, Math.ceil(((rawMax || 200) + 15) / 50) * 50));
+  const tickStep = axisMax <= 150 ? 50 : 100;
+  const xOf = (s) => padL + (Math.min(axisMax, Math.max(0, s)) / axisMax) * plotW;
+  const yOf = (d) => padT + (Math.min(axisMax, Math.max(0, d)) / axisMax) * plotH;
+
+  // Gridlines
+  ctx.lineWidth = 1;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  for (let v = 0; v <= axisMax; v += tickStep) {
+    const y = Math.round(yOf(v)) + 0.5;
+    ctx.beginPath();
+    ctx.strokeStyle = v === axisMax ? "#ffffff26" : "#ffffff10";
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = "#8d9ba2";
+    ctx.fillText(String(v), padL - 4, v === 0 ? y + 2 : v === axisMax ? y - 2 : y);
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (let v = 0; v <= axisMax; v += tickStep) {
+    const x = Math.round(xOf(v)) + 0.5;
+    ctx.beginPath();
+    ctx.strokeStyle = "#ffffff10";
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.fillStyle = "#8d9ba2";
+    ctx.fillText(v === axisMax ? `${v} km` : String(v), v === axisMax ? Math.min(w - 18, x) : x, padT + plotH + 4);
+  }
+
+  // Shaded ±20 km slab coupling band clipped to plot area
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, plotH);
+  ctx.clip();
+
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), yOf(-20));
+  ctx.lineTo(xOf(axisMax), yOf(axisMax - 20));
+  ctx.lineTo(xOf(axisMax), yOf(axisMax + 20));
+  ctx.lineTo(xOf(0), yOf(20));
+  ctx.closePath();
+  ctx.fillStyle = "rgba(255, 208, 122, 0.11)";
+  ctx.fill();
+
+  // ±40 km dashed reference lines
+  ctx.setLineDash([2, 3]);
+  ctx.strokeStyle = "#ffffff24";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(xOf(40), yOf(0));
+  ctx.lineTo(xOf(axisMax), yOf(axisMax - 40));
+  ctx.moveTo(xOf(0), yOf(40));
+  ctx.lineTo(xOf(axisMax - 40), yOf(axisMax));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Slab2 interface line (y = x)
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), yOf(0));
+  ctx.lineTo(xOf(axisMax), yOf(axisMax));
+  ctx.strokeStyle = "#ffd07acc";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+
+  // Subtle zone labels
+  ctx.fillStyle = "#8d9ba2aa";
+  ctx.font = "9px Inter, ui-sans-serif, system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "top";
+  ctx.fillText(t("sprofile.aboveLabel"), w - padR - 2, padT + 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "bottom";
+  ctx.fillText(t("sprofile.belowLabel"), padL + 3, padT + plotH - 2);
+
+  // Project points and draw
+  const selIdx = hist ? selected : (selected === data.n && scene.state.sep19 ? -1 : selected);
+  const offPts = [], onPts = [];
+  let selPt = null, hovPt = null;
+  for (const p of pts) {
+    p.x = xOf(p.slab);
+    p.y = yOf(p.depth);
+    p.r = 1.4 + Math.max(0, p.mag - 4.5) * 0.72;
+    if (p.on) onPts.push(p); else offPts.push(p);
+    if (p.idx === selIdx) selPt = p;
+    if (p.idx === sprofileHover) hovPt = p;
+  }
+  sprofilePts = pts;
+
+  for (const p of offPts) {
+    ctx.fillStyle = depthHex[p.cls + 1] || depthHex[2];
+    ctx.globalAlpha = 0.12;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const p of onPts) {
+    ctx.fillStyle = depthHex[p.cls + 1] || depthHex[2];
+    ctx.globalAlpha = p.mag >= 6 ? 0.92 : 0.44;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (selPt) {
+    ctx.beginPath();
+    ctx.arc(selPt.x, selPt.y, selPt.r + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffd07a";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(selPt.x, selPt.y, selPt.r + 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+  }
+  if (hovPt) {
+    ctx.beginPath();
+    ctx.arc(hovPt.x, hovPt.y, hovPt.r + 2.5, 0, Math.PI * 2);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  refreshSlabProfileReadout();
+}
+
+function findSlabProfilePoint(clientX, clientY) {
+  const canvas = $("#slab-profile");
+  if (!canvas || !sprofilePts.length) return -1;
+  const rect = canvas.getBoundingClientRect();
+  const mx = clientX - rect.left;
+  const my = clientY - rect.top;
+  let best = -1, bestD2 = 100;
+  for (let i = sprofilePts.length - 1; i >= 0; i--) {
+    const p = sprofilePts[i];
+    const d2 = (p.x - mx) ** 2 + (p.y - my) ** 2;
+    const eff = p.on ? d2 : d2 + 25;
+    if (eff < bestD2) { bestD2 = eff; best = p.idx; }
+  }
+  return best;
+}
+
+function findSlabProfileBin(clientX) {
+  const canvas = $("#slab-profile");
+  if (!canvas) return -1;
+  const rect = canvas.getBoundingClientRect();
+  const mx = clientX - rect.left;
+  const padL = 26, padR = 10;
+  const plotW = Math.max(10, rect.width - padL - padR);
+  if (mx < padL || mx > padL + plotW) return -1;
+  return Math.max(0, Math.min(SPROFILE_BINS - 1, Math.floor(((mx - padL) / plotW) * SPROFILE_BINS)));
+}
+
+function wireSlabProfile() {
+  const canvas = $("#slab-profile");
+  if (!canvas) return;
+  canvas.addEventListener("pointermove", (e) => {
+    if (sprofileMode === "offset") {
+      const b = findSlabProfileBin(e.clientX);
+      canvas.classList.remove("hovering");
+      if (b !== sprofileBinHover || sprofileHover >= 0) {
+        sprofileHover = -1;
+        sprofileBinHover = b;
+        renderSlabProfile();
+      }
+      return;
+    }
+    const idx = findSlabProfilePoint(e.clientX, e.clientY);
+    canvas.classList.toggle("hovering", idx >= 0);
+    if (idx !== sprofileHover || sprofileBinHover >= 0) {
+      sprofileBinHover = -1;
+      sprofileHover = idx;
+      renderSlabProfile();
+    }
+  });
+  canvas.addEventListener("pointerleave", () => {
+    canvas.classList.remove("hovering");
+    if (sprofileHover >= 0 || sprofileBinHover >= 0) {
+      sprofileHover = -1;
+      sprofileBinHover = -1;
+      renderSlabProfile();
+    }
+  });
+  canvas.addEventListener("click", (e) => {
+    if (sprofileMode !== "profile") return;
+    const idx = findSlabProfilePoint(e.clientX, e.clientY);
+    if (idx < 0) return;
+    stopPlay();
+    selectEvent(idx);
+  });
+  if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+    sprofileResizeObs?.disconnect();
+    sprofileResizeObs = new ResizeObserver(() => renderSlabProfile());
+    sprofileResizeObs.observe(canvas.parentElement);
+  }
+}
+
 function buildEruptionMarks() {
   const box = $("#erupt-marks");
   if (!box || !span || !scene) return;
@@ -556,7 +989,7 @@ function buildBigMarks() {
   const ds = hist ? data.history : data;
   const marks = [];
   for (let i = 0; i < ds.n; i++) {
-    if (ds.mag[i] < 7 || !scene.state.classOn[depthClass(ds.depth[i])] || !mechPass(i, hist)) continue;
+    if (ds.mag[i] < 7 || !scene.state.classOn[depthClass(ds.depth[i])] || !mechPass(i, hist) || !regionPass(i, hist)) continue;
     const t = ds.time[i];
     if (t < span.t0 || t > span.t1) continue;
     const pct = (t - span.t0) / (span.t1 - span.t0) * 100;
@@ -922,7 +1355,7 @@ function selectEvent(i) {
   selected = i == null ? -1 : i;
   scene.setSelected(selected);
   const card = $("#card");
-  if (selected < 0) { card.hidden = true; scene.setShake(-1); updateShakeUI(); renderDepthScatter(); return; }
+  if (selected < 0) { card.hidden = true; scene.setShake(-1); updateShakeUI(); renderDepthScatter(); renderSlabProfile(); return; }
   const hist = overlay || !!scene.state.history;
   const idx = overlay ? data.history.featured.mainshock : selected;
   const ds = hist ? data.history : data;
@@ -1015,6 +1448,7 @@ function selectEvent(i) {
   }
   card.hidden = false;
   renderDepthScatter();
+  renderSlabProfile();
 }
 
 // ------------------------------------------------------------------ comparador A vs B
@@ -1354,6 +1788,81 @@ function closeCompare() {
   if (modal) modal.hidden = true;
 }
 
+// ------------------------------------------------------------------ gráficas ampliadas
+const CHART_META = {
+  dhist: { elId: "chart-dhist", titleKey: "dhist.title", render: () => renderDepthHist() },
+  dscatter: { elId: "chart-dscatter", titleKey: "dscatter.title", render: () => renderDepthScatter() },
+  sprofile: { elId: "chart-sprofile", titleKey: "sprofile.title", render: () => renderSlabProfile() },
+};
+let activeChartModal = null;
+let chartPlaceholder = null;
+let chartReturnFocus = null;
+
+function syncChartModalHeader() {
+  if (!activeChartModal) return;
+  const meta = CHART_META[activeChartModal];
+  const titleEl = $("#chart-modal-title");
+  if (titleEl && meta) titleEl.textContent = t(meta.titleKey);
+  all("[data-chart-tab]").forEach((b) => press(b, b.dataset.chartTab === activeChartModal));
+}
+
+function restoreActiveChart() {
+  if (!activeChartModal) return null;
+  const prevKey = activeChartModal;
+  const meta = CHART_META[prevKey];
+  const node = meta ? $("#" + meta.elId) : null;
+  if (node && chartPlaceholder && chartPlaceholder.parentNode) {
+    chartPlaceholder.replaceWith(node);
+  }
+  chartPlaceholder = null;
+  activeChartModal = null;
+  return meta;
+}
+
+function openChartModal(kind, triggerEl = null) {
+  const modal = $("#chart-modal");
+  const body = $("#chart-modal-body");
+  const meta = CHART_META[kind];
+  if (!modal || !body || !meta) return;
+  const wasOpen = !modal.hidden;
+  if (!wasOpen) chartReturnFocus = triggerEl || document.activeElement;
+  if (activeChartModal === kind && wasOpen) {
+    syncChartModalHeader();
+    meta.render();
+    return;
+  }
+  if (activeChartModal) {
+    const prev = restoreActiveChart();
+    if (prev) prev.render();
+  }
+  const node = $("#" + meta.elId);
+  if (!node || !node.parentNode) return;
+  chartPlaceholder = el("div", { className: "chart-placeholder", hidden: true });
+  node.parentNode.insertBefore(chartPlaceholder, node);
+  body.append(node);
+  activeChartModal = kind;
+  syncChartModalHeader();
+  modal.hidden = false;
+  meta.render();
+  requestAnimationFrame(() => { if (activeChartModal === kind) meta.render(); });
+  if (!wasOpen) $("#chart-modal-close")?.focus();
+}
+
+function closeChartModal() {
+  const modal = $("#chart-modal");
+  if (!modal || modal.hidden) return;
+  const prev = restoreActiveChart();
+  modal.hidden = true;
+  if (prev) {
+    prev.render();
+    requestAnimationFrame(() => prev.render());
+  }
+  if (chartReturnFocus && typeof chartReturnFocus.focus === "function") {
+    chartReturnFocus.focus();
+  }
+  chartReturnFocus = null;
+}
+
 // ------------------------------------------------------------------ UI
 function syncLayers() {
   for (const b of all("[data-layer]")) b.checked = !!scene.state.layers[b.dataset.layer];
@@ -1421,8 +1930,47 @@ function syncMechFilter() {
   const resetBtn = $("#mech-filter-all");
   if (resetBtn) resetBtn.hidden = !filtered;
 }
+function buildRegionFilter() {
+  const box = $("#region-filter-list");
+  if (!box) return;
+  box.replaceChildren(...REGIONS.map((r) => {
+    const b = el("button", { type: "button" });
+    b.dataset.region = r.id;
+    press(b, activeRegionId === r.id);
+    b.append(el("span", { textContent: t("region." + r.id) }), el("span", { className: "count", textContent: "0" }));
+    b.addEventListener("click", () => {
+      const next = activeRegionId === r.id ? "all" : r.id;
+      setRegionFilter(next, { fly: true });
+    });
+    return b;
+  }));
+}
+function syncRegionFilter() {
+  all("[data-region]").forEach((b) => press(b, b.dataset.region === activeRegionId));
+  const regReset = $("#region-filter-all");
+  if (regReset) regReset.hidden = activeRegionId === "all";
+}
+function setRegionFilter(id, { fly = true } = {}) {
+  const reg = id && id !== "all" ? regionById(id) : null;
+  activeRegionId = reg ? reg.id : "all";
+  activeRegion = reg;
+  if (scene) {
+    scene.setRegion(reg, { fly });
+    if (selected >= 0 && reg) {
+      const overlay = selected === data.n && scene.state.sep19;
+      const mainIdx = data.history.featured.mainshock;
+      if (!overlay && !regionPass(selected, !!scene.state.history)) selectEvent(null);
+      else if (overlay && !inRegion(reg, data.history.lon[mainIdx], data.history.lat[mainIdx])) selectEvent(null);
+    }
+    if (fly) markView(reg ? (scene.state.viewName === "map" ? "map" : "") : scene.state.viewName);
+  }
+  syncRegionFilter();
+  buildHistogram();
+  buildBigMarks();
+  updateStats();
+}
 function syncAll() {
-  syncLayers(); syncDepth(); syncMinMag(); syncMechFilter(); syncLift(); syncCutUI(); syncSpanButtons(); updateShakeUI();
+  syncLayers(); syncDepth(); syncMinMag(); syncMechFilter(); syncRegionFilter(); syncLift(); syncCutUI(); syncSpanButtons(); updateShakeUI();
 }
 function markView(name) {
   all("[data-view]").forEach((b) => press(b, b.dataset.view === name));
@@ -1550,6 +2098,9 @@ function goChapter(i) {
   scene.setMinMag(4.5);
   scene.setClassOn([1, 1, 1, 1]);
   scene.setMechOn([1, 1, 1]);
+  activeRegionId = "all";
+  activeRegion = null;
+  scene.setRegion(null, { fly: false });
   scene.setSep19(false);
   if ($("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();
   CHAPTERS[chapter].apply(ctrl);
@@ -1674,9 +2225,11 @@ function refreshLanguageUI() {
   buildBigMarks();
   buildEruptionMarks();
   buildLegend();
+  buildRegionFilter();
   buildDepthNote();
   populateVolcanoList();
   populateRuptureList();
+  if ($("#chart-modal") && !$("#chart-modal").hidden) syncChartModalHeader();
   if ($("#compare-modal") && !$("#compare-modal").hidden) renderCompare();
   else { populateCompareSelects(); syncCardCompareButtons(); syncCompareBadge(); }
   updateStats();
@@ -1697,6 +2250,11 @@ function refreshLanguageUI() {
 function wireUI() {
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape" && $("#chart-modal") && !$("#chart-modal").hidden) {
+      e.preventDefault();
+      closeChartModal();
+      return;
+    }
     if (e.key === "Escape" && $("#compare-modal") && !$("#compare-modal").hidden) {
       e.preventDefault();
       closeCompare();
@@ -1724,6 +2282,13 @@ function wireUI() {
     dhistScale = b.dataset.dhistScale === "lin" ? "lin" : "sqrt";
     all("[data-dhist-scale]").forEach((btn) => press(btn, btn.dataset.dhistScale === dhistScale));
     renderDepthHist();
+  }));
+  all("[data-sprofile-mode]").forEach((b) => b.addEventListener("click", () => {
+    sprofileMode = b.dataset.sprofileMode === "offset" ? "offset" : "profile";
+    sprofileHover = -1;
+    sprofileBinHover = -1;
+    all("[data-sprofile-mode]").forEach((btn) => press(btn, btn.dataset.sprofileMode === sprofileMode));
+    renderSlabProfile();
   }));
   all("[data-minmag]").forEach((b) => b.addEventListener("click", () => {
     const nextMag = +b.dataset.minmag;
@@ -1774,6 +2339,8 @@ function wireUI() {
     buildBigMarks();
     updateStats();
   });
+  const regReset = $("#region-filter-all");
+  if (regReset) regReset.addEventListener("click", () => setRegionFilter("all", { fly: true }));
   $("#lift").addEventListener("input", (e) => {
     scene.setLift(+e.target.value);
     syncLift();
@@ -1884,6 +2451,13 @@ function wireUI() {
       $("#rupture-out").textContent = ruptureIdleText();
     }
   });
+  all("[data-chart-expand]").forEach((b) => b.addEventListener("click", () => {
+    openChartModal(b.dataset.chartExpand, b);
+  }));
+  all("[data-chart-tab]").forEach((b) => b.addEventListener("click", () => {
+    openChartModal(b.dataset.chartTab);
+  }));
+  all("[data-chart-close]").forEach((node) => node.addEventListener("click", closeChartModal));
   wirePanelSections();
 }
 
@@ -1896,13 +2470,13 @@ function wirePanelSections() {
     for (const d of secs) {
       d.open = mq.matches ? d.id === "sec-stats" : true;
     }
-    if (secStats?.open) renderDepthScatter();
+    if (secStats?.open) { renderDepthScatter(); renderSlabProfile(); }
   };
   apply();
   if (mq.addEventListener) mq.addEventListener("change", apply);
   else if (mq.addListener) mq.addListener(apply);
   secStats?.addEventListener("toggle", () => {
-    if (secStats.open) renderDepthScatter();
+    if (secStats.open) { renderDepthScatter(); renderSlabProfile(); }
   });
 }
 
@@ -1916,8 +2490,10 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
     const dateEl = $("#retrieved-date");
     if (dateEl) dateEl.textContent = retrievedDateText();
     buildLegend();
+    buildRegionFilter();
     buildDepthHist();
     wireDepthScatter();
+    wireSlabProfile();
     buildDepthNote();
     populateVolcanoList();
     populateRuptureList();

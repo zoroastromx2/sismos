@@ -57,6 +57,8 @@ uniform float uGhost;
 uniform float uMinMag;
 uniform vec4 uClassOn;
 uniform vec4 uMechOn;
+uniform float uRegionOn;
+uniform vec4 uRegionBox;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vSel;
@@ -76,7 +78,8 @@ void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
   float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
+  bool outRegion = uRegionOn > 0.5 && (position.x < uRegionBox.x || position.x > uRegionBox.y || position.z < uRegionBox.z || position.z > uRegionBox.w);
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
@@ -140,6 +143,8 @@ uniform float uGhost;
 uniform float uMinMag;
 uniform vec4 uClassOn;
 uniform vec4 uMechOn;
+uniform float uRegionOn;
+uniform vec4 uRegionBox;
 varying vec3 vM1;
 varying vec3 vM2;
 varying float vAlpha;
@@ -150,8 +155,9 @@ void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
   float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
+  bool outRegion = uRegionOn > 0.5 && (position.x < uRegionBox.x || position.x > uRegionBox.y || position.z < uRegionBox.z || position.z > uRegionBox.w);
   vM1 = aM1; vM2 = aM2;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     vAlpha = 0.0;
@@ -306,6 +312,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     minMag: 4.5,
     classOn: [1, 1, 1, 1],
     mechOn: [1, 1, 1],
+    regionId: "all",
+    regionBox: null,
     t0: 0,
     t1: 1e9,
   };
@@ -919,6 +927,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     uMinMag: { value: 4.5 },
     uClassOn: { value: new THREE.Vector4(1, 1, 1, 1) },
     uMechOn: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uRegionOn: { value: 0 },
+    uRegionBox: { value: new THREE.Vector4(0, 0, 0, 0) },
   };
   const quakeMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uGhost: { value: 0 } },
@@ -1211,12 +1221,64 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   stemLine.frustumCulled = false; stemLine.renderOrder = 9; stemLine.visible = false;
   scene.add(stemLine);
 
+  const regionOutlineGroup = new THREE.Group();
+  regionOutlineGroup.visible = false;
+  const regTopGeo = new THREE.BufferGeometry();
+  regTopGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(24), 3));
+  const regTopLine = new THREE.LineSegments(regTopGeo, new THREE.LineBasicMaterial({
+    color: 0xffd07a, transparent: true, opacity: 0.62, depthTest: false, depthWrite: false,
+  }));
+  regTopLine.renderOrder = 8;
+  regTopLine.frustumCulled = false;
+  const regCageGeo = new THREE.BufferGeometry();
+  regCageGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48), 3));
+  const regCageLine = new THREE.LineSegments(regCageGeo, new THREE.LineBasicMaterial({
+    color: 0xffd07a, transparent: true, opacity: 0.22, depthWrite: false,
+  }));
+  regCageLine.renderOrder = 5;
+  regCageLine.frustumCulled = false;
+  regionOutlineGroup.add(regCageLine, regTopLine);
+  scene.add(regionOutlineGroup);
+
+  function updateRegionOutline() {
+    if (!state.regionBox) { regionOutlineGroup.visible = false; return; }
+    const [x0, x1, z0, z1] = state.regionBox;
+    const yTop = state.lift + 6;
+    const yBot = depthY(FLOOR, state.depthScale);
+    const t = regTopGeo.attributes.position.array;
+    t.set([
+      x0, yTop, z0, x1, yTop, z0,
+      x1, yTop, z0, x1, yTop, z1,
+      x1, yTop, z1, x0, yTop, z1,
+      x0, yTop, z1, x0, yTop, z0,
+    ]);
+    regTopGeo.attributes.position.needsUpdate = true;
+    const c = regCageGeo.attributes.position.array;
+    c.set([
+      x0, yBot, z0, x1, yBot, z0,
+      x1, yBot, z0, x1, yBot, z1,
+      x1, yBot, z1, x0, yBot, z1,
+      x0, yBot, z1, x0, yBot, z0,
+      x0, yTop, z0, x0, yBot, z0,
+      x1, yTop, z0, x1, yBot, z0,
+      x1, yTop, z1, x1, yBot, z1,
+      x0, yTop, z1, x0, yBot, z1,
+    ]);
+    regCageGeo.attributes.position.needsUpdate = true;
+    regionOutlineGroup.visible = true;
+  }
+
   function classOnForDepth(d) {
     return state.classOn[d < 70 ? 0 : d < 150 ? 1 : d < 300 ? 2 : 3];
   }
   function mechOnForCode(code) {
     if (state.mechOn[0] && state.mechOn[1] && state.mechOn[2]) return true;
     return code >= 1 && code <= 3 && !!state.mechOn[code - 1];
+  }
+  function regionPassXZ(x, z) {
+    if (!state.regionBox) return true;
+    const [x0, x1, z0, z1] = state.regionBox;
+    return x >= x0 && x <= x1 && z >= z0 && z <= z1;
   }
   function updateStem() {
     const i = state.selected;
@@ -1228,13 +1290,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       idx = main1985;
       x = xOf(epi1985.lon); z = zOf(epi1985.lat);
       lon = epi1985.lon; lat = epi1985.lat; depth = hd.depth[idx];
-      if (hd.mag[idx] < state.minMag || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx])) { stemLine.visible = false; return; }
+      if (hd.mag[idx] < state.minMag || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx]) || !regionPassXZ(x, z)) { stemLine.visible = false; return; }
     } else {
       ds = activeDs();
       idx = i;
       x = ds.pos[idx * 3]; z = ds.pos[idx * 3 + 2];
       lon = ds.lon[idx]; lat = ds.lat[idx]; depth = ds.depth[idx];
-      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx])) {
+      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx]) || !regionPassXZ(x, z)) {
         stemLine.visible = false; return;
       }
     }
@@ -1437,6 +1499,28 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       dist, theta: 0, phi: 0.00015, up: UP_MAP.clone(), fov: MAP_FOV,
     };
   }
+  function poseRegion(r) {
+    const aspect = Math.max(0.4, camera.aspect);
+    const x0 = xOf(r.west), x1 = xOf(r.east);
+    const z0 = zOf(r.north), z1 = zOf(r.south);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const width = Math.max(220, x1 - x0);
+    const height = Math.max(220, z1 - z0);
+    if (state.viewName === "map" || state.viewName === "map1985") {
+      const halfFov = Math.tan(MAP_FOV * D2R / 2);
+      const dist = Math.max(width * 1.28 / 2 / (halfFov * aspect), height * 1.28 / 2 / halfFov);
+      return { target: new THREE.Vector3(cx, 0, cz), dist, theta: 0, phi: 0.00015, up: UP_MAP.clone(), fov: MAP_FOV };
+    }
+    const halfFov = Math.tan(FOV * D2R / 2);
+    const depthSpan = Math.abs(depthY(220, state.depthScale));
+    const targetY = -depthSpan * 0.25;
+    const radius = Math.hypot(width, height, depthSpan * 0.85) * 0.56;
+    const dist = Math.max(780, radius * 1.55 / (halfFov * Math.min(1, aspect)));
+    return {
+      target: new THREE.Vector3(cx, targetY, cz),
+      dist, theta: -0.48, phi: 1.04, up: UP_Y.clone(), fov: FOV,
+    };
+  }
   function presetPose(name) {
     if (name === "map") return poseMap();
     if (name === "map1985") return poseMap1985();
@@ -1446,14 +1530,21 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return pose3d();
   }
 
+  function flyTo(to) {
+    if (!matchMedia || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      tween = null; applyPose(to); requestRender(); return;
+    }
+    tween = { from: snapshot(), to, t0: performance.now(), dur: 850 };
+    requestRender();
+  }
+
   function setView(name, { fly = true } = {}) {
     state.viewName = name;
     dirtyView = false;
     refreshVisibility();
     const to = presetPose(name);
-    if (!fly || matchMedia("(prefers-reduced-motion: reduce)").matches) { tween = null; applyPose(to); requestRender(); return; }
-    tween = { from: snapshot(), to, t0: performance.now(), dur: 850 };
-    requestRender();
+    if (!fly) { tween = null; applyPose(to); requestRender(); return; }
+    flyTo(to);
   }
 
   // ------------------------------------------------------------- API de estado
@@ -1502,6 +1593,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function setLift(km) {
     state.lift = clamp(km, 0, LIFT_MAX);
     terrainGroup.position.y = state.lift;
+    updateRegionOutline();
     refreshVisibility();
   }
   function setDepthScale(k) {
@@ -1512,6 +1604,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     buildSlab();
     buildCutGrid();
     buildFrame();
+    updateRegionOutline();
     refreshVisibility();
     if (state.viewName === "section" && !dirtyView) setView("section", { fly: false });
     requestRender();
@@ -1541,6 +1634,28 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     shared.uMechOn.value.set(allOn ? 1 : 0, state.mechOn[0], state.mechOn[1], state.mechOn[2]);
     updateStem();
     requestRender();
+  }
+  function setRegion(region, { fly = true } = {}) {
+    if (!region) {
+      state.regionId = "all";
+      state.regionBox = null;
+      shared.uRegionOn.value = 0;
+    } else {
+      const box = [xOf(region.west), xOf(region.east), zOf(region.north), zOf(region.south)];
+      state.regionId = region.id;
+      state.regionBox = box;
+      shared.uRegionOn.value = 1;
+      shared.uRegionBox.value.set(box[0], box[1], box[2], box[3]);
+    }
+    updateRegionOutline();
+    updateStem();
+    if (fly) {
+      const to = region ? poseRegion(region) : presetPose(state.viewName === "map" ? "map" : "3d");
+      if (state.viewName !== "map" && !region) state.viewName = "3d";
+      flyTo(to);
+    } else {
+      requestRender();
+    }
   }
   function setRuptureTime(t) {
     rupUniforms.uNow.value = t;
@@ -1749,6 +1864,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     for (let i = 0; i < ds.n; i++) {
       if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag || !classOnForDepth(ds.depth[i]) || !mechOnForCode(ds.mech[i])) continue;
       const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
+      if (!regionPassXZ(x, z)) continue;
       if (c.on && cutSideAt(c, x, z) < 0) continue;
       const y = eventWorldY(ds, i);
       tmpV.set(x, y, z).project(camera);
@@ -1766,7 +1882,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (state.sep19) {
       const x = xOf(epi1985.lon), z = zOf(epi1985.lat);
       const side = c.on ? cutSideAt(c, x, z) : 1;
-      if (side >= 0 && classOnForDepth(hd.depth[main1985]) && mechOnForCode(hMech[main1985])) {
+      if (side >= 0 && regionPassXZ(x, z) && classOnForDepth(hd.depth[main1985]) && mechOnForCode(hMech[main1985])) {
         const y = depthY(hd.depth[main1985], state.depthScale);
         tmpV.set(x, y, z).project(camera);
         if (tmpV.z > -1 && tmpV.z < 1) {
@@ -2078,7 +2194,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   requestRender();
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setMechOn, setRuptureTime, setRuptureModel,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setMechOn, setRegion, setRuptureTime, setRuptureModel,
     setSelected, setCut, setHistory, setSep19,
     setView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake, refreshLanguage,
     state, view, LIFT_MAX,
