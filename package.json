@@ -1,4 +1,13 @@
 {
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check site/js/app.js && node --check site/js/data.js && node --check site/js/i18n.js && node --check site/js/scene.js && node --check site/js/story.js",
+    "lint": "node --check server.js && node --check site/js/app.js && node --check site/js/data.js && node --check site/js/i18n.js && node --check site/js/scene.js && node --check site/js/story.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
 }

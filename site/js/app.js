@@ -109,12 +109,18 @@ function updateStats() {
   const { minMag, classOn, t0, t1 } = scene.state;
   const counts = [0, 0, 0, 0];
   let total = 0;
+  let maxMag = -Infinity;
+  let depthSum = 0;
   for (let i = 0; i < ds.n; i++) {
     const t = ds.time[i];
     if (t < t0 || t > t1 || ds.mag[i] < minMag) continue;
     const c = depthClass(ds.depth[i]);
     counts[c]++;
-    if (classOn[c]) total++;
+    if (classOn[c]) {
+      total++;
+      if (ds.mag[i] > maxMag) maxMag = ds.mag[i];
+      depthSum += ds.depth[i];
+    }
   }
   all("[data-class]").forEach((b) => {
     const c = +b.dataset.class;
@@ -123,6 +129,9 @@ function updateStats() {
     setText(b.querySelector(".count"), fmtInt(counts[c]));
     b.classList.toggle("off", !classOn[c]);
   });
+  setText($("#stat-total"), fmtInt(total));
+  setText($("#stat-max-mag"), total > 0 ? "M " + maxMag.toFixed(1) : "—");
+  setText($("#stat-avg-depth"), total > 0 ? (depthSum / total).toFixed(1) + " km" : "—");
   const label = $("#count-label");
   if (label) {
     const text = t(total === 1 ? "count.one" : "count.many", { n: fmtInt(total), m: minMag });
@@ -820,6 +829,7 @@ function goChapter(i) {
   renderChapter();
   markView(scene.state.viewName);
   syncAll();
+  updateStats();
   syncRuptureUI();
   try { history.replaceState(null, "", "#cap-" + (chapter + 1)); } catch { /* sin historial */ }
 }
