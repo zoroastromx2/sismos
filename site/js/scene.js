@@ -44,6 +44,7 @@ attribute float aDepth;
 attribute float aMag;
 attribute float aTime;
 attribute float aIdx;
+attribute float aMech;
 uniform float uDepthScale;
 uniform float uT0;
 uniform float uT1;
@@ -55,6 +56,7 @@ uniform float uViewportH;
 uniform float uGhost;
 uniform float uMinMag;
 uniform vec4 uClassOn;
+uniform vec4 uMechOn;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vSel;
@@ -73,7 +75,8 @@ vec3 ramp(float d) {
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
+  float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
@@ -123,6 +126,7 @@ const MECH_VERT = /* glsl */`
 attribute float aDepth;
 attribute float aMag;
 attribute float aTime;
+attribute float aMech;
 attribute vec3 aM1;
 attribute vec3 aM2;
 uniform float uDepthScale;
@@ -135,6 +139,7 @@ uniform float uViewportH;
 uniform float uGhost;
 uniform float uMinMag;
 uniform vec4 uClassOn;
+uniform vec4 uMechOn;
 varying vec3 vM1;
 varying vec3 vM2;
 varying float vAlpha;
@@ -144,8 +149,9 @@ float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
+  float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
   vM1 = aM1; vM2 = aM2;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
+  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     vAlpha = 0.0;
@@ -299,6 +305,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     selected: -1,
     minMag: 4.5,
     classOn: [1, 1, 1, 1],
+    mechOn: [1, 1, 1],
     t0: 0,
     t1: 1e9,
   };
@@ -878,9 +885,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
 
   // ------------------------------------------------------------- sismos
+  const MECH_CODE = { inversa: 1, normal: 2, transcurrente: 3 };
   const n = data.n;
   const qPos = new Float32Array(n * 3);
-  const qDepth = new Float32Array(n), qMag = new Float32Array(n), qTime = new Float32Array(n), qIdx = new Float32Array(n);
+  const qDepth = new Float32Array(n), qMag = new Float32Array(n), qTime = new Float32Array(n), qIdx = new Float32Array(n), qMech = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     qPos[i * 3] = xOf(data.lon[i]);
     qPos[i * 3 + 2] = zOf(data.lat[i]);
@@ -888,6 +896,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     qMag[i] = data.mag[i];
     qTime[i] = data.time[i];
     qIdx[i] = i;
+    const me = data.mechByEvent?.get(i);
+    qMech[i] = me ? (MECH_CODE[me.type] || 0) : 0;
   }
   const qGeo = new THREE.BufferGeometry();
   qGeo.setAttribute("position", new THREE.BufferAttribute(qPos, 3));
@@ -895,6 +905,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   qGeo.setAttribute("aMag", new THREE.BufferAttribute(qMag, 1));
   qGeo.setAttribute("aTime", new THREE.BufferAttribute(qTime, 1));
   qGeo.setAttribute("aIdx", new THREE.BufferAttribute(qIdx, 1));
+  qGeo.setAttribute("aMech", new THREE.BufferAttribute(qMech, 1));
 
   const shared = {
     uDepthScale: { value: 1 },
@@ -907,6 +918,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     uViewportH: { value: 1 },
     uMinMag: { value: 4.5 },
     uClassOn: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uMechOn: { value: new THREE.Vector4(1, 1, 1, 1) },
   };
   const quakeMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uGhost: { value: 0 } },
@@ -928,12 +940,14 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   // serie histórica 1985 (se muestra en lugar del catálogo 2000–2025 en su capítulo)
   const hd = data.history;
-  const hPos = new Float32Array(hd.n * 3), hTime = new Float32Array(hd.n), hIdx = new Float32Array(hd.n);
+  const hPos = new Float32Array(hd.n * 3), hTime = new Float32Array(hd.n), hIdx = new Float32Array(hd.n), hMech = new Float32Array(hd.n);
   for (let i = 0; i < hd.n; i++) {
     hPos[i * 3] = xOf(hd.lon[i]);
     hPos[i * 3 + 2] = zOf(hd.lat[i]);
     hTime[i] = hd.time[i];
     hIdx[i] = i;
+    const mt = hd.mech?.[i];
+    hMech[i] = mt ? (MECH_CODE[mt] || 0) : 0;
   }
   const hGeo = new THREE.BufferGeometry();
   hGeo.setAttribute("position", new THREE.BufferAttribute(hPos, 3));
@@ -941,6 +955,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   hGeo.setAttribute("aMag", new THREE.BufferAttribute(hd.mag, 1));
   hGeo.setAttribute("aTime", new THREE.BufferAttribute(hTime, 1));
   hGeo.setAttribute("aIdx", new THREE.BufferAttribute(hIdx, 1));
+  hGeo.setAttribute("aMech", new THREE.BufferAttribute(hMech, 1));
   const historyPoints = new THREE.Points(hGeo, quakeMat);
   const historyGhost = new THREE.Points(hGeo, ghostMat);
   historyPoints.frustumCulled = historyGhost.frustumCulled = false;
@@ -950,8 +965,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   scene.add(historyGhost, historyPoints);
 
   const datasets = {
-    catalog: { pos: qPos, lon: data.lon, lat: data.lat, depth: data.depth, mag: data.mag, time: data.time, n },
-    history: { pos: hPos, lon: hd.lon, lat: hd.lat, depth: hd.depth, mag: hd.mag, time: hd.time, n: hd.n },
+    catalog: { pos: qPos, lon: data.lon, lat: data.lat, depth: data.depth, mag: data.mag, time: data.time, mech: qMech, n },
+    history: { pos: hPos, lon: hd.lon, lat: hd.lat, depth: hd.depth, mag: hd.mag, time: hd.time, mech: hMech, n: hd.n },
   };
   const activeDs = () => (state.history ? datasets.history : datasets.catalog);
 
@@ -1053,6 +1068,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     g.setAttribute("aMag", new THREE.BufferAttribute(new Float32Array([hd.mag[main1985]]), 1));
     g.setAttribute("aTime", new THREE.BufferAttribute(new Float32Array([0]), 1));
     g.setAttribute("aIdx", new THREE.BufferAttribute(new Float32Array([0]), 1));
+    g.setAttribute("aMech", new THREE.BufferAttribute(new Float32Array([hMech[main1985] || 0]), 1));
     const m = new THREE.ShaderMaterial({
       uniforms: {
         ...shared, uGhost: { value: 0 }, uSelected: { value: -1 },
@@ -1073,7 +1089,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   const mechEntries = data.mechs?.entries || [];
   const mPos = new Float32Array(mechEntries.length * 3);
   const mDepth = new Float32Array(mechEntries.length), mMag = new Float32Array(mechEntries.length);
-  const mTime = new Float32Array(mechEntries.length);
+  const mTime = new Float32Array(mechEntries.length), mMech = new Float32Array(mechEntries.length);
   const mM1 = new Float32Array(mechEntries.length * 3), mM2 = new Float32Array(mechEntries.length * 3);
   mechEntries.forEach((e, k) => {
     const i = e.i, m = e.m || [0, 0, 0, 0, 0, 0];
@@ -1082,6 +1098,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     mDepth[k] = data.depth[i];
     mMag[k] = data.mag[i];
     mTime[k] = data.time[i];
+    mMech[k] = MECH_CODE[e.type] || 0;
     mM1[k * 3] = m[0]; mM1[k * 3 + 1] = m[1]; mM1[k * 3 + 2] = m[2];
     mM2[k * 3] = m[3]; mM2[k * 3 + 1] = m[4]; mM2[k * 3 + 2] = m[5];
   });
@@ -1090,6 +1107,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   mGeo.setAttribute("aDepth", new THREE.BufferAttribute(mDepth, 1));
   mGeo.setAttribute("aMag", new THREE.BufferAttribute(mMag, 1));
   mGeo.setAttribute("aTime", new THREE.BufferAttribute(mTime, 1));
+  mGeo.setAttribute("aMech", new THREE.BufferAttribute(mMech, 1));
   mGeo.setAttribute("aM1", new THREE.BufferAttribute(mM1, 3));
   mGeo.setAttribute("aM2", new THREE.BufferAttribute(mM2, 3));
   const mechUniforms = { ...shared, uGhost: { value: 0 } };
@@ -1196,6 +1214,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function classOnForDepth(d) {
     return state.classOn[d < 70 ? 0 : d < 150 ? 1 : d < 300 ? 2 : 3];
   }
+  function mechOnForCode(code) {
+    if (state.mechOn[0] && state.mechOn[1] && state.mechOn[2]) return true;
+    return code >= 1 && code <= 3 && !!state.mechOn[code - 1];
+  }
   function updateStem() {
     const i = state.selected;
     if (i < 0) { stemLine.visible = false; return; }
@@ -1206,13 +1228,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       idx = main1985;
       x = xOf(epi1985.lon); z = zOf(epi1985.lat);
       lon = epi1985.lon; lat = epi1985.lat; depth = hd.depth[idx];
-      if (hd.mag[idx] < state.minMag || !classOnForDepth(depth)) { stemLine.visible = false; return; }
+      if (hd.mag[idx] < state.minMag || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx])) { stemLine.visible = false; return; }
     } else {
       ds = activeDs();
       idx = i;
       x = ds.pos[idx * 3]; z = ds.pos[idx * 3 + 2];
       lon = ds.lon[idx]; lat = ds.lat[idx]; depth = ds.depth[idx];
-      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag || !classOnForDepth(depth)) {
+      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx])) {
         stemLine.visible = false; return;
       }
     }
@@ -1513,6 +1535,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     updateStem();
     requestRender();
   }
+  function setMechOn(arr) {
+    state.mechOn = [0, 1, 2].map((k) => (arr[k] ? 1 : 0));
+    const allOn = state.mechOn[0] && state.mechOn[1] && state.mechOn[2];
+    shared.uMechOn.value.set(allOn ? 1 : 0, state.mechOn[0], state.mechOn[1], state.mechOn[2]);
+    updateStem();
+    requestRender();
+  }
   function setRuptureTime(t) {
     rupUniforms.uNow.value = t;
     requestRender();
@@ -1718,7 +1747,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     let best = -1, bestScore = Infinity;
     const c = state.cut;
     for (let i = 0; i < ds.n; i++) {
-      if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag || !classOnForDepth(ds.depth[i])) continue;
+      if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag || !classOnForDepth(ds.depth[i]) || !mechOnForCode(ds.mech[i])) continue;
       const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
       if (c.on && cutSideAt(c, x, z) < 0) continue;
       const y = eventWorldY(ds, i);
@@ -1737,7 +1766,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (state.sep19) {
       const x = xOf(epi1985.lon), z = zOf(epi1985.lat);
       const side = c.on ? cutSideAt(c, x, z) : 1;
-      if (side >= 0 && classOnForDepth(hd.depth[main1985])) {
+      if (side >= 0 && classOnForDepth(hd.depth[main1985]) && mechOnForCode(hMech[main1985])) {
         const y = depthY(hd.depth[main1985], state.depthScale);
         tmpV.set(x, y, z).project(camera);
         if (tmpV.z > -1 && tmpV.z < 1) {
@@ -2049,7 +2078,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   requestRender();
 
   return {
-    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setRuptureTime, setRuptureModel,
+    setLayers, setLift, setDepthScale, setTime, setMinMag, setClassOn, setMechOn, setRuptureTime, setRuptureModel,
     setSelected, setCut, setHistory, setSep19,
     setView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake, refreshLanguage,
     state, view, LIFT_MAX,

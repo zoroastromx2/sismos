@@ -86,6 +86,29 @@ let dscatterPts = [];
 let dscatterHover = -1;
 let dscatterResizeObs = null;
 
+const MECH_KEYS = ["inversa", "normal", "transcurrente"];
+const MECH_CODE = { inversa: 1, normal: 2, transcurrente: 3 };
+function mechCodeOf(i, isHistory) {
+  if (isHistory) {
+    const mt = data.history.mech?.[i];
+    return mt ? (MECH_CODE[mt] || 0) : 0;
+  }
+  const me = data.mechByEvent?.get(i);
+  return me ? (MECH_CODE[me.type] || 0) : 0;
+}
+function isMechFiltered() {
+  if (!scene) return false;
+  const m = scene.state.mechOn;
+  return !(m[0] && m[1] && m[2]);
+}
+function mechPass(i, isHistory) {
+  if (!scene) return true;
+  const m = scene.state.mechOn;
+  if (m[0] && m[1] && m[2]) return true;
+  const code = mechCodeOf(i, isHistory);
+  return code >= 1 && code <= 3 && !!m[code - 1];
+}
+
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
   if (!span) return;
@@ -93,10 +116,11 @@ function buildHistogram() {
   const counts = new Array(bins).fill(0);
   const minMag = scene ? scene.state.minMag : 4.5;
   const classOn = scene ? scene.state.classOn : [1, 1, 1, 1];
-  const ds = scene && scene.state.history ? data.history : data;
+  const hist = !!(scene && scene.state.history);
+  const ds = hist ? data.history : data;
   for (let i = 0; i < ds.n; i++) {
     const t = ds.time[i];
-    if (t < span.t0 || t >= span.t1 || ds.mag[i] < minMag || !classOn[depthClass(ds.depth[i])]) continue;
+    if (t < span.t0 || t >= span.t1 || ds.mag[i] < minMag || !classOn[depthClass(ds.depth[i])] || !mechPass(i, hist)) continue;
     counts[Math.min(bins - 1, Math.floor((t - span.t0) / (span.t1 - span.t0) * bins))]++;
   }
   const top = Math.sqrt(Math.max(1, ...counts)), w = 1000 / bins;
@@ -214,9 +238,11 @@ function buildDepthHist() {
 
 function updateStats() {
   if (!span || !scene) return;
-  const ds = scene.state.history ? data.history : data;
-  const { minMag, classOn, t0, t1 } = scene.state;
+  const hist = !!scene.state.history;
+  const ds = hist ? data.history : data;
+  const { minMag, classOn, t0, t1, mechOn } = scene.state;
   const counts = [0, 0, 0, 0];
+  const mechCounts = [0, 0, 0];
   const bins = new Array(DHIST_BINS).fill(0);
   let poolTotal = 0;
   let total = 0;
@@ -227,6 +253,9 @@ function updateStats() {
     if (t < t0 || t > t1 || ds.mag[i] < minMag) continue;
     const d = ds.depth[i];
     const c = depthClass(d);
+    const mc = mechCodeOf(i, hist);
+    if (mc >= 1 && mc <= 3 && classOn[c]) mechCounts[mc - 1]++;
+    if (!mechPass(i, hist)) continue;
     counts[c]++;
     poolTotal++;
     bins[Math.max(0, Math.min(DHIST_BINS - 1, Math.floor(d / DHIST_STEP)))]++;
@@ -246,6 +275,18 @@ function updateStats() {
     setText(b.querySelector(".count"), fmtInt(counts[c]));
     b.classList.toggle("off", !classOn[c]);
   });
+  const filtered = isMechFiltered();
+  all("[data-mech]").forEach((b) => {
+    const idx = MECH_KEYS.indexOf(b.dataset.mech);
+    if (idx < 0) return;
+    const active = filtered && !!mechOn[idx];
+    press(b, active);
+    b.classList.toggle("dim", filtered && !mechOn[idx]);
+    b.classList.toggle("zero", mechCounts[idx] === 0);
+    setText(b.querySelector(".count"), fmtInt(mechCounts[idx]));
+  });
+  const resetBtn = $("#mech-filter-all");
+  if (resetBtn) resetBtn.hidden = !filtered;
   setText($("#stat-total"), fmtInt(total));
   setText($("#stat-max-mag"), total > 0 ? "M " + maxMag.toFixed(1) : "—");
   setText($("#stat-avg-depth"), total > 0 ? (depthSum / total).toFixed(1) + " km" : "—");
@@ -344,18 +385,19 @@ function renderDepthScatter() {
     ctx.fillText("M" + mag, x, padT + plotH + 4);
   }
 
-  const ds = scene.state.history ? data.history : data;
+  const hist = !!scene.state.history;
+  const ds = hist ? data.history : data;
   const { minMag, classOn, t0, t1 } = scene.state;
   const pts = [];
   const offPts = [];
   const onPts = [];
   let selPt = null;
   let hovPt = null;
-  const selIdx = scene.state.history ? selected : (selected === data.n && scene.state.sep19 ? -1 : selected);
+  const selIdx = hist ? selected : (selected === data.n && scene.state.sep19 ? -1 : selected);
 
   for (let i = 0; i < ds.n; i++) {
     const t = ds.time[i];
-    if (t < t0 || t > t1 || ds.mag[i] < minMag) continue;
+    if (t < t0 || t > t1 || ds.mag[i] < minMag || !mechPass(i, hist)) continue;
     const mag = ds.mag[i];
     const depth = ds.depth[i];
     const cls = depthClass(depth);
@@ -510,7 +552,7 @@ function buildBigMarks() {
   const ds = hist ? data.history : data;
   const marks = [];
   for (let i = 0; i < ds.n; i++) {
-    if (ds.mag[i] < 7 || !scene.state.classOn[depthClass(ds.depth[i])]) continue;
+    if (ds.mag[i] < 7 || !scene.state.classOn[depthClass(ds.depth[i])] || !mechPass(i, hist)) continue;
     const t = ds.time[i];
     if (t < span.t0 || t > span.t1) continue;
     const pct = (t - span.t0) / (span.t1 - span.t0) * 100;
@@ -1020,8 +1062,21 @@ function updateShakeUI() {
   sg.hidden = !show;
   if (show) $("#shake-max").textContent = "MMI " + (ev.maxLand ?? ev.maxGrid).toFixed(1);
 }
+function syncMechFilter() {
+  if (!scene) return;
+  const m = scene.state.mechOn;
+  const filtered = !(m[0] && m[1] && m[2]);
+  all("[data-mech]").forEach((b) => {
+    const idx = MECH_KEYS.indexOf(b.dataset.mech);
+    if (idx < 0) return;
+    press(b, filtered && !!m[idx]);
+    b.classList.toggle("dim", filtered && !m[idx]);
+  });
+  const resetBtn = $("#mech-filter-all");
+  if (resetBtn) resetBtn.hidden = !filtered;
+}
 function syncAll() {
-  syncLayers(); syncDepth(); syncMinMag(); syncLift(); syncCutUI(); syncSpanButtons(); updateShakeUI();
+  syncLayers(); syncDepth(); syncMinMag(); syncMechFilter(); syncLift(); syncCutUI(); syncSpanButtons(); updateShakeUI();
 }
 function markView(name) {
   all("[data-view]").forEach((b) => press(b, b.dataset.view === name));
@@ -1148,6 +1203,7 @@ function goChapter(i) {
   scene.setRuptureTime(data.rupture.duration + 2);
   scene.setMinMag(4.5);
   scene.setClassOn([1, 1, 1, 1]);
+  scene.setMechOn([1, 1, 1]);
   scene.setSep19(false);
   if ($("#rupture-out")) $("#rupture-out").textContent = ruptureIdleText();
   CHAPTERS[chapter].apply(ctrl);
@@ -1317,11 +1373,54 @@ function wireUI() {
     renderDepthHist();
   }));
   all("[data-minmag]").forEach((b) => b.addEventListener("click", () => {
-    scene.setMinMag(+b.dataset.minmag);
+    const nextMag = +b.dataset.minmag;
+    scene.setMinMag(nextMag);
+    if (nextMag < 6 && isMechFiltered()) scene.setMechOn([1, 1, 1]);
     syncMinMag();
+    syncMechFilter();
     buildHistogram();
+    buildBigMarks();
     updateStats();
   }));
+  all("[data-mech]").forEach((b) => b.addEventListener("click", () => {
+    const idx = MECH_KEYS.indexOf(b.dataset.mech);
+    if (idx < 0) return;
+    const cur = scene.state.mechOn;
+    const filtered = !(cur[0] && cur[1] && cur[2]);
+    let next;
+    if (!filtered) {
+      next = [0, 0, 0];
+      next[idx] = 1;
+    } else {
+      next = cur.map((v) => (v ? 1 : 0));
+      next[idx] = next[idx] ? 0 : 1;
+      if (!next.some(Boolean) || (next[0] && next[1] && next[2])) next = [1, 1, 1];
+    }
+    scene.setMechOn(next);
+    const nowFiltered = !(next[0] && next[1] && next[2]);
+    if (nowFiltered) {
+      if (scene.state.minMag < 6) {
+        scene.setMinMag(6);
+        syncMinMag();
+      }
+      if (!scene.state.layers.mechanisms && !scene.state.history) {
+        scene.setLayers({ mechanisms: true });
+        syncLayers();
+      }
+    }
+    syncMechFilter();
+    buildHistogram();
+    buildBigMarks();
+    updateStats();
+  }));
+  const mechReset = $("#mech-filter-all");
+  if (mechReset) mechReset.addEventListener("click", () => {
+    scene.setMechOn([1, 1, 1]);
+    syncMechFilter();
+    buildHistogram();
+    buildBigMarks();
+    updateStats();
+  });
   $("#lift").addEventListener("input", (e) => {
     scene.setLift(+e.target.value);
     syncLift();

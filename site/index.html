@@ -147,6 +147,19 @@ applyStatic();
         </div>
       </section>
 
+      <section class="group" id="mech-filter-group">
+        <div class="mech-filter-head">
+          <h3 data-i18n="mechFilter.heading">Tipo de falla (M 6+)</h3>
+          <button id="mech-filter-all" type="button" class="mech-reset" hidden data-i18n="mechFilter.all">Todas</button>
+        </div>
+        <div id="mech-filter-list" class="mech-filter-list" role="group" aria-label="Filtrar por tipo de mecanismo focal" data-i18n-aria-label="mechFilter.aria">
+          <button type="button" data-mech="inversa" aria-pressed="false"><i class="m-icon m-inv" aria-hidden="true"></i><span data-i18n="mechFilter.inversa">Inversa</span><span class="count">0</span></button>
+          <button type="button" data-mech="normal" aria-pressed="false"><i class="m-icon m-nor" aria-hidden="true"></i><span data-i18n="mechFilter.normal">Normal</span><span class="count">0</span></button>
+          <button type="button" data-mech="transcurrente" aria-pressed="false"><i class="m-icon m-tr" aria-hidden="true"></i><span data-i18n="mechFilter.transcurrente">Transcurrente</span><span class="count">0</span></button>
+        </div>
+        <p class="lg-note" data-i18n="mechFilter.note">Al filtrar se activa M 6+ y la capa de mecanismos para comparar con la losa.</p>
+      </section>
+
       <section class="group">
         <h3><label for="lift" data-i18n="lift.label">Levantar superficie</label></h3>
         <input id="lift" type="range" min="0" max="120" step="1" value="0">

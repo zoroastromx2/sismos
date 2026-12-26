@@ -348,6 +348,42 @@ input[type="checkbox"] { accent-color: var(--warm); width: 14px; height: 14px; m
 }
 .seg button:hover { color: #fff; }
 .seg.views { margin-top: 10px; margin-bottom: 0; }
+.mech-filter-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px;
+}
+.mech-filter-head h3 { margin-bottom: 0; }
+.mech-reset {
+  font-size: 10.5px; color: var(--accent); font-weight: 600; padding: 1px 4px; border-radius: 4px;
+}
+.mech-reset:hover { text-decoration: underline; }
+.mech-filter-list { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+.mech-filter-list button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border-radius: 6px;
+  font-size: 12px; color: var(--ink); text-align: left; border: 1px solid transparent;
+  transition: background .12s ease, border-color .12s ease, opacity .12s ease;
+}
+.mech-filter-list button:hover { background: #ffffff0d; }
+.mech-filter-list button[aria-pressed="true"] {
+  background: #ffffff14; border-color: #ffd07a55; color: #fff;
+}
+.mech-filter-list button.dim { color: var(--muted); }
+.mech-filter-list button.dim .m-icon { opacity: .3; }
+.mech-filter-list button.zero { color: var(--muted); }
+.mech-filter-list button.zero .m-icon { opacity: .28; }
+.mech-filter-list .count { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+.m-icon {
+  width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block;
+  box-shadow: 0 0 0 1px #000a; position: relative; overflow: hidden;
+}
+.m-icon.m-inv {
+  background: radial-gradient(ellipse 115% 58% at 50% 50%, #ec8734 0 54%, #e8ecef 55% 100%);
+}
+.m-icon.m-nor {
+  background: radial-gradient(ellipse 115% 58% at 50% 50%, #e8ecef 0 54%, #ec8734 55% 100%);
+}
+.m-icon.m-tr {
+  background: conic-gradient(#ec8734 0 25%, #e8ecef 25% 50%, #ec8734 50% 75%, #e8ecef 75% 100%);
+}
 .cut-slider { margin-bottom: 8px; }
 .cut-slider label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 0; }
 .cut-slider output { margin-top: 1px; font-size: 11px; }
