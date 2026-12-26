@@ -1884,6 +1884,26 @@ function wireUI() {
       $("#rupture-out").textContent = ruptureIdleText();
     }
   });
+  wirePanelSections();
+}
+
+function wirePanelSections() {
+  const secs = all("#panel details.psec");
+  if (!secs.length) return;
+  const mq = window.matchMedia("(max-width: 900px)");
+  const secStats = $("#sec-stats");
+  const apply = () => {
+    for (const d of secs) {
+      d.open = mq.matches ? d.id === "sec-stats" : true;
+    }
+    if (secStats?.open) renderDepthScatter();
+  };
+  apply();
+  if (mq.addEventListener) mq.addEventListener("change", apply);
+  else if (mq.addListener) mq.addListener(apply);
+  secStats?.addEventListener("toggle", () => {
+    if (secStats.open) renderDepthScatter();
+  });
 }
 
 // ------------------------------------------------------------------ arranque

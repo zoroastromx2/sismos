@@ -107,158 +107,170 @@ applyStatic();
     </div>
 
     <aside id="panel" aria-label="Capas y controles" data-i18n-aria-label="panel.label">
-      <section class="group">
-        <h3 data-i18n="panel.layers">Capas</h3>
-        <div class="checks">
-          <label><input type="checkbox" data-layer="terrain" checked><span data-i18n="layer.terrain">Tierra</span></label>
-          <label><input type="checkbox" data-layer="slab" checked><span data-i18n="layer.slab">Losa (Slab2)</span></label>
-          <label><input type="checkbox" data-layer="volcanoes" checked><span data-i18n="layer.volcanoes">Volcanes</span></label>
-          <label><input type="checkbox" data-layer="plates" checked><span data-i18n="layer.plates">Placas</span></label>
-          <label><input type="checkbox" data-layer="labels" checked><span data-i18n="layer.labels">Etiquetas</span></label>
-          <label title="Mecanismos focales del USGS para M 6 o más" data-i18n-title="layer.mechanismsTitle"><input type="checkbox" data-layer="mechanisms"><span data-i18n="layer.mechanisms">Mecanismos</span></label>
-          <label title="Colorea la sacudida del USGS (ShakeMap) al seleccionar un sismo" data-i18n-title="layer.shakingTitle"><input type="checkbox" data-layer="shaking" checked><span data-i18n="layer.shaking">Sacudida</span></label>
-          <label class="wide" title="Mostrar los nombres de los volcanes visibles" data-i18n-title="layer.volcanoLabelsTitle"><input type="checkbox" data-layer="volcanoLabels"><span data-i18n="layer.volcanoLabels">Nombres de volcanes</span></label>
-        </div>
-      </section>
+      <details class="psec" id="sec-layers" open>
+        <summary class="psec-sum"><span data-i18n="psec.layers">Capas</span></summary>
+        <section class="group">
+          <h3 data-i18n="panel.layers">Capas</h3>
+          <div class="checks">
+            <label><input type="checkbox" data-layer="terrain" checked><span data-i18n="layer.terrain">Tierra</span></label>
+            <label><input type="checkbox" data-layer="slab" checked><span data-i18n="layer.slab">Losa (Slab2)</span></label>
+            <label><input type="checkbox" data-layer="volcanoes" checked><span data-i18n="layer.volcanoes">Volcanes</span></label>
+            <label><input type="checkbox" data-layer="plates" checked><span data-i18n="layer.plates">Placas</span></label>
+            <label><input type="checkbox" data-layer="labels" checked><span data-i18n="layer.labels">Etiquetas</span></label>
+            <label title="Mecanismos focales del USGS para M 6 o más" data-i18n-title="layer.mechanismsTitle"><input type="checkbox" data-layer="mechanisms"><span data-i18n="layer.mechanisms">Mecanismos</span></label>
+            <label title="Colorea la sacudida del USGS (ShakeMap) al seleccionar un sismo" data-i18n-title="layer.shakingTitle"><input type="checkbox" data-layer="shaking" checked><span data-i18n="layer.shaking">Sacudida</span></label>
+            <label class="wide" title="Mostrar los nombres de los volcanes visibles" data-i18n-title="layer.volcanoLabelsTitle"><input type="checkbox" data-layer="volcanoLabels"><span data-i18n="layer.volcanoLabels">Nombres de volcanes</span></label>
+          </div>
+        </section>
 
-      <section class="group">
-        <h3><label for="volcanolist" data-i18n="volcano.search">Buscar volcán</label></h3>
-        <select id="volcanolist" aria-label="Buscar un volcán" data-i18n-aria-label="volcano.selectAria">
-          <option value="" data-i18n="volcano.choose">Elige un volcán…</option>
-        </select>
-        <p class="vstates" aria-hidden="true">
-          <span><i class="hot"></i><span data-i18n="volcano.recent">Reciente</span><b id="vstate-hot"></b></span>
-          <span><i class="warm"></i><span data-i18n="volcano.since2000">Desde 2000</span><b id="vstate-warm"></b></span>
-          <span><i></i><span data-i18n="volcano.others">Otros</span><b id="vstate-other"></b></span>
-        </p>
-        <p class="lg-note" data-i18n="volcano.note">El brillo del cono indica erupción en la fecha de la línea de tiempo; las barras naranjas de la línea de tiempo marcan episodios eruptivos del GVP.</p>
-      </section>
+        <section class="group">
+          <h3><label for="volcanolist" data-i18n="volcano.search">Buscar volcán</label></h3>
+          <select id="volcanolist" aria-label="Buscar un volcán" data-i18n-aria-label="volcano.selectAria">
+            <option value="" data-i18n="volcano.choose">Elige un volcán…</option>
+          </select>
+          <p class="vstates" aria-hidden="true">
+            <span><i class="hot"></i><span data-i18n="volcano.recent">Reciente</span><b id="vstate-hot"></b></span>
+            <span><i class="warm"></i><span data-i18n="volcano.since2000">Desde 2000</span><b id="vstate-warm"></b></span>
+            <span><i></i><span data-i18n="volcano.others">Otros</span><b id="vstate-other"></b></span>
+          </p>
+          <p class="lg-note" data-i18n="volcano.note">El brillo del cono indica erupción en la fecha de la línea de tiempo; las barras naranjas de la línea de tiempo marcan episodios eruptivos del GVP.</p>
+        </section>
+      </details>
 
-      <section class="group">
-        <h3 data-i18n="depth.heading">Profundidad</h3>
-        <div class="seg" role="group" aria-label="Escala de profundidad" data-i18n-aria-label="depth.scaleAria">
-          <button type="button" data-depth="1" aria-pressed="true">×1</button>
-          <button type="button" data-depth="2" aria-pressed="false">×2</button>
-        </div>
-      </section>
+      <details class="psec" id="sec-cut" open>
+        <summary class="psec-sum"><span data-i18n="psec.cut">Corte</span></summary>
+        <section class="group">
+          <h3 data-i18n="depth.heading">Profundidad</h3>
+          <div class="seg" role="group" aria-label="Escala de profundidad" data-i18n-aria-label="depth.scaleAria">
+            <button type="button" data-depth="1" aria-pressed="true">×1</button>
+            <button type="button" data-depth="2" aria-pressed="false">×2</button>
+          </div>
+        </section>
 
-      <section class="group">
-        <h3 data-i18n="mag.heading">Mostrar magnitud</h3>
-        <div class="seg" role="group" aria-label="Magnitud mínima" data-i18n-aria-label="mag.aria">
-          <button type="button" data-minmag="4.5" aria-pressed="true">M 4.5+</button>
-          <button type="button" data-minmag="5" aria-pressed="false">M 5+</button>
-          <button type="button" data-minmag="6" aria-pressed="false">M 6+</button>
-          <button type="button" data-minmag="7" aria-pressed="false">M 7+</button>
-        </div>
-      </section>
+        <section class="group">
+          <h3 data-i18n="mag.heading">Mostrar magnitud</h3>
+          <div class="seg" role="group" aria-label="Magnitud mínima" data-i18n-aria-label="mag.aria">
+            <button type="button" data-minmag="4.5" aria-pressed="true">M 4.5+</button>
+            <button type="button" data-minmag="5" aria-pressed="false">M 5+</button>
+            <button type="button" data-minmag="6" aria-pressed="false">M 6+</button>
+            <button type="button" data-minmag="7" aria-pressed="false">M 7+</button>
+          </div>
+        </section>
 
-      <section class="group" id="mech-filter-group">
-        <div class="mech-filter-head">
-          <h3 data-i18n="mechFilter.heading">Tipo de falla (M 6+)</h3>
-          <button id="mech-filter-all" type="button" class="mech-reset" hidden data-i18n="mechFilter.all">Todas</button>
-        </div>
-        <div id="mech-filter-list" class="mech-filter-list" role="group" aria-label="Filtrar por tipo de mecanismo focal" data-i18n-aria-label="mechFilter.aria">
-          <button type="button" data-mech="inversa" aria-pressed="false"><i class="m-icon m-inv" aria-hidden="true"></i><span data-i18n="mechFilter.inversa">Inversa</span><span class="count">0</span></button>
-          <button type="button" data-mech="normal" aria-pressed="false"><i class="m-icon m-nor" aria-hidden="true"></i><span data-i18n="mechFilter.normal">Normal</span><span class="count">0</span></button>
-          <button type="button" data-mech="transcurrente" aria-pressed="false"><i class="m-icon m-tr" aria-hidden="true"></i><span data-i18n="mechFilter.transcurrente">Transcurrente</span><span class="count">0</span></button>
-        </div>
-        <p class="lg-note" data-i18n="mechFilter.note">Al filtrar se activa M 6+ y la capa de mecanismos para comparar con la losa.</p>
-      </section>
+        <section class="group" id="mech-filter-group">
+          <div class="mech-filter-head">
+            <h3 data-i18n="mechFilter.heading">Tipo de falla (M 6+)</h3>
+            <button id="mech-filter-all" type="button" class="mech-reset" hidden data-i18n="mechFilter.all">Todas</button>
+          </div>
+          <div id="mech-filter-list" class="mech-filter-list" role="group" aria-label="Filtrar por tipo de mecanismo focal" data-i18n-aria-label="mechFilter.aria">
+            <button type="button" data-mech="inversa" aria-pressed="false"><i class="m-icon m-inv" aria-hidden="true"></i><span data-i18n="mechFilter.inversa">Inversa</span><span class="count">0</span></button>
+            <button type="button" data-mech="normal" aria-pressed="false"><i class="m-icon m-nor" aria-hidden="true"></i><span data-i18n="mechFilter.normal">Normal</span><span class="count">0</span></button>
+            <button type="button" data-mech="transcurrente" aria-pressed="false"><i class="m-icon m-tr" aria-hidden="true"></i><span data-i18n="mechFilter.transcurrente">Transcurrente</span><span class="count">0</span></button>
+          </div>
+          <p class="lg-note" data-i18n="mechFilter.note">Al filtrar se activa M 6+ y la capa de mecanismos para comparar con la losa.</p>
+        </section>
 
-      <section class="group">
-        <h3><label for="lift" data-i18n="lift.label">Levantar superficie</label></h3>
-        <input id="lift" type="range" min="0" max="120" step="1" value="0">
-        <output id="lift-out" for="lift">En su sitio</output>
-      </section>
+        <section class="group">
+          <h3><label for="lift" data-i18n="lift.label">Levantar superficie</label></h3>
+          <input id="lift" type="range" min="0" max="120" step="1" value="0">
+          <output id="lift-out" for="lift">En su sitio</output>
+        </section>
 
-      <section class="group" id="cut-group">
-        <h3 data-i18n="cut.heading">Corte</h3>
-        <label class="check"><input id="cut-on" type="checkbox"><span data-i18n="cut.on">Cortar el bloque</span></label>
-        <div class="cut-slider">
-          <label for="cut-az" data-i18n="cut.side">Lado que conserva</label>
-          <input id="cut-az" type="range" min="0" max="175" step="1" value="0" aria-label="Lado del bloque que conserva el corte" title="Lado del bloque que se conserva; el corte es perpendicular" data-i18n-aria-label="cut.sideAria" data-i18n-title="cut.sideTitle">
-          <output id="cut-az-out" for="cut-az"></output>
-        </div>
-        <div class="cut-slider">
-          <label for="cut-pos" data-i18n="cut.position">Posición</label>
-          <input id="cut-pos" type="range" min="-1050" max="1050" step="1" value="-900" aria-label="Posición del corte" data-i18n-aria-label="cut.posAria">
-          <output id="cut-out" for="cut-pos"></output>
-        </div>
-        <div class="seg views" role="group" aria-label="Vista" data-i18n-aria-label="cut.viewsAria">
-          <button type="button" data-view="3d" aria-pressed="true">3D</button>
-          <button type="button" data-view="map" aria-pressed="false" data-i18n="view.map">Mapa</button>
-          <button type="button" data-view="section" aria-pressed="false" data-i18n="view.section">Sección</button>
-        </div>
-      </section>
+        <section class="group" id="cut-group">
+          <h3 data-i18n="cut.heading">Corte</h3>
+          <label class="check"><input id="cut-on" type="checkbox"><span data-i18n="cut.on">Cortar el bloque</span></label>
+          <div class="cut-slider">
+            <label for="cut-az" data-i18n="cut.side">Lado que conserva</label>
+            <input id="cut-az" type="range" min="0" max="175" step="1" value="0" aria-label="Lado del bloque que conserva el corte" title="Lado del bloque que se conserva; el corte es perpendicular" data-i18n-aria-label="cut.sideAria" data-i18n-title="cut.sideTitle">
+            <output id="cut-az-out" for="cut-az"></output>
+          </div>
+          <div class="cut-slider">
+            <label for="cut-pos" data-i18n="cut.position">Posición</label>
+            <input id="cut-pos" type="range" min="-1050" max="1050" step="1" value="-900" aria-label="Posición del corte" data-i18n-aria-label="cut.posAria">
+            <output id="cut-out" for="cut-pos"></output>
+          </div>
+          <div class="seg views" role="group" aria-label="Vista" data-i18n-aria-label="cut.viewsAria">
+            <button type="button" data-view="3d" aria-pressed="true">3D</button>
+            <button type="button" data-view="map" aria-pressed="false" data-i18n="view.map">Mapa</button>
+            <button type="button" data-view="section" aria-pressed="false" data-i18n="view.section">Sección</button>
+          </div>
+        </section>
 
-      <section class="group" id="shake-group" hidden>
-        <h3 data-i18n="shake.heading">Sacudida · ShakeMap (Mercalli)</h3>
-        <div class="shake-legend">
-          <span><i style="background:#bfccff"></i>II–III</span>
-          <span><i style="background:#8ee8ff"></i>IV</span>
-          <span><i style="background:#7af9c0"></i>V</span>
-          <span><i style="background:#ffff5c"></i>VI</span>
-          <span><i style="background:#ffc300"></i>VII</span>
-          <span><i style="background:#ff7a00"></i>VIII</span>
-          <span><i style="background:#ff2a2a"></i>IX</span>
-          <span><i style="background:#ff40ff"></i>X+</span>
-        </div>
-        <p class="lg-note"><span data-i18n="shake.noteBefore">Color sobre tierra y líneas finas sobre el mar. Intensidad máxima en tierra:</span> <b id="shake-max"></b> <span data-i18n="shake.noteAfter">(USGS ShakeMap).</span></p>
-      </section>
+        <section class="group" id="shake-group" hidden>
+          <h3 data-i18n="shake.heading">Sacudida · ShakeMap (Mercalli)</h3>
+          <div class="shake-legend">
+            <span><i style="background:#bfccff"></i>II–III</span>
+            <span><i style="background:#8ee8ff"></i>IV</span>
+            <span><i style="background:#7af9c0"></i>V</span>
+            <span><i style="background:#ffff5c"></i>VI</span>
+            <span><i style="background:#ffc300"></i>VII</span>
+            <span><i style="background:#ff7a00"></i>VIII</span>
+            <span><i style="background:#ff2a2a"></i>IX</span>
+            <span><i style="background:#ff40ff"></i>X+</span>
+          </div>
+          <p class="lg-note"><span data-i18n="shake.noteBefore">Color sobre tierra y líneas finas sobre el mar. Intensidad máxima en tierra:</span> <b id="shake-max"></b> <span data-i18n="shake.noteAfter">(USGS ShakeMap).</span></p>
+        </section>
 
-      <section class="group" id="rupture-group">
-        <h3 data-i18n="rupture.heading">Ruptura finita · USGS</h3>
-        <label class="check"><input type="checkbox" data-layer="rupture"><span data-i18n="rupture.layer">Mostrar modelo de ruptura</span></label>
-        <select id="rupture-model" aria-label="Modelo de ruptura finita" data-i18n-aria-label="rupture.selectAria"></select>
-        <div class="rupture-row">
-          <button id="rupture-play" type="button" aria-pressed="false" data-i18n="rupture.animate">▶ Animar</button>
-          <output id="rupture-out"></output>
-        </div>
-      </section>
+        <section class="group" id="rupture-group">
+          <h3 data-i18n="rupture.heading">Ruptura finita · USGS</h3>
+          <label class="check"><input type="checkbox" data-layer="rupture"><span data-i18n="rupture.layer">Mostrar modelo de ruptura</span></label>
+          <select id="rupture-model" aria-label="Modelo de ruptura finita" data-i18n-aria-label="rupture.selectAria"></select>
+          <div class="rupture-row">
+            <button id="rupture-play" type="button" aria-pressed="false" data-i18n="rupture.animate">▶ Animar</button>
+            <output id="rupture-out"></output>
+          </div>
+        </section>
+      </details>
 
-      <section class="group" id="stats-group" aria-labelledby="stats-heading">
-        <h3 id="stats-heading" data-i18n="stats.heading">Resumen de la selección</h3>
-        <dl class="stats-grid">
-          <div><dt data-i18n="stats.total">Total</dt><dd id="stat-total">—</dd></div>
-          <div><dt data-i18n="stats.maxMag">Mag. máx.</dt><dd id="stat-max-mag">—</dd></div>
-          <div><dt data-i18n="stats.avgDepth">Prof. prom.</dt><dd id="stat-avg-depth">—</dd></div>
-        </dl>
-        <div class="dhist">
-          <div class="dhist-head">
-            <span class="dhist-title" data-i18n="dhist.title">Distribución por profundidad</span>
-            <div class="dhist-scale" role="group" aria-label="Escala del histograma" data-i18n-aria-label="dhist.scaleAria">
-              <button type="button" data-dhist-scale="sqrt" aria-pressed="true" title="Escala raíz cuadrada" data-i18n-title="dhist.sqrtTitle">√</button>
-              <button type="button" data-dhist-scale="lin" aria-pressed="false" data-i18n="dhist.lin" title="Escala lineal" data-i18n-title="dhist.linTitle">Lin</button>
+      <details class="psec" id="sec-stats" open>
+        <summary class="psec-sum"><span data-i18n="psec.stats">Resumen</span></summary>
+        <section class="group" id="stats-group" aria-labelledby="stats-heading">
+          <h3 id="stats-heading" data-i18n="stats.heading">Resumen de la selección</h3>
+          <dl class="stats-grid">
+            <div><dt data-i18n="stats.total">Total</dt><dd id="stat-total">—</dd></div>
+            <div><dt data-i18n="stats.maxMag">Mag. máx.</dt><dd id="stat-max-mag">—</dd></div>
+            <div><dt data-i18n="stats.avgDepth">Prof. prom.</dt><dd id="stat-avg-depth">—</dd></div>
+          </dl>
+          <div class="dhist">
+            <div class="dhist-head">
+              <span class="dhist-title" data-i18n="dhist.title">Distribución por profundidad</span>
+              <div class="dhist-scale" role="group" aria-label="Escala del histograma" data-i18n-aria-label="dhist.scaleAria">
+                <button type="button" data-dhist-scale="sqrt" aria-pressed="true" title="Escala raíz cuadrada" data-i18n-title="dhist.sqrtTitle">√</button>
+                <button type="button" data-dhist-scale="lin" aria-pressed="false" data-i18n="dhist.lin" title="Escala lineal" data-i18n-title="dhist.linTitle">Lin</button>
+              </div>
             </div>
+            <div id="depth-hist" class="dhist-bars" role="group" aria-label="Histograma de profundidad focal" data-i18n-aria-label="dhist.aria"></div>
+            <div class="dhist-axis" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>300 km</span></div>
+            <p id="dhist-readout" class="dhist-readout" aria-live="polite"></p>
           </div>
-          <div id="depth-hist" class="dhist-bars" role="group" aria-label="Histograma de profundidad focal" data-i18n-aria-label="dhist.aria"></div>
-          <div class="dhist-axis" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>300 km</span></div>
-          <p id="dhist-readout" class="dhist-readout" aria-live="polite"></p>
-        </div>
-        <div class="dscatter">
-          <div class="dscatter-head">
-            <span class="dscatter-title" data-i18n="dscatter.title">Magnitud vs. profundidad</span>
-            <span class="dscatter-sub" aria-hidden="true">km ↓</span>
+          <div class="dscatter">
+            <div class="dscatter-head">
+              <span class="dscatter-title" data-i18n="dscatter.title">Magnitud vs. profundidad</span>
+              <span class="dscatter-sub" aria-hidden="true">km ↓</span>
+            </div>
+            <div class="dscatter-wrap">
+              <canvas id="depth-scatter" aria-label="Gráfico de dispersión de magnitud frente a profundidad focal" data-i18n-aria-label="dscatter.aria"></canvas>
+            </div>
+            <p id="dscatter-readout" class="dscatter-readout" aria-live="polite"></p>
           </div>
-          <div class="dscatter-wrap">
-            <canvas id="depth-scatter" aria-label="Gráfico de dispersión de magnitud frente a profundidad focal" data-i18n-aria-label="dscatter.aria"></canvas>
-          </div>
-          <p id="dscatter-readout" class="dscatter-readout" aria-live="polite"></p>
-        </div>
-      </section>
+        </section>
+      </details>
 
-      <section class="group legend">
-        <h3 data-i18n="legend.heading">Leyenda</h3>
-        <p class="lg-title" data-i18n="legend.color">Color = profundidad bajo el nivel del mar (km)</p>
-        <ul id="legend-depth" class="legend-depth"></ul>
-        <p class="lg-note" data-i18n="legend.classNote">Clic en una clase para ocultarla o mostrarla; el conteo sigue la línea de tiempo y la magnitud.</p>
-        <p class="lg-note" id="depth-note"></p>
-        <p class="lg-title" data-i18n="legend.size">Tamaño = magnitud (no es intensidad)</p>
-        <div id="legend-mag" class="legend-mag"></div>
-        <p class="lg-note" data-i18n="legend.colorNote">El color cambia de forma continua: cada muestra es el color del centro de su rango. El catálogo mezcla tipos de magnitud (mb, Mww, Mw…).</p>
-        <p class="lg-note lg-mech" data-i18n="legend.mech">Mecanismos (capa): bolas de playa del USGS para M 6+, esfera completa en el mapa (gira con la cámara); la ficha muestra la esfera inferior impresa. Naranja = cuadrantes comprimidos (empuje inicial hacia afuera); claro = dilatados.</p>
-        <p class="lg-note lg-rup" data-i18n="legend.rupture">Ruptura finita (capa): cada parche se ilumina al iniciar su deslizamiento; amarillo → rojo según el deslizamiento del modelo elegido (máximo en el panel).</p>
-      </section>
+      <details class="psec" id="sec-legend" open>
+        <summary class="psec-sum"><span data-i18n="psec.legend">Leyenda</span></summary>
+        <section class="group legend">
+          <h3 data-i18n="legend.heading">Leyenda</h3>
+          <p class="lg-title" data-i18n="legend.color">Color = profundidad bajo el nivel del mar (km)</p>
+          <ul id="legend-depth" class="legend-depth"></ul>
+          <p class="lg-note" data-i18n="legend.classNote">Clic en una clase para ocultarla o mostrarla; el conteo sigue la línea de tiempo y la magnitud.</p>
+          <p class="lg-note" id="depth-note"></p>
+          <p class="lg-title" data-i18n="legend.size">Tamaño = magnitud (no es intensidad)</p>
+          <div id="legend-mag" class="legend-mag"></div>
+          <p class="lg-note" data-i18n="legend.colorNote">El color cambia de forma continua: cada muestra es el color del centro de su rango. El catálogo mezcla tipos de magnitud (mb, Mww, Mw…).</p>
+          <p class="lg-note lg-mech" data-i18n="legend.mech">Mecanismos (capa): bolas de playa del USGS para M 6+, esfera completa en el mapa (gira con la cámara); la ficha muestra la esfera inferior impresa. Naranja = cuadrantes comprimidos (empuje inicial hacia afuera); claro = dilatados.</p>
+          <p class="lg-note lg-rup" data-i18n="legend.rupture">Ruptura finita (capa): cada parche se ilumina al iniciar su deslizamiento; amarillo → rojo según el deslizamiento del modelo elegido (máximo en el panel).</p>
+        </section>
+      </details>
     </aside>
 
     <section id="timeline" aria-label="Línea de tiempo" data-i18n-aria-label="timeline.label">
