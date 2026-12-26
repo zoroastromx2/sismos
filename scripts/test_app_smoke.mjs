@@ -809,6 +809,7 @@ const LAYOUT_SNAPSHOT = `(() => {
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
     card: { hidden: cardEl.hidden, overflowY: getComputedStyle(cardEl).overflowY },
     cardWithinStage: card.left >= stage.left - 1 && card.right <= stage.right + 1 && card.top >= stage.top - 1 && card.bottom <= stage.bottom + 1,
+    cardBelowStage: card.top >= stage.bottom - 1 && card.left >= -1 && card.right <= innerWidth + 1,
     langRects, badTop: offscreen(document.querySelector(".top")), badPanel: offscreen(panel),
     panelOverflow: panel.scrollWidth - panel.clientWidth,
     storyOverflow: story.scrollWidth - story.clientWidth,
@@ -832,8 +833,12 @@ test("app smoke: English layout fits desktop and mobile", { skip: browser ? fals
       assert.ok(r.display !== "none" && r.left >= 0 && r.right <= m.innerWidth, `${label}: language button offscreen`);
     }
     assert.equal(m.card.hidden, false, `${label}: card hidden`);
-    assert.ok(m.cardWithinStage, `${label}: card clipped by stage`);
-    assert.ok(["auto", "scroll"].includes(m.card.overflowY), `${label}: card not scrollable`);
+    if (m.innerWidth <= 900) {
+      assert.ok(m.cardBelowStage, `${label}: card overlaps map on mobile`);
+    } else {
+      assert.ok(m.cardWithinStage, `${label}: card clipped by stage`);
+      assert.ok(["auto", "scroll"].includes(m.card.overflowY), `${label}: card not scrollable`);
+    }
   };
   try {
     await app.waitReady();

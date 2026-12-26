@@ -56,11 +56,18 @@ applyStatic();
       </details>
     </aside>
 
-    <section id="stage" aria-label="Mapa 3D de sismos" data-i18n-aria-label="stage.label">
-      <canvas id="canvas" tabindex="0" aria-label="Bloque 3D de sismos de México y Centroamérica. Arrastra para girar, usa la rueda para acercar y haz clic en un sismo para ver su ficha." data-i18n-aria-label="canvas.aria"></canvas>
+    <div id="stage-slot">
+      <section id="stage" aria-label="Mapa 3D de sismos" data-i18n-aria-label="stage.label">
+        <canvas id="canvas" tabindex="0" aria-label="Bloque 3D de sismos de México y Centroamérica. Arrastra para girar, usa la rueda para acercar y haz clic en un sismo para ver su ficha." data-i18n-aria-label="canvas.aria"></canvas>
       <div id="labels" aria-hidden="true"></div>
       <div id="hint" data-i18n="hint">Arrastra para girar · Mayús + arrastra para mover · Rueda para acercar · Clic o pasa el cursor sobre un sismo</div>
       <div id="tip" class="tip" hidden></div>
+      <div id="loading">
+        <p data-i18n="loading">Cargando los sismos…</p>
+        <div class="bar"><i id="loadbar"></i></div>
+      </div>
+      <div id="error" class="error" hidden></div>
+      </section>
       <div id="card" class="card" hidden>
         <button id="card-close" class="x" type="button" aria-label="Cerrar ficha" data-i18n-aria-label="card.close">×</button>
         <p class="kicker" data-i18n="card.kicker">Sismo seleccionado</p>
@@ -92,12 +99,7 @@ applyStatic();
         <p id="vcard-eruptions" class="card-note" hidden></p>
         <a id="vcard-link" href="#" target="_blank" rel="noopener" data-i18n="vcard.gvp">Ver ficha en GVP →</a>
       </div>
-      <div id="loading">
-        <p data-i18n="loading">Cargando los sismos…</p>
-        <div class="bar"><i id="loadbar"></i></div>
-      </div>
-      <div id="error" class="error" hidden></div>
-    </section>
+    </div>
 
     <aside id="panel" aria-label="Capas y controles" data-i18n-aria-label="panel.label">
       <section class="group">
@@ -203,6 +205,28 @@ applyStatic();
           <div><dt data-i18n="stats.maxMag">Mag. máx.</dt><dd id="stat-max-mag">—</dd></div>
           <div><dt data-i18n="stats.avgDepth">Prof. prom.</dt><dd id="stat-avg-depth">—</dd></div>
         </dl>
+        <div class="dhist">
+          <div class="dhist-head">
+            <span class="dhist-title" data-i18n="dhist.title">Distribución por profundidad</span>
+            <div class="dhist-scale" role="group" aria-label="Escala del histograma" data-i18n-aria-label="dhist.scaleAria">
+              <button type="button" data-dhist-scale="sqrt" aria-pressed="true" title="Escala raíz cuadrada" data-i18n-title="dhist.sqrtTitle">√</button>
+              <button type="button" data-dhist-scale="lin" aria-pressed="false" data-i18n="dhist.lin" title="Escala lineal" data-i18n-title="dhist.linTitle">Lin</button>
+            </div>
+          </div>
+          <div id="depth-hist" class="dhist-bars" role="group" aria-label="Histograma de profundidad focal" data-i18n-aria-label="dhist.aria"></div>
+          <div class="dhist-axis" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>300 km</span></div>
+          <p id="dhist-readout" class="dhist-readout" aria-live="polite"></p>
+        </div>
+        <div class="dscatter">
+          <div class="dscatter-head">
+            <span class="dscatter-title" data-i18n="dscatter.title">Magnitud vs. profundidad</span>
+            <span class="dscatter-sub" aria-hidden="true">km ↓</span>
+          </div>
+          <div class="dscatter-wrap">
+            <canvas id="depth-scatter" aria-label="Gráfico de dispersión de magnitud frente a profundidad focal" data-i18n-aria-label="dscatter.aria"></canvas>
+          </div>
+          <p id="dscatter-readout" class="dscatter-readout" aria-live="polite"></p>
+        </div>
       </section>
 
       <section class="group legend">

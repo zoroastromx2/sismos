@@ -72,6 +72,20 @@ let data, scene;
 let span, k = 0, playing = null, chapter = 0, selected = -1, volcanoSel = -1, rupturePlaying = null, ruptureModel = null;
 let ruptureLoadToken = 0;
 
+const DHIST_BINS = 30;
+const DHIST_STEP = 10;
+let dhistScale = "sqrt";
+let dhistHover = -1;
+let dhistLast = { bins: new Array(DHIST_BINS).fill(0), poolTotal: 0 };
+let dhistBars = [];
+
+const DSCATTER_MIN_MAG = 4.4;
+const DSCATTER_MAX_MAG = 8.4;
+const DSCATTER_MAX_DEP = 300;
+let dscatterPts = [];
+let dscatterHover = -1;
+let dscatterResizeObs = null;
+
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
   if (!span) return;
@@ -103,25 +117,128 @@ function updateHistProgress() {
   rect.setAttribute("width", (pct * 1000).toFixed(1));
 }
 
+function dhistRange(b) {
+  const lo = b * DHIST_STEP;
+  return b === DHIST_BINS - 1 ? `${lo}–${lo + DHIST_STEP}+ km` : `${lo}–${lo + DHIST_STEP} km`;
+}
+
+function dhistBinLabel(b, count, poolTotal) {
+  const pct = poolTotal > 0 ? (count / poolTotal * 100).toFixed(1) : "0.0";
+  const cls = depthClass(b * DHIST_STEP);
+  const hidden = scene && !scene.state.classOn[cls] ? t("dhist.hidden") : "";
+  return t(count === 1 ? "dhist.binOne" : "dhist.binMany", {
+    range: dhistRange(b), n: fmtInt(count), pct,
+  }) + hidden;
+}
+
+function refreshDepthHistReadout() {
+  const out = $("#dhist-readout");
+  if (!out) return;
+  if (dhistHover >= 0 && dhistHover < DHIST_BINS) {
+    out.textContent = dhistBinLabel(dhistHover, dhistLast.bins[dhistHover] || 0, dhistLast.poolTotal);
+    out.classList.add("active");
+  } else if (dhistLast.poolTotal === 0) {
+    out.textContent = t("dhist.empty");
+    out.classList.remove("active");
+  } else {
+    out.textContent = t("dhist.hint");
+    out.classList.remove("active");
+  }
+}
+
+function renderDepthHist() {
+  if (!dhistBars.length || !scene) return;
+  const { bins, poolTotal } = dhistLast;
+  const maxC = Math.max(1, ...bins);
+  const scale = (c) => dhistScale === "sqrt" ? Math.sqrt(c / maxC) : c / maxC;
+  for (let b = 0; b < DHIST_BINS; b++) {
+    const btn = dhistBars[b];
+    const bar = btn.firstChild;
+    const c = bins[b] || 0;
+    const cls = depthClass(b * DHIST_STEP);
+    const on = !!scene.state.classOn[cls];
+    const pctH = c > 0 ? Math.max(4, scale(c) * 100) : 0;
+    bar.style.height = pctH.toFixed(1) + "%";
+    btn.classList.toggle("off", !on);
+    btn.classList.toggle("zero", c === 0);
+    btn.setAttribute("aria-pressed", String(on));
+    const lbl = dhistBinLabel(b, c, poolTotal);
+    btn.setAttribute("aria-label", lbl);
+    btn.title = lbl;
+  }
+  refreshDepthHistReadout();
+}
+
+function buildDepthHist() {
+  const box = $("#depth-hist");
+  if (!box) return;
+  dhistBars = [];
+  const kids = [];
+  for (let b = 0; b < DHIST_BINS; b++) {
+    const cls = depthClass(b * DHIST_STEP);
+    const btn = el("button", { type: "button", className: "dhist-bar" + ((b === 6 || b === 14) ? " cls-end" : "") });
+    btn.dataset.bin = String(b);
+    btn.setAttribute("aria-pressed", "true");
+    const fill = el("i");
+    fill.style.background = depthHex[cls + 1] || depthHex[2];
+    btn.append(fill);
+    const enter = () => {
+      dhistHover = b;
+      btn.classList.add("hover-bg");
+      refreshDepthHistReadout();
+    };
+    const leave = () => {
+      btn.classList.remove("hover-bg");
+      if (dhistHover === b) { dhistHover = -1; refreshDepthHistReadout(); }
+    };
+    btn.addEventListener("pointerenter", enter);
+    btn.addEventListener("pointerleave", leave);
+    btn.addEventListener("focus", enter);
+    btn.addEventListener("blur", leave);
+    btn.addEventListener("click", () => {
+      if (!scene) return;
+      const next = scene.state.classOn.map((v) => !!v);
+      next[cls] = !next[cls];
+      if (!next.some(Boolean)) return;
+      scene.setClassOn(next);
+      buildHistogram();
+      buildBigMarks();
+      updateStats();
+    });
+    dhistBars.push(btn);
+    kids.push(btn);
+  }
+  box.replaceChildren(...kids);
+  renderDepthHist();
+}
+
 function updateStats() {
   if (!span || !scene) return;
   const ds = scene.state.history ? data.history : data;
   const { minMag, classOn, t0, t1 } = scene.state;
   const counts = [0, 0, 0, 0];
+  const bins = new Array(DHIST_BINS).fill(0);
+  let poolTotal = 0;
   let total = 0;
   let maxMag = -Infinity;
   let depthSum = 0;
   for (let i = 0; i < ds.n; i++) {
     const t = ds.time[i];
     if (t < t0 || t > t1 || ds.mag[i] < minMag) continue;
-    const c = depthClass(ds.depth[i]);
+    const d = ds.depth[i];
+    const c = depthClass(d);
     counts[c]++;
+    poolTotal++;
+    bins[Math.max(0, Math.min(DHIST_BINS - 1, Math.floor(d / DHIST_STEP)))]++;
     if (classOn[c]) {
       total++;
       if (ds.mag[i] > maxMag) maxMag = ds.mag[i];
-      depthSum += ds.depth[i];
+      depthSum += d;
     }
   }
+  dhistLast = { bins, poolTotal };
+  renderDepthHist();
+  renderDepthScatter();
   all("[data-class]").forEach((b) => {
     const c = +b.dataset.class;
     const on = classOn[c] ? "true" : "false";
@@ -141,6 +258,213 @@ function updateStats() {
       const aria = $("#time-label").textContent + " · " + text;
       if (timeEl.getAttribute("aria-valuetext") !== aria) timeEl.setAttribute("aria-valuetext", aria);
     }
+  }
+}
+
+function refreshDepthScatterReadout() {
+  const out = $("#dscatter-readout");
+  if (!out) return;
+  if (dscatterHover >= 0 && data) {
+    const pt = dscatterPts.find((p) => p.idx === dscatterHover);
+    if (pt) {
+      const ds = scene && scene.state.history ? data.history : data;
+      const hidden = pt.on ? "" : t("dscatter.hidden");
+      out.textContent = t("dscatter.point", {
+        mag: pt.mag.toFixed(1),
+        depth: pt.depth.toFixed(1),
+        date: fmtDate(ds.time[pt.idx]),
+      }) + hidden;
+      out.classList.add("active");
+      return;
+    }
+  }
+  if (!dscatterPts.length) {
+    out.textContent = t("dscatter.empty");
+    out.classList.remove("active");
+  } else {
+    out.textContent = t("dscatter.hint");
+    out.classList.remove("active");
+  }
+}
+
+function renderDepthScatter() {
+  const canvas = $("#depth-scatter");
+  if (!canvas || !data || !scene) return;
+  const wrap = canvas.parentElement;
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  if (w < 10 || h < 10) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 26, padR = 8, padT = 8, padB = 18;
+  const plotW = Math.max(10, w - padL - padR);
+  const plotH = Math.max(10, h - padT - padB);
+  const xOf = (m) => padL + ((m - DSCATTER_MIN_MAG) / (DSCATTER_MAX_MAG - DSCATTER_MIN_MAG)) * plotW;
+  const yOf = (d) => padT + (Math.min(DSCATTER_MAX_DEP, Math.max(0, d)) / DSCATTER_MAX_DEP) * plotH;
+
+  // Gridlines (depth classes at 70 & 150 km; magnitude ticks 5, 6, 7, 8)
+  ctx.font = "9.5px Inter, ui-sans-serif, system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  ctx.lineWidth = 1;
+  for (const dep of [0, 70, 150, 300]) {
+    const y = Math.round(yOf(dep)) + 0.5;
+    ctx.beginPath();
+    if (dep === 70 || dep === 150) {
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = "#ffffff24";
+    } else {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = dep === 300 ? "#ffffff2b" : "#ffffff12";
+    }
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = "#8d9ba2";
+    ctx.fillText(String(dep), padL - 4, dep === 300 ? y - 2 : dep === 0 ? y + 2 : y);
+  }
+  ctx.setLineDash([]);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (const mag of [5, 6, 7, 8]) {
+    const x = Math.round(xOf(mag)) + 0.5;
+    ctx.beginPath();
+    ctx.strokeStyle = "#ffffff10";
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.fillStyle = "#8d9ba2";
+    ctx.fillText("M" + mag, x, padT + plotH + 4);
+  }
+
+  const ds = scene.state.history ? data.history : data;
+  const { minMag, classOn, t0, t1 } = scene.state;
+  const pts = [];
+  const offPts = [];
+  const onPts = [];
+  let selPt = null;
+  let hovPt = null;
+  const selIdx = scene.state.history ? selected : (selected === data.n && scene.state.sep19 ? -1 : selected);
+
+  for (let i = 0; i < ds.n; i++) {
+    const t = ds.time[i];
+    if (t < t0 || t > t1 || ds.mag[i] < minMag) continue;
+    const mag = ds.mag[i];
+    const depth = ds.depth[i];
+    const cls = depthClass(depth);
+    const on = !!classOn[cls];
+    const x = xOf(mag);
+    const y = yOf(depth);
+    const r = 1.45 + Math.max(0, mag - 4.5) * 0.78;
+    const pt = { idx: i, x, y, r, mag, depth, cls, on };
+    pts.push(pt);
+    if (on) onPts.push(pt);
+    else offPts.push(pt);
+    if (i === selIdx) selPt = pt;
+    if (i === dscatterHover) hovPt = pt;
+  }
+  dscatterPts = pts;
+
+  // Draw disabled depth classes faintly first
+  for (const p of offPts) {
+    ctx.fillStyle = depthHex[p.cls + 1] || depthHex[2];
+    ctx.globalAlpha = 0.12;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Draw active earthquakes
+  for (const p of onPts) {
+    ctx.fillStyle = depthHex[p.cls + 1] || depthHex[2];
+    ctx.globalAlpha = p.mag >= 6 ? 0.9 : 0.42;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Highlight selected earthquake (synced with 3D scene)
+  if (selPt) {
+    ctx.beginPath();
+    ctx.arc(selPt.x, selPt.y, selPt.r + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffd07a";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(selPt.x, selPt.y, selPt.r + 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+  }
+  // Highlight hovered point
+  if (hovPt) {
+    ctx.beginPath();
+    ctx.arc(hovPt.x, hovPt.y, hovPt.r + 2.5, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  refreshDepthScatterReadout();
+}
+
+function findScatterPoint(clientX, clientY) {
+  const canvas = $("#depth-scatter");
+  if (!canvas || !dscatterPts.length) return -1;
+  const rect = canvas.getBoundingClientRect();
+  const mx = clientX - rect.left;
+  const my = clientY - rect.top;
+  let best = -1;
+  let bestD2 = 100; // 10px radius
+  // Prefer visible points slightly, and larger magnitudes when overlapping
+  for (let i = dscatterPts.length - 1; i >= 0; i--) {
+    const p = dscatterPts[i];
+    const dx = p.x - mx;
+    const dy = p.y - my;
+    const d2 = dx * dx + dy * dy;
+    const eff = p.on ? d2 : d2 + 25;
+    if (eff < bestD2) {
+      bestD2 = eff;
+      best = p.idx;
+    }
+  }
+  return best;
+}
+
+function wireDepthScatter() {
+  const canvas = $("#depth-scatter");
+  if (!canvas) return;
+  canvas.addEventListener("pointermove", (e) => {
+    const idx = findScatterPoint(e.clientX, e.clientY);
+    canvas.classList.toggle("hovering", idx >= 0);
+    if (idx !== dscatterHover) {
+      dscatterHover = idx;
+      renderDepthScatter();
+    }
+  });
+  canvas.addEventListener("pointerleave", () => {
+    canvas.classList.remove("hovering");
+    if (dscatterHover >= 0) {
+      dscatterHover = -1;
+      renderDepthScatter();
+    }
+  });
+  canvas.addEventListener("click", (e) => {
+    const idx = findScatterPoint(e.clientX, e.clientY);
+    if (idx < 0) return;
+    stopPlay();
+    selectEvent(idx);
+  });
+  if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+    dscatterResizeObs?.disconnect();
+    dscatterResizeObs = new ResizeObserver(() => renderDepthScatter());
+    dscatterResizeObs.observe(canvas.parentElement);
   }
 }
 
@@ -552,7 +876,7 @@ function selectEvent(i) {
   selected = i == null ? -1 : i;
   scene.setSelected(selected);
   const card = $("#card");
-  if (selected < 0) { card.hidden = true; scene.setShake(-1); updateShakeUI(); return; }
+  if (selected < 0) { card.hidden = true; scene.setShake(-1); updateShakeUI(); renderDepthScatter(); return; }
   const hist = overlay || !!scene.state.history;
   const idx = overlay ? data.history.featured.mainshock : selected;
   const ds = hist ? data.history : data;
@@ -639,6 +963,7 @@ function selectEvent(i) {
     if (rm) rupBtn.textContent = t("card.rupture", { n: patchCount(rm), s: Math.round(rm.duration) });
   }
   card.hidden = false;
+  renderDepthScatter();
 }
 
 // ------------------------------------------------------------------ UI
@@ -986,6 +1311,11 @@ function wireUI() {
     scene.setDepthScale(+b.dataset.depth);
     syncDepth();
   }));
+  all("[data-dhist-scale]").forEach((b) => b.addEventListener("click", () => {
+    dhistScale = b.dataset.dhistScale === "lin" ? "lin" : "sqrt";
+    all("[data-dhist-scale]").forEach((btn) => press(btn, btn.dataset.dhistScale === dhistScale));
+    renderDepthHist();
+  }));
   all("[data-minmag]").forEach((b) => b.addEventListener("click", () => {
     scene.setMinMag(+b.dataset.minmag);
     syncMinMag();
@@ -1077,6 +1407,8 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
     const dateEl = $("#retrieved-date");
     if (dateEl) dateEl.textContent = retrievedDateText();
     buildLegend();
+    buildDepthHist();
+    wireDepthScatter();
     buildDepthNote();
     populateVolcanoList();
     populateRuptureList();
