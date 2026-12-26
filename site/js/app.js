@@ -1,7 +1,8 @@
 // Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
 import {
   loadData, secs, toDate, fmtDate, fmtDateTime, fmtMonthYear, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
-  cutLimit, cutGeometry, lonOf, latOf, prettyVolcanoName, REGIONS, regionById, inRegion,
+  cutLimit, cutGeometry, lonOf, latOf, prettyVolcanoName, REGIONS, REGION_FILTERS, regionById, inRegion,
+  MECH_KEYS, MECH_CODE,
 } from "./data.js";
 import {
   getLang, t, initLanguage, setLang, applyStatic, monthShort, COMPASS_NAMES,
@@ -97,12 +98,29 @@ let sprofileBinHover = -1;
 let sprofileStats = { n: 0, near: 0, above: 0, below: 0, bins: new Array(SPROFILE_BINS).fill(0) };
 let sprofileResizeObs = null;
 
+// Las gráficas se redibujan como máximo ~10 veces por segundo durante reproducción/scrubbing.
+const CHARTS_INTERVAL_MS = 100;
+let chartsTimer = 0, chartsLast = 0, chartsPending = false;
+function scheduleCharts() {
+  chartsPending = true;
+  if (chartsTimer) return;
+  const wait = Math.max(0, CHARTS_INTERVAL_MS - (performance.now() - chartsLast));
+  chartsTimer = setTimeout(() => {
+    chartsTimer = 0;
+    if (!chartsPending) return;
+    chartsPending = false;
+    chartsLast = performance.now();
+    renderDepthHist();
+    renderDepthScatter();
+    renderSlabProfile();
+  }, wait);
+}
+
 let cmpA = -1;
 let cmpB = -1;
 let cmpInitialized = false;
+let compareReturnFocus = null;
 
-const MECH_KEYS = ["inversa", "normal", "transcurrente"];
-const MECH_CODE = { inversa: 1, normal: 2, transcurrente: 3 };
 function mechCodeOf(i, isHistory) {
   if (isHistory) {
     const mt = data.history.mech?.[i];
@@ -242,16 +260,7 @@ function buildDepthHist() {
     btn.addEventListener("pointerleave", leave);
     btn.addEventListener("focus", enter);
     btn.addEventListener("blur", leave);
-    btn.addEventListener("click", () => {
-      if (!scene) return;
-      const next = scene.state.classOn.map((v) => !!v);
-      next[cls] = !next[cls];
-      if (!next.some(Boolean)) return;
-      scene.setClassOn(next);
-      buildHistogram();
-      buildBigMarks();
-      updateStats();
-    });
+    btn.addEventListener("click", () => toggleDepthClass(cls));
     dhistBars.push(btn);
     kids.push(btn);
   }
@@ -266,7 +275,7 @@ function updateStats() {
   const { minMag, classOn, t0, t1, mechOn } = scene.state;
   const counts = [0, 0, 0, 0];
   const mechCounts = [0, 0, 0];
-  const regCounts = new Array(REGIONS.length).fill(0);
+  const regCounts = new Array(REGION_FILTERS.length).fill(0);
   const bins = new Array(DHIST_BINS).fill(0);
   let poolTotal = 0;
   let total = 0;
@@ -281,9 +290,11 @@ function updateStats() {
     const okMech = mechPass(i, hist);
     if (okMech && classOn[c]) {
       const lo = ds.lon[i], la = ds.lat[i];
+      let matched = false;
       for (let r = 0; r < REGIONS.length; r++) {
-        if (inRegion(REGIONS[r], lo, la)) regCounts[r]++;
+        if (inRegion(REGIONS[r], lo, la)) { regCounts[r]++; matched = true; }
       }
+      if (!matched) regCounts[REGIONS.length]++;
     }
     if (!inReg) continue;
     const mc = mechCodeOf(i, hist);
@@ -299,9 +310,7 @@ function updateStats() {
     }
   }
   dhistLast = { bins, poolTotal };
-  renderDepthHist();
-  renderDepthScatter();
-  renderSlabProfile();
+  scheduleCharts();
   all("[data-class]").forEach((b) => {
     const c = +b.dataset.class;
     const on = classOn[c] ? "true" : "false";
@@ -322,7 +331,7 @@ function updateStats() {
   const resetBtn = $("#mech-filter-all");
   if (resetBtn) resetBtn.hidden = !filtered;
   all("[data-region]").forEach((b) => {
-    const idx = REGIONS.findIndex((r) => r.id === b.dataset.region);
+    const idx = REGION_FILTERS.findIndex((r) => r.id === b.dataset.region);
     if (idx < 0) return;
     press(b, activeRegionId === b.dataset.region);
     b.classList.toggle("zero", regCounts[idx] === 0);
@@ -343,6 +352,17 @@ function updateStats() {
       if (timeEl.getAttribute("aria-valuetext") !== aria) timeEl.setAttribute("aria-valuetext", aria);
     }
   }
+}
+
+function toggleDepthClass(cls) {
+  if (!scene) return;
+  const next = scene.state.classOn.map((v) => !!v);
+  next[cls] = !next[cls];
+  if (!next.some(Boolean)) return;
+  scene.setClassOn(next);
+  buildHistogram();
+  buildBigMarks();
+  updateStats();
 }
 
 function refreshDepthScatterReadout() {
@@ -456,6 +476,11 @@ function renderDepthScatter() {
     if (i === dscatterHover) hovPt = pt;
   }
   dscatterPts = pts;
+  if (!selPt && !hist && scene.state.sep19 && selected === data.n) {
+    const mi = data.history.featured.mainshock;
+    const mag = data.history.mag[mi], depth = data.history.depth[mi];
+    selPt = { x: xOf(mag), y: yOf(depth), r: 1.45 + Math.max(0, mag - 4.5) * 0.78 };
+  }
 
   // Draw disabled depth classes faintly first
   for (const p of offPts) {
@@ -507,15 +532,14 @@ function findScatterPoint(clientX, clientY) {
   const my = clientY - rect.top;
   let best = -1;
   let bestD2 = 100; // 10px radius
-  // Prefer visible points slightly, and larger magnitudes when overlapping
   for (let i = dscatterPts.length - 1; i >= 0; i--) {
     const p = dscatterPts[i];
+    if (!p.on) continue;
     const dx = p.x - mx;
     const dy = p.y - my;
     const d2 = dx * dx + dy * dy;
-    const eff = p.on ? d2 : d2 + 25;
-    if (eff < bestD2) {
-      bestD2 = eff;
+    if (d2 < bestD2) {
+      bestD2 = d2;
       best = p.idx;
     }
   }
@@ -659,7 +683,7 @@ function renderSlabProfile() {
       else below++;
       const bi = Math.max(0, Math.min(SPROFILE_BINS - 1, Math.floor((diff - SPROFILE_MIN_OFF) / SPROFILE_BIN_STEP)));
       bins[bi]++;
-      rawMax = Math.max(rawMax, depth, Math.min(sd, 280));
+      rawMax = Math.max(rawMax, depth, sd);
     }
   }
   sprofileStats = { n: activeN, near, above, below, bins };
@@ -746,7 +770,7 @@ function renderSlabProfile() {
   }
 
   // Profile mode: X = Slab2 depth, Y = Focal depth (downward)
-  const axisMax = Math.max(100, Math.min(300, Math.ceil(((rawMax || 200) + 15) / 50) * 50));
+  const axisMax = Math.max(100, Math.min(400, Math.ceil(((rawMax || 200) + 15) / 50) * 50));
   const tickStep = axisMax <= 150 ? 50 : 100;
   const xOf = (s) => padL + (Math.min(axisMax, Math.max(0, s)) / axisMax) * plotW;
   const yOf = (d) => padT + (Math.min(axisMax, Math.max(0, d)) / axisMax) * plotH;
@@ -837,6 +861,14 @@ function renderSlabProfile() {
     if (p.idx === sprofileHover) hovPt = p;
   }
   sprofilePts = pts;
+  if (!selPt && !hist && scene.state.sep19 && selected === data.n) {
+    const mi = data.history.featured.mainshock;
+    const sd = data.slabDepthAt?.(data.history.lon[mi], data.history.lat[mi]);
+    if (sd != null) {
+      const mag = data.history.mag[mi], depth = data.history.depth[mi];
+      selPt = { x: xOf(sd), y: yOf(depth), r: 1.4 + Math.max(0, mag - 4.5) * 0.72 };
+    }
+  }
 
   for (const p of offPts) {
     ctx.fillStyle = depthHex[p.cls + 1] || depthHex[2];
@@ -885,9 +917,9 @@ function findSlabProfilePoint(clientX, clientY) {
   let best = -1, bestD2 = 100;
   for (let i = sprofilePts.length - 1; i >= 0; i--) {
     const p = sprofilePts[i];
+    if (!p.on) continue;
     const d2 = (p.x - mx) ** 2 + (p.y - my) ** 2;
-    const eff = p.on ? d2 : d2 + 25;
-    if (eff < bestD2) { bestD2 = eff; best = p.idx; }
+    if (d2 < bestD2) { bestD2 = d2; best = p.idx; }
   }
   return best;
 }
@@ -1282,6 +1314,8 @@ function selectVolcano(i) {
     scene.setShake(-1);
     $("#card").hidden = true;
     updateShakeUI();
+    renderDepthScatter();
+    renderSlabProfile();
   }
   hideTip();
   const v = data.volcanoes[idx];
@@ -1541,6 +1575,15 @@ function jumpToCompareEvent(idx) {
   closeCompare();
   stopPlay();
   if (scene.state.history) ctrl.history(false);
+  if (scene.state.sep19) scene.setSep19(false);
+  if (scene.state.cut.on) {
+    scene.setCut({ on: false });
+    syncCutUI();
+  }
+  activeRegionId = "all";
+  activeRegion = null;
+  scene.setRegion(null, { fly: false });
+  syncRegionFilter();
   if (span.key !== "all") setSpan("all", "end");
   else if (k < span.steps) { k = span.steps; $("#time").value = k; applyTime(); }
   if (scene.state.minMag > data.mag[idx]) {
@@ -1559,6 +1602,8 @@ function jumpToCompareEvent(idx) {
   buildHistogram();
   buildBigMarks();
   updateStats();
+  scene.setView("map", { fly: false });
+  markView("map");
   selectEvent(idx);
 }
 function buildCompareIdCard(idx, slot) {
@@ -1769,9 +1814,27 @@ function renderCompare() {
 
   body.replaceChildren(...kids);
 }
+function syncModalInert() {
+  const app = $("#app");
+  if (!app) return;
+  const open = !$("#compare-modal")?.hidden || !$("#chart-modal")?.hidden;
+  app.inert = open;
+}
+function trapModalTab(e, modal) {
+  const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  const items = [...modal.querySelectorAll(selector)].filter((n) => !n.hidden && n.getClientRects().length > 0);
+  if (!items.length) { e.preventDefault(); return; }
+  const first = items[0], last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!modal.contains(active)) { e.preventDefault(); first.focus(); return; }
+  if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+}
 function openCompare() {
   const modal = $("#compare-modal");
   if (!modal || !data) return;
+  const wasOpen = !modal.hidden;
+  if (!wasOpen) compareReturnFocus = document.activeElement;
   if (!cmpInitialized && cmpA < 0 && cmpB < 0) {
     const iA = data.ids.indexOf("us2000ahv0"); // 2017 M 8.2 Tehuantepec
     const iB = data.ids.indexOf("us2000ar20"); // 2017 M 7.1 Puebla / Matzaco
@@ -1781,11 +1844,17 @@ function openCompare() {
   cmpInitialized = true;
   renderCompare();
   modal.hidden = false;
+  syncModalInert();
   $("#cmp-close")?.focus();
 }
 function closeCompare() {
   const modal = $("#compare-modal");
-  if (modal) modal.hidden = true;
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  syncModalInert();
+  const target = compareReturnFocus;
+  compareReturnFocus = null;
+  if (target && typeof target.focus === "function") target.focus();
 }
 
 // ------------------------------------------------------------------ gráficas ampliadas
@@ -1843,6 +1912,7 @@ function openChartModal(kind, triggerEl = null) {
   activeChartModal = kind;
   syncChartModalHeader();
   modal.hidden = false;
+  syncModalInert();
   meta.render();
   requestAnimationFrame(() => { if (activeChartModal === kind) meta.render(); });
   if (!wasOpen) $("#chart-modal-close")?.focus();
@@ -1853,6 +1923,7 @@ function closeChartModal() {
   if (!modal || modal.hidden) return;
   const prev = restoreActiveChart();
   modal.hidden = true;
+  syncModalInert();
   if (prev) {
     prev.render();
     requestAnimationFrame(() => prev.render());
@@ -1933,7 +2004,7 @@ function syncMechFilter() {
 function buildRegionFilter() {
   const box = $("#region-filter-list");
   if (!box) return;
-  box.replaceChildren(...REGIONS.map((r) => {
+  box.replaceChildren(...REGION_FILTERS.map((r) => {
     const b = el("button", { type: "button" });
     b.dataset.region = r.id;
     press(b, activeRegionId === r.id);
@@ -1962,7 +2033,7 @@ function setRegionFilter(id, { fly = true } = {}) {
       if (!overlay && !regionPass(selected, !!scene.state.history)) selectEvent(null);
       else if (overlay && !inRegion(reg, data.history.lon[mainIdx], data.history.lat[mainIdx])) selectEvent(null);
     }
-    if (fly) markView(reg ? (scene.state.viewName === "map" ? "map" : "") : scene.state.viewName);
+    if (fly) markView(reg ? (scene.state.viewName === "map" || scene.state.viewName === "section" ? scene.state.viewName : "") : scene.state.viewName);
   }
   syncRegionFilter();
   buildHistogram();
@@ -1993,16 +2064,7 @@ function buildLegend() {
     const dot = el("i", { className: "dot" });
     dot.style.background = color;
     b.append(dot, el("span", { textContent: name }), el("span", { className: "count", textContent: "0" }));
-    b.addEventListener("click", () => {
-      if (!scene) return;
-      const next = scene.state.classOn.map((v) => !!v);
-      next[k] = !next[k];
-      if (!next.some(Boolean)) return;
-      scene.setClassOn(next);
-      buildHistogram();
-      buildBigMarks();
-      updateStats();
-    });
+    b.addEventListener("click", () => toggleDepthClass(k));
     return el("li", {}, b);
   }));
   $("#legend-mag").replaceChildren(...[4.5, 5, 6, 7].map((m) => {
@@ -2232,7 +2294,6 @@ function refreshLanguageUI() {
   if ($("#chart-modal") && !$("#chart-modal").hidden) syncChartModalHeader();
   if ($("#compare-modal") && !$("#compare-modal").hidden) renderCompare();
   else { populateCompareSelects(); syncCardCompareButtons(); syncCompareBadge(); }
-  updateStats();
   applyTime();
   syncAll();
   syncRuptureUI();
@@ -2250,18 +2311,19 @@ function refreshLanguageUI() {
 function wireUI() {
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Escape" && $("#chart-modal") && !$("#chart-modal").hidden) {
-      e.preventDefault();
-      closeChartModal();
+    const compareModal = $("#compare-modal"), chartModal = $("#chart-modal");
+    const openModal = compareModal && !compareModal.hidden ? compareModal : chartModal && !chartModal.hidden ? chartModal : null;
+    if (openModal) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (openModal === compareModal) closeCompare(); else closeChartModal();
+      } else if (e.key === "Tab") {
+        trapModalTab(e, openModal);
+      }
       return;
     }
-    if (e.key === "Escape" && $("#compare-modal") && !$("#compare-modal").hidden) {
-      e.preventDefault();
-      closeCompare();
-      return;
-    }
-    const t = e.target;
-    if (t && t.closest && t.closest("input, button, select, textarea, summary, a")) return;
+    const target = e.target;
+    if (target && target.closest && target.closest("input, button, select, textarea, summary, a")) return;
     if (e.key === "ArrowRight") { e.preventDefault(); goChapter(chapter + 1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); goChapter(chapter - 1); }
     else if (e.key === "Escape") selectEvent(null);

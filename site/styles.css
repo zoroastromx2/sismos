@@ -749,6 +749,39 @@ footer strong { color: var(--soft); font-weight: 600; }
 .cmp-band-cell b { width: 48px; text-align: right; color: var(--soft); font-weight: 600; flex: none; white-space: nowrap; }
 .cmp-note { margin-top: 7px; font-size: 10.5px; color: var(--muted); line-height: 1.4; }
 
+/* ---------------------------------------------------------------- gráficas ampliadas */
+.chart-dialog { width: min(880px, 100%); }
+.chart-tabs { margin: 0; }
+.chart-tabs button { padding: 4px 9px; font-size: 11px; white-space: nowrap; }
+.chart-modal-body {
+  padding: 16px 20px 20px; overflow-y: auto; overscroll-behavior: contain;
+}
+.chart-modal-body > .dhist,
+.chart-modal-body > .dscatter,
+.chart-modal-body > .sprofile {
+  margin-top: 0; padding-top: 0; border-top: 0;
+}
+.chart-modal-body .dhist-head,
+.chart-modal-body .dscatter-head,
+.chart-modal-body .sprofile-head {
+  justify-content: flex-end; margin-bottom: 10px;
+}
+.chart-modal-body .dhist-title,
+.chart-modal-body .dscatter-title,
+.chart-modal-body .sprofile-title,
+.chart-modal-body .chart-expand { display: none; }
+.chart-modal-body .dhist-scale button { padding: 3px 9px; font-size: 11.5px; }
+.chart-modal-body .dscatter-sub { font-size: 11px; }
+.chart-modal-body .dhist-bars { height: min(48vh, 340px); gap: 3px; }
+.chart-modal-body .dhist-axis { font-size: 11px; margin-top: 5px; }
+.chart-modal-body .dscatter-wrap,
+.chart-modal-body .sprofile-wrap { height: min(58vh, 420px); border-radius: 8px; }
+.chart-modal-body .dhist-readout,
+.chart-modal-body .dscatter-readout,
+.chart-modal-body .sprofile-readout {
+  margin-top: 8px; font-size: 12.5px; white-space: normal; min-height: 18px;
+}
+
 /* ---------------------------------------------------------------- adaptación */
 @media (max-width: 1120px) {
   main { grid-template-columns: 300px minmax(0, 1fr) 258px; }
@@ -792,6 +825,8 @@ footer strong { color: var(--soft); font-weight: 600; }
   .psec[open] > summary::after { content: "−"; color: var(--accent); }
   .psec .group { padding: 12px 14px; }
   .psec .group:last-child { border-bottom: 0; }
+  #sec-layers > .group > h3:first-child,
+  #sec-legend > .group > h3:first-child { display: none; }
   .notes { margin-top: 4px; }
   footer { flex-direction: column; gap: 6px; padding: 12px 16px 18px; }
   footer p:last-child { text-align: left; }
@@ -832,37 +867,4 @@ footer strong { color: var(--soft); font-weight: 600; }
   .chart-modal-body .dscatter-wrap,
   .chart-modal-body .sprofile-wrap { height: min(52dvh, 340px); }
   .chart-modal-body .dhist-bars { height: min(44dvh, 280px); }
-}
-
-/* ---------------------------------------------------------------- gráficas ampliadas */
-.chart-dialog { width: min(880px, 100%); }
-.chart-tabs { margin: 0; }
-.chart-tabs button { padding: 4px 9px; font-size: 11px; white-space: nowrap; }
-.chart-modal-body {
-  padding: 16px 20px 20px; overflow-y: auto; overscroll-behavior: contain;
-}
-.chart-modal-body > .dhist,
-.chart-modal-body > .dscatter,
-.chart-modal-body > .sprofile {
-  margin-top: 0; padding-top: 0; border-top: 0;
-}
-.chart-modal-body .dhist-head,
-.chart-modal-body .dscatter-head,
-.chart-modal-body .sprofile-head {
-  justify-content: flex-end; margin-bottom: 10px;
-}
-.chart-modal-body .dhist-title,
-.chart-modal-body .dscatter-title,
-.chart-modal-body .sprofile-title,
-.chart-modal-body .chart-expand { display: none; }
-.chart-modal-body .dhist-scale button { padding: 3px 9px; font-size: 11.5px; }
-.chart-modal-body .dscatter-sub { font-size: 11px; }
-.chart-modal-body .dhist-bars { height: min(48vh, 340px); gap: 3px; }
-.chart-modal-body .dhist-axis { font-size: 11px; margin-top: 5px; }
-.chart-modal-body .dscatter-wrap,
-.chart-modal-body .sprofile-wrap { height: min(58vh, 420px); border-radius: 8px; }
-.chart-modal-body .dhist-readout,
-.chart-modal-body .dscatter-readout,
-.chart-modal-body .sprofile-readout {
-  margin-top: 8px; font-size: 12.5px; white-space: normal; min-height: 18px;
 }

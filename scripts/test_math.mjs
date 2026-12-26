@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   HALF_X, HALF_Z, zOf, cutNormal, cutExtent, cutLimit, cutGeometry, depthClass, depthY,
-  secs, fmtInt, fmtDate, fmtDateTime, fmtMonthYear,
+  secs, fmtInt, fmtDate, fmtDateTime, fmtMonthYear, REGIONS, REGION_FILTERS, inRegion,
 } from "../site/js/data.js";
 import {
   STRINGS, t, setLang, getLang, getLocale, translateMapLabel, monthShort,
@@ -110,6 +111,20 @@ test("i18n locales format dates, numbers, map labels and months", () => {
   } finally {
     setLang("es", { persist: false, updateURL: false });
   }
+});
+
+test("region filters are a disjoint partition of the catalog", () => {
+  const buf = readFileSync(new URL("../site/data/quakes.bin", import.meta.url));
+  const n = buf.length / 20;
+  const counts = new Array(REGION_FILTERS.length).fill(0);
+  for (let i = 0; i < n; i++) {
+    const lon = buf.readFloatLE(i * 20), lat = buf.readFloatLE(i * 20 + 4);
+    const hits = REGION_FILTERS.map((r, k) => (inRegion(r, lon, lat) ? k : -1)).filter((k) => k >= 0);
+    assert.equal(hits.length, 1, `event ${i} matched ${hits.length} regions`);
+    counts[hits[0]]++;
+  }
+  assert.equal(counts.reduce((a, b) => a + b, 0), n);
+  assert.ok(counts[REGIONS.length] > 0, "there should be events in Otros");
 });
 
 test("all 13 story chapters have matching ES/EN copy", () => {

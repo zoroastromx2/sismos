@@ -4,6 +4,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import {
   HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf, lonOf, latOf,
   depthY, magDiameter, cutNormal, cutExtent, cutLimit, cutGeometry, prettyVolcanoName,
+  REGIONS, MECH_CODE,
 } from "./data.js";
 import { t, translateMapLabel } from "./i18n.js";
 
@@ -59,6 +60,7 @@ uniform vec4 uClassOn;
 uniform vec4 uMechOn;
 uniform float uRegionOn;
 uniform vec4 uRegionBox;
+uniform vec4 uRegionBoxes[6];
 varying vec3 vColor;
 varying float vAlpha;
 varying float vSel;
@@ -78,7 +80,19 @@ void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
   float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
-  bool outRegion = uRegionOn > 0.5 && (position.x < uRegionBox.x || position.x > uRegionBox.y || position.z < uRegionBox.z || position.z > uRegionBox.w);
+  bool outRegion = false;
+  if (uRegionOn > 0.5) {
+    if (uRegionOn < 1.5) {
+      outRegion = position.x < uRegionBox.x || position.x >= uRegionBox.y || position.z < uRegionBox.z || position.z >= uRegionBox.w;
+    } else {
+      bool inAny = false;
+      for (int i = 0; i < 6; i++) {
+        vec4 b = uRegionBoxes[i];
+        if (position.x >= b.x && position.x < b.y && position.z >= b.z && position.z < b.w) { inAny = true; break; }
+      }
+      outRegion = inAny;
+    }
+  }
   if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
@@ -145,6 +159,7 @@ uniform vec4 uClassOn;
 uniform vec4 uMechOn;
 uniform float uRegionOn;
 uniform vec4 uRegionBox;
+uniform vec4 uRegionBoxes[6];
 varying vec3 vM1;
 varying vec3 vM2;
 varying float vAlpha;
@@ -155,7 +170,19 @@ void main() {
   float side = dot(position.xz, uCutN) + uCutC;
   float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
   float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
-  bool outRegion = uRegionOn > 0.5 && (position.x < uRegionBox.x || position.x > uRegionBox.y || position.z < uRegionBox.z || position.z > uRegionBox.w);
+  bool outRegion = false;
+  if (uRegionOn > 0.5) {
+    if (uRegionOn < 1.5) {
+      outRegion = position.x < uRegionBox.x || position.x >= uRegionBox.y || position.z < uRegionBox.z || position.z >= uRegionBox.w;
+    } else {
+      bool inAny = false;
+      for (int i = 0; i < 6; i++) {
+        vec4 b = uRegionBoxes[i];
+        if (position.x >= b.x && position.x < b.y && position.z >= b.z && position.z < b.w) { inAny = true; break; }
+      }
+      outRegion = inAny;
+    }
+  }
   vM1 = aM1; vM2 = aM2;
   if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -314,6 +341,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     mechOn: [1, 1, 1],
     regionId: "all",
     regionBox: null,
+    regionExclude: false,
+    regionBoxes: null,
     t0: 0,
     t1: 1e9,
   };
@@ -893,7 +922,6 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   }
 
   // ------------------------------------------------------------- sismos
-  const MECH_CODE = { inversa: 1, normal: 2, transcurrente: 3 };
   const n = data.n;
   const qPos = new Float32Array(n * 3);
   const qDepth = new Float32Array(n), qMag = new Float32Array(n), qTime = new Float32Array(n), qIdx = new Float32Array(n), qMech = new Float32Array(n);
@@ -929,6 +957,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     uMechOn: { value: new THREE.Vector4(1, 1, 1, 1) },
     uRegionOn: { value: 0 },
     uRegionBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uRegionBoxes: { value: REGIONS.map(() => new THREE.Vector4()) },
   };
   const quakeMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uGhost: { value: 0 } },
@@ -1276,9 +1305,10 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     return code >= 1 && code <= 3 && !!state.mechOn[code - 1];
   }
   function regionPassXZ(x, z) {
+    const inBox = (b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3];
+    if (state.regionExclude) return !state.regionBoxes.some(inBox);
     if (!state.regionBox) return true;
-    const [x0, x1, z0, z1] = state.regionBox;
-    return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+    return inBox(state.regionBox);
   }
   function updateStem() {
     const i = state.selected;
@@ -1636,23 +1666,40 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     requestRender();
   }
   function setRegion(region, { fly = true } = {}) {
+    for (let i = 0; i < REGIONS.length; i++) {
+      const r = REGIONS[i];
+      shared.uRegionBoxes.value[i].set(xOf(r.west), xOf(r.east), zOf(r.north), zOf(r.south));
+    }
     if (!region) {
       state.regionId = "all";
       state.regionBox = null;
+      state.regionExclude = false;
+      state.regionBoxes = null;
       shared.uRegionOn.value = 0;
+    } else if (region.exclude) {
+      state.regionId = region.id;
+      state.regionBox = null;
+      state.regionExclude = true;
+      state.regionBoxes = REGIONS.map(r => [xOf(r.west), xOf(r.east), zOf(r.north), zOf(r.south)]);
+      shared.uRegionOn.value = 2;
     } else {
       const box = [xOf(region.west), xOf(region.east), zOf(region.north), zOf(region.south)];
       state.regionId = region.id;
       state.regionBox = box;
+      state.regionExclude = false;
+      state.regionBoxes = null;
       shared.uRegionOn.value = 1;
       shared.uRegionBox.value.set(box[0], box[1], box[2], box[3]);
     }
     updateRegionOutline();
     updateStem();
     if (fly) {
-      const to = region ? poseRegion(region) : presetPose(state.viewName === "map" ? "map" : "3d");
-      if (state.viewName !== "map" && !region) state.viewName = "3d";
-      flyTo(to);
+      let to = null;
+      if (!region) to = presetPose(state.viewName);
+      else if (state.viewName === "section") to = null;
+      else if (region.exclude) to = presetPose(state.viewName === "map" || state.viewName === "map1985" ? state.viewName : "3d");
+      else to = poseRegion(region);
+      if (to) flyTo(to); else requestRender();
     } else {
       requestRender();
     }

@@ -295,7 +295,7 @@ const DOM_SNAPSHOT = `(() => {
     legendClassNote: text(".legend .lg-note"), legendFirst: text("#legend-depth li:first-child button span:nth-of-type(1)"),
     legendFirstTitle: attr("#legend-depth li:first-child button", "title"), legendLast: text("#legend-depth li:last-child button span:nth-of-type(1)"),
     legendSizeTitle: texts(".legend .lg-title")[1], legendColorNote: texts(".legend .lg-note")[2],
-    legendMech: text(".legend .lg-mech"), legendRup: text(".legend .lg-rup"), depthNote: text("#depth-note"),
+    legendMech: text('[data-i18n="legend.mech"]'), legendRup: text('[data-i18n="legend.rupture"]'), depthNote: text("#depth-note"),
     timelineLabel: attr("#timeline", "aria-label"), spansLabel: attr(".spans", "aria-label"),
     spanSep2017: text('[data-span="sep2017"]'), spanAbr2010: text('[data-span="abr2010"]'), spanSep1985: text('[data-span="sep1985"]'),
     play: text("#play"), timeAria: attr("#time", "aria-label"), timeLabel: text("#time-label"), countLabel: text("#count-label"),
@@ -856,6 +856,146 @@ test("app smoke: English layout fits desktop and mobile", { skip: browser ? fals
     await app.evaluate(`document.querySelector('[data-lang="es"]').click()`);
     await sleep(150);
     await check("mobile ES 390x844");
+  } finally {
+    await app.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("app smoke: region, compare, modal, chart and mechanism fixes", { skip: browser ? false : "no Chrome/Chromium found" }, async () => {
+  const server = await serve();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const app = await launchCdp(browser, `${origin}/?debug#cap-3`);
+  try {
+    await app.waitReady();
+    await sleep(1000);
+    const sceneState = () => app.evaluate(`(() => {
+      const s = window.__sismos.scene.state;
+      return {
+        viewName: s.viewName, regionId: s.regionId, regionExclude: s.regionExclude,
+        regionBoxes: s.regionBoxes && s.regionBoxes.length, sep19: s.sep19, cutOn: s.cut.on,
+        minMag: s.minMag, mechOn: [...s.mechOn], classOn: [...s.classOn], selected: s.selected,
+        activeViews: [...document.querySelectorAll("[data-view]")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.view),
+        activeRegions: [...document.querySelectorAll("[data-region]")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.region),
+        cardHidden: document.querySelector("#card").hidden,
+        compareHidden: document.querySelector("#compare-modal").hidden,
+        chartHidden: document.querySelector("#chart-modal").hidden,
+        hashCode: location.hash,
+      };
+    })()`);
+
+    // Region filtering must keep section view and its pressed button.
+    await app.evaluate(`document.querySelector('[data-region="oaxaca"]').click()`);
+    await sleep(250);
+    let st = await sceneState();
+    assert.equal(st.regionId, "oaxaca");
+    assert.equal(st.viewName, "section");
+    assert.deepEqual(st.activeViews, ["section"]);
+    await app.evaluate(`document.querySelector('[data-region="oaxaca"]').click()`);
+    await sleep(200);
+    st = await sceneState();
+    assert.equal(st.regionId, "all");
+    assert.equal(st.viewName, "section");
+    assert.deepEqual(st.activeViews, ["section"]);
+    // "Otros" is a real inverse filter and counts partition the catalog.
+    await app.evaluate(`document.querySelector('[data-region="otros"]').click()`);
+    await sleep(200);
+    st = await sceneState();
+    assert.equal(st.regionId, "otros");
+    assert.equal(st.regionExclude, true);
+    assert.equal(st.regionBoxes, 6);
+    assert.equal(st.viewName, "section");
+    assert.deepEqual(st.activeViews, ["section"]);
+    const regionInfo = await app.evaluate(`(() => {
+      const btns = [...document.querySelectorAll("[data-region]")];
+      return {
+        labels: btns.map((b) => b.querySelector("span").textContent),
+        counts: btns.map((b) => Number(b.querySelector(".count").textContent.replace(/,/g, ""))),
+      };
+    })()`);
+    assert.equal(regionInfo.labels.length, 7);
+    assert.ok(regionInfo.labels.includes("Otros"));
+    assert.equal(regionInfo.counts.reduce((a, b) => a + b, 0), 3015);
+    await app.evaluate(`document.querySelector('[data-region="otros"]').click()`);
+    await sleep(150);
+
+    // Comparator modal blocks shortcuts, makes the background inert and restores focus.
+    await app.evaluate(`(() => { const b = document.querySelector("#open-compare"); b.focus(); b.click(); })()`);
+    await sleep(100);
+    let modal = await app.evaluate(`({ inert: document.querySelector("#app").inert, active: document.activeElement?.id, open: !document.querySelector("#compare-modal").hidden })`);
+    assert.equal(modal.open, true);
+    assert.equal(modal.inert, true);
+    assert.equal(modal.active, "cmp-close");
+    await app.evaluate(`document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))`);
+    await sleep(100);
+    st = await sceneState();
+    assert.equal(st.hashCode, "#cap-3");
+    assert.match(await app.evaluate(`document.querySelector("#ch-kicker").textContent`), /^03 ·/);
+    await app.evaluate(`(() => {
+      const modal = document.querySelector("#compare-modal");
+      const items = [...modal.querySelectorAll('a[href], button:not([disabled]), select:not([disabled])')];
+      items[items.length - 1].focus();
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    })()`);
+    assert.equal(await app.evaluate(`document.activeElement?.id`), "cmp-swap", "Tab did not wrap inside modal");
+    await app.evaluate(`document.querySelector("#cmp-close").click()`);
+    await sleep(100);
+    modal = await app.evaluate(`({ inert: document.querySelector("#app").inert, active: document.activeElement?.id, open: !document.querySelector("#compare-modal").hidden })`);
+    assert.equal(modal.open, false);
+    assert.equal(modal.inert, false);
+    assert.equal(modal.active, "open-compare");
+
+    // "View on map" from chapter 12 with a region active must reveal the event.
+    await app.send("Page.navigate", { url: `${origin}/?debug#cap-12` });
+    await app.waitFor(`location.hash === "#cap-12" && document.querySelector("#ch-kicker")?.textContent.startsWith("12 ·") && document.querySelector("#loading")?.hidden`);
+    await app.waitReady();
+    await sleep(300);
+    await app.evaluate(`document.querySelector('[data-region="guerrero"]').click()`);
+    await sleep(300);
+    await app.evaluate(`(() => { const b = document.querySelector("#open-compare"); b.focus(); b.click(); })()`);
+    await sleep(100);
+    await app.evaluate(`document.querySelector("#cmp-body .cmp-id-links button").click()`);
+    await sleep(350);
+    st = await sceneState();
+    assert.equal(st.compareHidden, true);
+    assert.equal(st.regionId, "all");
+    assert.equal(st.sep19, false);
+    assert.equal(st.cutOn, false);
+    assert.equal(st.viewName, "map");
+    assert.deepEqual(st.activeViews, ["map"]);
+    assert.equal(st.cardHidden, false);
+    assert.match(await app.evaluate(`document.querySelector("#card-title").textContent`), /Tehuantepec/);
+
+    // Mechanism filter and chart clicks on disabled depth classes.
+    await app.send("Page.navigate", { url: `${origin}/?debug#cap-1` });
+    await app.waitFor(`location.hash === "#cap-1" && document.querySelector("#ch-kicker")?.textContent.startsWith("01 ·") && document.querySelector("#loading")?.hidden`);
+    await app.waitReady();
+    await sleep(900);
+    await app.evaluate(`document.querySelector('[data-mech="inversa"]').click()`);
+    await sleep(150);
+    st = await sceneState();
+    assert.equal(st.minMag, 6);
+    assert.deepEqual(st.mechOn, [1, 0, 0]);
+    assert.equal(await app.evaluate(`document.querySelector('[data-layer="mechanisms"]').checked`), true);
+    assert.equal(await app.evaluate(`document.querySelector("#count-label").textContent`), "30 sismos de magnitud ≥ M 6");
+    await app.evaluate(`document.querySelector("#reset-map").click()`);
+    await sleep(900);
+    await app.evaluate(`(() => { for (let i = 0; i < 3; i++) document.querySelectorAll("#legend-depth li button")[i].click(); })()`);
+    await sleep(250);
+    st = await sceneState();
+    assert.deepEqual(st.classOn, [0, 0, 0, 1]);
+    await app.evaluate(`(() => {
+      const d = window.__sismos.data, canvas = document.querySelector("#depth-scatter");
+      const wrap = canvas.parentElement, w = wrap.clientWidth, h = wrap.clientHeight, r = canvas.getBoundingClientRect();
+      const padL = 26, padR = 8, padT = 8, padB = 18, plotW = w - padL - padR, plotH = h - padT - padB;
+      const x = padL + ((d.mag[0] - 4.4) / 4) * plotW;
+      const y = padT + (Math.min(300, Math.max(0, d.depth[0])) / 300) * plotH;
+      canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + x, clientY: r.top + y }));
+    })()`);
+    await sleep(100);
+    st = await sceneState();
+    assert.equal(st.selected, -1);
+    assert.equal(st.cardHidden, true);
   } finally {
     await app.close();
     await new Promise((resolve) => server.close(resolve));

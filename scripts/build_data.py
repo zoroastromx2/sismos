@@ -8,6 +8,7 @@ Fuentes: USGS ComCat, Slab2 (región Central America), GMRT, GVP (Smithsonian),
 PB2002 (Bird, 2003, vía fraxen/tectonicplates) y Natural Earth.
 """
 import argparse
+import calendar
 import concurrent.futures
 import json
 import math
@@ -38,6 +39,14 @@ EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 UA = {"User-Agent": "sismos-mx-build/1.0 (github pages map)"}
 DOWNLOADED = []
+DOWNLOADS_DIRTY = ".downloads_dirty"
+
+
+def mark_download_dirty():
+    try:
+        (RAW / DOWNLOADS_DIRTY).touch()
+    except OSError:
+        pass
 
 
 def write_atomic(path, data):
@@ -99,6 +108,7 @@ def ensure_raw(url, path, params=None, force=False, timeout=240):
     finally:
         tmp.unlink(missing_ok=True)
     DOWNLOADED.append(path.relative_to(ROOT).as_posix())
+    mark_download_dirty()
     return path
 
 
@@ -562,6 +572,12 @@ def build_pager(rows, force):
     return {"count": len(events)}
 
 
+def utc_date(year, month, day):
+    """Fecha UTC válida; un día fuera del mes se ajusta al último día del mes."""
+    last = calendar.monthrange(year, month)[1]
+    return datetime(year, month, min(day, last), tzinfo=timezone.utc)
+
+
 def build_eruptions(volcanoes, force):
     """Erupciones del GVP (capa WFS de erupciones holocenas) que tocan 2000-2025."""
     url = "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows"
@@ -587,7 +603,7 @@ def build_eruptions(volcanoes, force):
             d = int(d) if d not in (None, "", 0) and 1 <= int(d) <= 31 else 1
         except (TypeError, ValueError):
             d = 1
-        return int((datetime(y, m, d, tzinfo=timezone.utc) - EPOCH).total_seconds())
+        return int((utc_date(y, m, d) - EPOCH).total_seconds())
 
     start_limit = int((datetime(2026, 1, 1, tzinfo=timezone.utc) - EPOCH).total_seconds())
     end_limit = int((datetime(2000, 1, 1, tzinfo=timezone.utc) - EPOCH).total_seconds())
@@ -623,7 +639,7 @@ def build_eruptions(volcanoes, force):
                 d = int(d) if d not in (None, "", 0) and 1 <= int(d) <= 31 else 28
             except (TypeError, ValueError):
                 d = 28
-            end = int((datetime(ey, m, d, tzinfo=timezone.utc) - EPOCH).total_seconds())
+            end = int((utc_date(ey, m, d) - EPOCH).total_seconds())
             if end < start:
                 end = start
         if end <= end_limit or start >= start_limit:
@@ -803,6 +819,7 @@ def build_history(force):
 def build_outputs(force):
     RAW.mkdir(parents=True, exist_ok=True)
     DOWNLOADED.clear()
+    downloads_dirty = (RAW / DOWNLOADS_DIRTY).exists()
     print("Construyendo datos de Bajo México")
     rows = build_quakes(force)
     slab = build_slab(force)
@@ -821,7 +838,7 @@ def build_outputs(force):
         prev_retrieved = json.loads((RAW / "sources.json").read_text(encoding="utf-8")).get("retrieved_utc")
     except Exception:
         pass
-    retrieved = built if DOWNLOADED or not prev_retrieved else prev_retrieved
+    retrieved = built if DOWNLOADED or downloads_dirty or not prev_retrieved else prev_retrieved
 
     mags = np.array([r[2] for r in rows])
     depths = np.array([r[3] for r in rows])
@@ -991,6 +1008,7 @@ def build_outputs(force):
         "coast": {"url": "https://www.naturalearthdata.com/", "layer": "ne_50m_coastline"},
     }
     write_atomic(RAW / "sources.json", json.dumps(sources, ensure_ascii=False, indent=1))
+    (RAW / DOWNLOADS_DIRTY).unlink(missing_ok=True)
     return facts
 
 

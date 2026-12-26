@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import build_data
 
@@ -121,6 +122,30 @@ class BuildAtomicTest(unittest.TestCase):
             self.assertEqual(p["1"]["mmi"][7], 100)  # MMI 8.6 -> piso VIII
             self.assertEqual(p["1"]["mmi"][6], 50)   # MMI 7.2 -> piso VII
             self.assertEqual(sum(p["1"]["mmi"]), 150)
+
+    def test_gvp_dates_clamp_invalid_days(self):
+        d = build_data.utc_date(2020, 4, 31)
+        self.assertEqual((d.year, d.month, d.day), (2020, 4, 30))
+        self.assertEqual(build_data.utc_date(2021, 2, 30).day, 28)
+
+    def test_ensure_raw_marks_dirty_downloads(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            raw = root / "data" / "raw"
+            old = (build_data.ROOT, build_data.RAW, list(build_data.DOWNLOADED))
+            build_data.ROOT, build_data.RAW = root, raw
+            try:
+                class Resp:
+                    content = b'{"ok": true}'
+                    def raise_for_status(self):
+                        pass
+                with mock.patch.object(build_data.requests, "get", return_value=Resp()):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        p = build_data.ensure_raw("https://example.test/x.json", raw / "x.json", force=True)
+                self.assertTrue(p.exists())
+                self.assertTrue((raw / build_data.DOWNLOADS_DIRTY).exists())
+            finally:
+                build_data.ROOT, build_data.RAW, build_data.DOWNLOADED[:] = old
 
     def test_generated_artifacts(self):
         data_dir = Path(__file__).resolve().parent.parent / "site" / "data"

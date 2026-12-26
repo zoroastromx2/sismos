@@ -2,5 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+node_modules/
+data/raw/.downloads_dirty
 site/.data_stage/
 site/.data_prev/

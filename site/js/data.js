@@ -18,17 +18,27 @@ export const zOf = lat => (LAT0 - lat) * KM_LAT;
 export const lonOf = x => LON0 + x / KM_LON;
 export const latOf = z => LAT0 - z / KM_LAT;
 
-// Zonas sísmicas principales para filtrar el bloque 3D y las estadísticas.
+// Zonas sísmicas principales (disjuntas) y el resto del bloque como "otros".
 export const REGIONS = [
   { id: "guerrero",  west: -102.2, east: -98.5,  south: 15.8, north: 18.2 },
   { id: "oaxaca",    west: -98.5,  east: -94.0,  south: 14.5, north: 18.2 },
   { id: "chiapas",   west: -94.0,  east: -90.2,  south: 14.0, north: 18.0 },
-  { id: "central",   west: -101.2, east: -96.8,  south: 18.0, north: 21.0 },
-  { id: "michoacan", west: -105.6, east: -101.8, south: 17.5, north: 20.5 },
+  { id: "central",   west: -101.2, east: -96.8,  south: 18.2, north: 21.0 },
+  { id: "michoacan", west: -105.6, east: -102.2, south: 17.5, north: 20.5 },
   { id: "baja",      west: -118.0, east: -107.0, south: 21.0, north: 33.0 },
 ];
-export const regionById = id => REGIONS.find(r => r.id === id) || null;
-export const inRegion = (r, lon, lat) => !r || (lon >= r.west && lon <= r.east && lat >= r.south && lat <= r.north);
+export const OTHER_REGION = { id: "otros", exclude: true };
+export const REGION_FILTERS = [...REGIONS, OTHER_REGION];
+const inBox = (r, lon, lat) => lon >= r.west && lon < r.east && lat >= r.south && lat < r.north;
+export const regionById = id => (id === OTHER_REGION.id ? OTHER_REGION : REGIONS.find(r => r.id === id) || null);
+export const inRegion = (r, lon, lat) => {
+  if (!r) return true;
+  if (r.exclude) return !REGIONS.some(x => inBox(x, lon, lat));
+  return inBox(r, lon, lat);
+};
+
+export const MECH_KEYS = ["inversa", "normal", "transcurrente"];
+export const MECH_CODE = { inversa: 1, normal: 2, transcurrente: 3 };
 
 // Corte vertical arbitrario: azimut de la normal en grados desde el norte
 // (sentido horario; 0 conserva el norte, 90 el este). `offset` en km.

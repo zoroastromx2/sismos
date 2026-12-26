@@ -85,6 +85,16 @@ Sitio: **https://zoroastromx2.github.io/sismos/** (GitHub Pages, carpeta `site/`
   contador descriptivo («N sismos de magnitud ≥ M»), barras naranjas clicables
   de episodios eruptivos del GVP (en el modo histórico no aparecen), marcas
   clicables de los sismos M 7+ del periodo mostrado y reproducción.
+- **Resumen y gráficas:** total, magnitud máxima y profundidad promedio de la
+  selección; histograma de profundidad (escala raíz o lineal, clic para activar
+  o desactivar una clase), dispersión magnitud–profundidad y perfil de subducción
+  frente a Slab2 (modos Perfil y Δ Losa), con vista ampliada en un modal.
+- **Filtros y comparador:** región sísmica (Guerrero, Oaxaca, Chiapas, Valle
+  Central, Michoacán–Col., Baja y Golfo, y Otros), tipo de falla para M 6+
+  (inversa, normal, transcurrente) y comparador de dos sismos lado a lado, con
+  botones «Fijar como A / B» en la ficha y «Ver en mapa» para saltar al evento.
+- **Panel plegable:** en pantallas estrechas las secciones del panel se pliegan
+  y «Resumen» queda abierto por defecto.
 
 ## Estructura
 
@@ -101,6 +111,9 @@ site/                 sitio estático (lo que se publica)
   vendor/             three.module.min.js (r170)
   assets/             fuente Inter
 scripts/build_data.py pipeline de descarga y preproceso
+scripts/test_*.mjs    pruebas Node (matemáticas, i18n, humo con Chrome headless)
+scripts/test_build_data.py pruebas del pipeline (Python/QGIS)
+package.json          metadatos de módulo para las pruebas Node
 data/raw/             descargas originales y sources.json
 SPEC.md               especificación y verificación de fuentes
 ```
@@ -123,7 +136,7 @@ python scripts/build_data.py            # usa data/raw si ya existe
 python scripts/build_data.py --force    # vuelve a descargar todo
 ```
 
-Requiere Python 3.10+, `numpy`, `requests` y GDAL (`osgeo`). El script descarga
+Requiere Python 3.10+, `numpy`, `requests`, GDAL (`osgeo`) y Pillow (`PIL`). El script descarga
 USGS ComCat, Slab2 (`cam`), GMRT, GVP, PB2002 y Natural Earth, escribe
 `site/data/*` y `data/raw/sources.json`, y comprueba la integridad de los datos
 (conteos, formas de las rejillas, eventos destacados). La construcción se hace
