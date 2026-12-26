@@ -20,6 +20,7 @@ applyStatic();
     <a class="brand" href="./">Bajo México</a>
     <nav aria-label="Enlaces" data-i18n-aria-label="nav.label">
       <button id="reset-map" type="button" title="Volver al inicio" data-i18n="nav.reset" data-i18n-title="nav.resetTitle">Reiniciar</button>
+      <button id="open-compare" type="button" title="Comparar dos sismos lado a lado" data-i18n-title="cmp.openTitle"><span data-i18n="cmp.open">Comparar</span><span id="cmp-nav-badge" class="cmp-badge" hidden></span></button>
       <a href="#fuentes" data-i18n="nav.sources">Fuentes y método</a>
       <button id="export" type="button" title="Descargar la vista actual como PNG" data-i18n="nav.export" data-i18n-title="nav.exportTitle">Descargar imagen</button>
       <a href="https://github.com/zoroastromx2/sismos" target="_blank" rel="noopener">GitHub</a>
@@ -84,6 +85,10 @@ applyStatic();
         <p id="card-local" class="card-note" hidden></p>
         <div id="card-beach" class="card-beach" hidden role="img" aria-label="Mecanismo focal, esfera inferior" data-i18n-aria-label="card.beachAria"></div>
         <button id="card-rupture" type="button" class="card-action" hidden></button>
+        <div id="card-compare-row" class="card-compare-row" hidden>
+          <button id="card-pin-a" type="button" data-i18n="cmp.pinA">Fijar como A</button>
+          <button id="card-pin-b" type="button" data-i18n="cmp.pinB">Fijar como B</button>
+        </div>
         <a id="card-link" href="#" target="_blank" rel="noopener" data-i18n="card.usgs">Ver ficha en USGS →</a>
       </div>
       <div id="vcard" class="card" hidden>
@@ -288,6 +293,35 @@ applyStatic();
     <p data-i18n="footer.note">Proyección plana local con longitudes escaladas a 23.5°N (los bordes se estiran hasta ~8 %). Hecho con Three.js. El catálogo y el modelo de losa son interpretaciones: no es un pronóstico sísmico.</p>
   </footer>
 </div>
+
+<div id="compare-modal" class="cmp-modal" role="dialog" aria-modal="true" aria-labelledby="compare-title" hidden>
+  <div class="cmp-backdrop" data-cmp-close></div>
+  <div class="cmp-dialog">
+    <div class="cmp-head">
+      <div>
+        <p class="kicker" data-i18n="cmp.kicker">Comparación lado a lado</p>
+        <h2 id="compare-title" data-i18n="cmp.title">Comparador de sismos</h2>
+      </div>
+      <div class="cmp-head-actions">
+        <button id="cmp-swap" type="button" class="cmp-btn" title="Intercambiar evento A y B" data-i18n="cmp.swap" data-i18n-title="cmp.swapTitle">A ↔ B</button>
+        <button id="cmp-clear" type="button" class="cmp-btn" data-i18n="cmp.clear">Limpiar</button>
+        <button id="cmp-close" type="button" class="cmp-x" aria-label="Cerrar comparador" data-i18n-aria-label="cmp.close" data-cmp-close>×</button>
+      </div>
+    </div>
+    <div class="cmp-pickers">
+      <div class="cmp-picker">
+        <label for="cmp-sel-a"><span class="cmp-tag cmp-tag-a">A</span><span data-i18n="cmp.eventA">Evento A</span></label>
+        <select id="cmp-sel-a" aria-label="Seleccionar evento A" data-i18n-aria-label="cmp.selectAAria"></select>
+      </div>
+      <div class="cmp-picker">
+        <label for="cmp-sel-b"><span class="cmp-tag cmp-tag-b">B</span><span data-i18n="cmp.eventB">Evento B</span></label>
+        <select id="cmp-sel-b" aria-label="Seleccionar evento B" data-i18n-aria-label="cmp.selectBAria"></select>
+      </div>
+    </div>
+    <div id="cmp-body" class="cmp-body"></div>
+  </div>
+</div>
+
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

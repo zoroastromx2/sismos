@@ -86,6 +86,10 @@ let dscatterPts = [];
 let dscatterHover = -1;
 let dscatterResizeObs = null;
 
+let cmpA = -1;
+let cmpB = -1;
+let cmpInitialized = false;
+
 const MECH_KEYS = ["inversa", "normal", "transcurrente"];
 const MECH_CODE = { inversa: 1, normal: 2, transcurrente: 3 };
 function mechCodeOf(i, isHistory) {
@@ -1004,8 +1008,350 @@ function selectEvent(i) {
     rupBtn.hidden = !rm;
     if (rm) rupBtn.textContent = t("card.rupture", { n: patchCount(rm), s: Math.round(rm.duration) });
   }
+  const cmpRow = $("#card-compare-row");
+  if (cmpRow) {
+    cmpRow.hidden = hist;
+    if (!hist) syncCardCompareButtons(selected);
+  }
   card.hidden = false;
   renderDepthScatter();
+}
+
+// ------------------------------------------------------------------ comparador A vs B
+function mmiSwatchColor(v) {
+  if (v >= 9.5) return "#ff40ff";
+  if (v >= 8.5) return "#ff2a2a";
+  if (v >= 7.5) return "#ff7a00";
+  if (v >= 6.5) return "#ffc300";
+  if (v >= 5.5) return "#ffff5c";
+  if (v >= 4.5) return "#7af9c0";
+  if (v >= 3.5) return "#8ee8ff";
+  return "#bfccff";
+}
+function compareOptionLabel(i) {
+  const yr = toDate(data.time[i]).getUTCFullYear();
+  return `${yr} · M ${data.mag[i].toFixed(1)} · ${data.places[i] || t("tip.quake")}`;
+}
+function syncCompareBadge() {
+  const badge = $("#cmp-nav-badge");
+  if (!badge) return;
+  const count = (cmpA >= 0 ? 1 : 0) + (cmpB >= 0 ? 1 : 0);
+  badge.hidden = count === 0;
+  if (count > 0) badge.textContent = String(count);
+}
+function syncCardCompareButtons(idx = selected) {
+  const pinA = $("#card-pin-a"), pinB = $("#card-pin-b");
+  if (!pinA || !pinB) return;
+  const isA = idx >= 0 && !scene?.state.history && !(idx === data.n && scene?.state.sep19) && idx === cmpA;
+  const isB = idx >= 0 && !scene?.state.history && !(idx === data.n && scene?.state.sep19) && idx === cmpB;
+  press(pinA, isA);
+  press(pinB, isB);
+  pinA.textContent = t(isA ? "cmp.pinnedA" : "cmp.pinA");
+  pinB.textContent = t(isB ? "cmp.pinnedB" : "cmp.pinB");
+}
+function populateCompareSelects() {
+  const selA = $("#cmp-sel-a"), selB = $("#cmp-sel-b");
+  if (!selA || !selB || !data) return;
+  const m6 = [];
+  for (let i = 0; i < data.n; i++) {
+    if (data.mag[i] >= 6) m6.push(i);
+  }
+  m6.sort((a, b) => data.time[b] - data.time[a]);
+  const extra = [];
+  for (const x of [cmpA, cmpB]) {
+    if (x >= 0 && x < data.n && data.mag[x] < 6 && !extra.includes(x)) extra.push(x);
+  }
+  const build = (sel, val) => {
+    const kids = [el("option", { value: "", textContent: t("cmp.choose") })];
+    if (extra.length) {
+      kids.push(el("optgroup", { label: t("cmp.groupSelected") },
+        ...extra.map((i) => el("option", { value: String(i), textContent: compareOptionLabel(i) }))));
+    }
+    kids.push(el("optgroup", { label: t("cmp.groupM6") },
+      ...m6.map((i) => el("option", { value: String(i), textContent: compareOptionLabel(i) }))));
+    sel.replaceChildren(...kids);
+    sel.value = val >= 0 ? String(val) : "";
+  };
+  build(selA, cmpA);
+  build(selB, cmpB);
+}
+function slabTextFor(i) {
+  const sd = data.slabDepthAt ? data.slabDepthAt(data.lon[i], data.lat[i]) : null;
+  if (sd == null) return t("cmp.noSlab");
+  const rel = Math.round((data.depth[i] - sd) / 5) * 5;
+  return rel === 0
+    ? t("card.slabLevel")
+    : t(rel > 0 ? "card.slabBelow" : "card.slabAbove", { n: Math.abs(rel) });
+}
+function shakeMaxFor(i) {
+  const sh = data.shakemaps?.events?.[String(i)];
+  if (!sh) return null;
+  return sh.maxLand ?? sh.maxGrid ?? null;
+}
+function pagerTotals(pg) {
+  if (!pg || !pg.mmi) return null;
+  const b = pg.mmi;
+  const bands = [
+    ["III–IV", (b[2] || 0) + (b[3] || 0)],
+    ["V–VI", (b[4] || 0) + (b[5] || 0)],
+    ["VII", b[6] || 0],
+    ["VIII", b[7] || 0],
+    ["IX+", (b[8] || 0) + (b[9] || 0)],
+  ];
+  const total3 = bands.reduce((s, [, v]) => s + v, 0);
+  const severe7 = (b[6] || 0) + (b[7] || 0) + (b[8] || 0) + (b[9] || 0);
+  return { bands, total3, severe7 };
+}
+function jumpToCompareEvent(idx) {
+  if (idx < 0 || idx >= data.n) return;
+  closeCompare();
+  stopPlay();
+  if (scene.state.history) ctrl.history(false);
+  if (span.key !== "all") setSpan("all", "end");
+  else if (k < span.steps) { k = span.steps; $("#time").value = k; applyTime(); }
+  if (scene.state.minMag > data.mag[idx]) {
+    const nextMin = data.mag[idx] >= 6 ? 6 : data.mag[idx] >= 5 ? 5 : 4.5;
+    scene.setMinMag(nextMin);
+    syncMinMag();
+  }
+  const c = depthClass(data.depth[idx]);
+  if (!scene.state.classOn[c]) {
+    const next = scene.state.classOn.map((v) => !!v);
+    next[c] = true;
+    scene.setClassOn(next);
+  }
+  if (!mechPass(idx, false)) scene.setMechOn([1, 1, 1]);
+  syncMechFilter();
+  buildHistogram();
+  buildBigMarks();
+  updateStats();
+  selectEvent(idx);
+}
+function buildCompareIdCard(idx, slot) {
+  if (idx < 0) return el("div", { className: "cmp-id-card empty", textContent: t("cmp.emptySlot") });
+  const card = el("div", { className: "cmp-id-card" });
+  const top = el("div", { className: "cmp-id-top" });
+  const kcell = data.mechCell?.get(idx);
+  if (kcell != null) {
+    const cols = data.mechs.cols, rows = data.mechs.rows;
+    const col = kcell % cols, row = Math.floor(kcell / cols);
+    const b = el("div", { className: "cmp-beach" });
+    b.style.backgroundImage = 'url("data/mechs.png")';
+    b.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+    b.style.backgroundPosition = `${(col / (cols - 1)) * 100}% ${(row / (rows - 1)) * 100}%`;
+    top.append(b);
+  }
+  const names = { inversa: t("mech.inversa"), normal: t("mech.normal"), transcurrente: t("mech.transcurrente") };
+  const mech = data.mechByEvent?.get(idx);
+  const info = el("div", { className: "cmp-id-info" });
+  info.append(
+    el("h3", { textContent: data.places[idx] || t("tip.quake") }),
+    el("div", { className: "cmp-id-meta", textContent: fmtDateTime(data.time[idx]) + (mech ? " · " + (names[mech.type] || mech.type) : "") }),
+  );
+  top.append(info);
+  const links = el("div", { className: "cmp-id-links" });
+  const viewBtn = el("button", { type: "button", textContent: t("cmp.viewMap") });
+  viewBtn.addEventListener("click", () => jumpToCompareEvent(idx));
+  const usgsA = el("a", { href: "https://earthquake.usgs.gov/earthquakes/eventpage/" + data.ids[idx], target: "_blank", rel: "noopener", textContent: t("cmp.usgs") });
+  links.append(
+    el("span", { className: "cmp-tag cmp-tag-" + slot, textContent: slot.toUpperCase() }),
+    viewBtn,
+    usgsA,
+  );
+  card.append(top, links);
+  return card;
+}
+function renderCompare() {
+  const body = $("#cmp-body");
+  if (!body || !data) return;
+  syncCompareBadge();
+  syncCardCompareButtons();
+  populateCompareSelects();
+  if (cmpA < 0 && cmpB < 0) {
+    body.replaceChildren(el("p", { className: "cmp-empty", textContent: t("cmp.emptyBoth") }));
+    return;
+  }
+  const kids = [el("div", { className: "cmp-id-grid" }, buildCompareIdCard(cmpA, "a"), buildCompareIdCard(cmpB, "b"))];
+
+  // Magnitud
+  const magSec = el("div", { className: "cmp-section" });
+  const magHead = el("div", { className: "cmp-sec-head" }, el("h4", { textContent: t("cmp.magHeading") }));
+  if (cmpA >= 0 && cmpB >= 0) {
+    const dm = data.mag[cmpA] - data.mag[cmpB];
+    if (Math.abs(dm) < 0.05) {
+      magHead.append(el("span", { className: "cmp-delta", textContent: t("cmp.sameMag") }));
+    } else {
+      const ratio = Math.pow(10, 1.5 * Math.abs(dm));
+      const xStr = ratio >= 10 ? fmtInt(Math.round(ratio)) : ratio.toFixed(1);
+      magHead.append(el("span", { className: "cmp-delta", textContent: t("cmp.energyRatio", { winner: dm > 0 ? "A" : "B", x: xStr }) }));
+    }
+  }
+  const magPair = el("div", { className: "cmp-pair" });
+  for (const [idx, slot] of [[cmpA, "a"], [cmpB, "b"]]) {
+    const cell = el("div", { className: "cmp-val" });
+    if (idx < 0) {
+      cell.append(el("div", { className: "cmp-val-num na", textContent: "—" }));
+    } else {
+      const mt = data.magTypes?.[idx];
+      cell.append(el("div", { className: "cmp-val-num", textContent: "M " + data.mag[idx].toFixed(1) }));
+      if (mt) cell.append(el("div", { className: "cmp-val-sub muted", textContent: mt }));
+      const pct = Math.max(4, Math.min(100, ((data.mag[idx] - 4.0) / 4.5) * 100));
+      const track = el("div", { className: "cmp-bar-track" });
+      const bar = el("i", { className: "cmp-bar-" + slot });
+      bar.style.width = pct.toFixed(1) + "%";
+      track.append(bar);
+      cell.append(track);
+    }
+    magPair.append(cell);
+  }
+  magSec.append(magHead, magPair);
+  kids.push(magSec);
+
+  // Profundidad y relación con Slab2
+  const depSec = el("div", { className: "cmp-section" });
+  const depHead = el("div", { className: "cmp-sec-head" }, el("h4", { textContent: t("cmp.depthHeading") }));
+  if (cmpA >= 0 && cmpB >= 0) {
+    const dd = Math.abs(data.depth[cmpA] - data.depth[cmpB]);
+    depHead.append(el("span", { className: "cmp-delta", textContent: t("cmp.depthDiff", { n: dd.toFixed(1) }) }));
+  }
+  const maxDep = Math.max(100, cmpA >= 0 ? data.depth[cmpA] : 0, cmpB >= 0 ? data.depth[cmpB] : 0);
+  const depPair = el("div", { className: "cmp-pair" });
+  for (const [idx, slot] of [[cmpA, "a"], [cmpB, "b"]]) {
+    const cell = el("div", { className: "cmp-val" });
+    if (idx < 0) {
+      cell.append(el("div", { className: "cmp-val-num na", textContent: "—" }));
+    } else {
+      cell.append(
+        el("div", { className: "cmp-val-num", textContent: data.depth[idx].toFixed(1) + " km" }),
+        el("div", { className: "cmp-val-sub", textContent: slabTextFor(idx) }),
+      );
+      const track = el("div", { className: "cmp-bar-track" });
+      const bar = el("i", { className: "cmp-bar-" + slot });
+      bar.style.width = Math.max(4, Math.min(100, (data.depth[idx] / maxDep) * 100)).toFixed(1) + "%";
+      track.append(bar);
+      cell.append(track);
+    }
+    depPair.append(cell);
+  }
+  depSec.append(depHead, depPair);
+  kids.push(depSec);
+
+  // Sacudida máxima (ShakeMap)
+  const shA = cmpA >= 0 ? shakeMaxFor(cmpA) : null;
+  const shB = cmpB >= 0 ? shakeMaxFor(cmpB) : null;
+  const shSec = el("div", { className: "cmp-section" });
+  const shHead = el("div", { className: "cmp-sec-head" }, el("h4", { textContent: t("cmp.shakeHeading") }));
+  if (shA != null && shB != null) {
+    const ds = shA - shB;
+    shHead.append(el("span", {
+      className: "cmp-delta",
+      textContent: Math.abs(ds) < 0.05 ? t("cmp.sameMmi") : t("cmp.mmiDiff", { winner: ds > 0 ? "A" : "B", v: Math.abs(ds).toFixed(1) }),
+    }));
+  }
+  const shPair = el("div", { className: "cmp-pair" });
+  for (const [val, idx, slot] of [[shA, cmpA, "a"], [shB, cmpB, "b"]]) {
+    const cell = el("div", { className: "cmp-val" });
+    if (idx < 0) {
+      cell.append(el("div", { className: "cmp-val-num na", textContent: "—" }));
+    } else if (val == null) {
+      cell.append(el("div", { className: "cmp-val-num na", textContent: t("cmp.noShake") }));
+    } else {
+      const dot = el("i", { className: "cmp-mmi-dot" });
+      dot.style.background = mmiSwatchColor(val);
+      cell.append(el("div", { className: "cmp-val-num" }, dot, document.createTextNode("MMI " + val.toFixed(1))));
+      const track = el("div", { className: "cmp-bar-track" });
+      const bar = el("i", { className: "cmp-bar-" + slot });
+      bar.style.width = Math.max(4, Math.min(100, (val / 10) * 100)).toFixed(1) + "%";
+      track.append(bar);
+      cell.append(track);
+    }
+    shPair.append(cell);
+  }
+  shSec.append(shHead, shPair);
+  kids.push(shSec);
+
+  // Población expuesta (PAGER)
+  const pgA = cmpA >= 0 ? data.pager?.[String(cmpA)] : null;
+  const pgB = cmpB >= 0 ? data.pager?.[String(cmpB)] : null;
+  const ptA = pagerTotals(pgA), ptB = pagerTotals(pgB);
+  const pgSec = el("div", { className: "cmp-section" });
+  const pgHead = el("div", { className: "cmp-sec-head" }, el("h4", { textContent: t("cmp.pagerHeading") }));
+  pgSec.append(pgHead);
+  const pgPair = el("div", { className: "cmp-pair" });
+  const alertLevels = new Set(["green", "yellow", "orange", "red"]);
+  for (const [pg, pt, idx] of [[pgA, ptA, cmpA], [pgB, ptB, cmpB]]) {
+    const cell = el("div", { className: "cmp-val" });
+    if (idx < 0) {
+      cell.append(el("div", { className: "cmp-val-num na", textContent: "—" }));
+    } else if (!pg || !pt) {
+      cell.append(el("div", { className: "cmp-val-num na", textContent: t("cmp.noPager") }));
+    } else {
+      const top = el("div", { className: "cmp-val-num" });
+      if (pg.alert && alertLevels.has(pg.alert)) {
+        top.append(el("span", { className: "pager-alert " + pg.alert, textContent: t("pager.alert." + pg.alert) }));
+      }
+      cell.append(
+        top,
+        el("div", { className: "cmp-val-sub", textContent: t("cmp.pagerTotal", { n: fmtPop(pt.total3) }) }),
+        el("div", { className: "cmp-val-sub muted", textContent: t("cmp.pagerSevere", { n: fmtPop(pt.severe7) }) }),
+      );
+    }
+    pgPair.append(cell);
+  }
+  pgSec.append(pgPair);
+  if (ptA || ptB) {
+    const bandLabels = ["III–IV", "V–VI", "VII", "VIII", "IX+"];
+    const maxBand = Math.max(1,
+      ...(ptA ? ptA.bands.map(([, v]) => v) : [0]),
+      ...(ptB ? ptB.bands.map(([, v]) => v) : [0]));
+    const bandBox = el("div", { className: "cmp-pager-bands" });
+    for (let bi = 0; bi < bandLabels.length; bi++) {
+      const va = ptA ? ptA.bands[bi][1] : 0;
+      const vb = ptB ? ptB.bands[bi][1] : 0;
+      if (va <= 0 && vb <= 0) continue;
+      const mkCell = (v, slot, hasPg) => {
+        const c = el("div", { className: "cmp-band-cell" });
+        const tr = el("div", { className: "cmp-bar-track" });
+        if (hasPg && v > 0) {
+          const fill = el("i", { className: "cmp-bar-" + slot });
+          fill.style.width = (Math.sqrt(v / maxBand) * 100).toFixed(1) + "%";
+          tr.append(fill);
+        }
+        c.append(tr, el("b", { textContent: hasPg ? (v > 0 ? fmtPop(v) : "0") : "—" }));
+        return c;
+      };
+      bandBox.append(el("div", { className: "cmp-band-row" },
+        el("span", { className: "cmp-band-label", textContent: bandLabels[bi] }),
+        mkCell(va, "a", !!ptA),
+        mkCell(vb, "b", !!ptB),
+      ));
+    }
+    if (bandBox.childElementCount) pgSec.append(bandBox);
+    if ((pgA && pgA.src === "xml") || (pgB && pgB.src === "xml")) {
+      pgSec.append(el("p", { className: "cmp-note", textContent: t("cmp.pagerNoteXml") }));
+    }
+  }
+  kids.push(pgSec);
+
+  body.replaceChildren(...kids);
+}
+function openCompare() {
+  const modal = $("#compare-modal");
+  if (!modal || !data) return;
+  if (!cmpInitialized && cmpA < 0 && cmpB < 0) {
+    const iA = data.ids.indexOf("us2000ahv0"); // 2017 M 8.2 Tehuantepec
+    const iB = data.ids.indexOf("us2000ar20"); // 2017 M 7.1 Puebla / Matzaco
+    if (iA >= 0) cmpA = iA;
+    if (iB >= 0) cmpB = iB;
+  }
+  cmpInitialized = true;
+  renderCompare();
+  modal.hidden = false;
+  $("#cmp-close")?.focus();
+}
+function closeCompare() {
+  const modal = $("#compare-modal");
+  if (modal) modal.hidden = true;
 }
 
 // ------------------------------------------------------------------ UI
@@ -1331,6 +1677,8 @@ function refreshLanguageUI() {
   buildDepthNote();
   populateVolcanoList();
   populateRuptureList();
+  if ($("#compare-modal") && !$("#compare-modal").hidden) renderCompare();
+  else { populateCompareSelects(); syncCardCompareButtons(); syncCompareBadge(); }
   updateStats();
   applyTime();
   syncAll();
@@ -1349,6 +1697,11 @@ function refreshLanguageUI() {
 function wireUI() {
   window.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape" && $("#compare-modal") && !$("#compare-modal").hidden) {
+      e.preventDefault();
+      closeCompare();
+      return;
+    }
     const t = e.target;
     if (t && t.closest && t.closest("input, button, select, textarea, summary, a")) return;
     if (e.key === "ArrowRight") { e.preventDefault(); goChapter(chapter + 1); }
@@ -1482,6 +1835,43 @@ function wireUI() {
     if (!m) return;
     selectEvent(null);
     selectRuptureModel(m.id, { focus: true });
+  });
+  $("#open-compare")?.addEventListener("click", openCompare);
+  all("[data-cmp-close]").forEach((el) => el.addEventListener("click", closeCompare));
+  $("#cmp-swap")?.addEventListener("click", () => {
+    const tmp = cmpA; cmpA = cmpB; cmpB = tmp;
+    cmpInitialized = true;
+    renderCompare();
+  });
+  $("#cmp-clear")?.addEventListener("click", () => {
+    cmpA = -1; cmpB = -1; cmpInitialized = true;
+    renderCompare();
+  });
+  $("#cmp-sel-a")?.addEventListener("change", (e) => {
+    cmpA = e.target.value === "" ? -1 : +e.target.value;
+    cmpInitialized = true;
+    renderCompare();
+  });
+  $("#cmp-sel-b")?.addEventListener("change", (e) => {
+    cmpB = e.target.value === "" ? -1 : +e.target.value;
+    cmpInitialized = true;
+    renderCompare();
+  });
+  $("#card-pin-a")?.addEventListener("click", () => {
+    if (selected < 0 || scene.state.history || (selected === data.n && scene.state.sep19)) return;
+    cmpA = cmpA === selected ? -1 : selected;
+    cmpInitialized = true;
+    syncCompareBadge();
+    syncCardCompareButtons();
+    if ($("#compare-modal") && !$("#compare-modal").hidden) renderCompare();
+  });
+  $("#card-pin-b")?.addEventListener("click", () => {
+    if (selected < 0 || scene.state.history || (selected === data.n && scene.state.sep19)) return;
+    cmpB = cmpB === selected ? -1 : selected;
+    cmpInitialized = true;
+    syncCompareBadge();
+    syncCardCompareButtons();
+    if ($("#compare-modal") && !$("#compare-modal").hidden) renderCompare();
   });
   $('[data-layer="rupture"]').addEventListener("change", (e) => {
     stopRupture();
