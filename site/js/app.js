@@ -5,7 +5,7 @@ import {
   REGIONS, REGION_FILTERS, regionById, inRegion, MECH_KEYS, MECH_CODE,
 } from "./data.js";
 import {
-  getLang, t, initLanguage, setLang, applyStatic, monthShort, COMPASS_NAMES,
+  getLang, getLocale, t, initLanguage, setLang, applyStatic, monthShort, COMPASS_NAMES,
 } from "./i18n.js";
 import { createScene } from "./scene.js";
 import { CHAPTERS } from "./story.js";
@@ -28,7 +28,15 @@ const fmtLocal = {
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
     hourCycle: "h23", timeZone: "America/Mexico_City",
   }),
+  nhe: new Intl.DateTimeFormat("es-MX", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "America/Mexico_City",
+  }),
   en: new Intl.DateTimeFormat("en-US", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "America/Mexico_City",
+  }),
+  pt: new Intl.DateTimeFormat("pt-BR", {
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
     hourCycle: "h23", timeZone: "America/Mexico_City",
   }),
@@ -1316,8 +1324,8 @@ function populateVolcanoList() {
   const vs = data.volcanoes.map((v, i) => ({ ...v, i, label: prettyVolcanoName(v.name) }));
   const isRecent = (v) => v.last != null && v.last >= 2000;
   const mk = (v) => el("option", { value: String(v.i), textContent: v.label });
-  const recent = vs.filter(isRecent).sort((a, b) => a.label.localeCompare(b.label, getLang()));
-  const others = vs.filter((v) => !isRecent(v)).sort((a, b) => a.label.localeCompare(b.label, getLang()));
+  const recent = vs.filter(isRecent).sort((a, b) => a.label.localeCompare(b.label, getLocale()));
+  const others = vs.filter((v) => !isRecent(v)).sort((a, b) => a.label.localeCompare(b.label, getLocale()));
   const placeholder = sel.querySelector('option[value=""]');
   const groups = [];
   if (recent.length) groups.push(el("optgroup", { label: t("volcano.groupRecent") }, ...recent.map(mk)));
@@ -1386,7 +1394,7 @@ function fillPager(box, pg) {
     ["V–VI", (b[4] || 0) + (b[5] || 0), "MMI V–VI"],
     ["VII", b[6] || 0, "MMI VII"],
     ["VIII", b[7] || 0, "MMI VIII"],
-    ["IX+", (b[8] || 0) + (b[9] || 0), getLang() === "en" ? "MMI IX or more" : "MMI IX o más"],
+    ["IX+", (b[8] || 0) + (b[9] || 0), t("pager.mmiIxPlus")],
   ];
   const maxV = Math.max(1, ...bands.map(([, v]) => v));
   const head = el("div", { className: "pager-head" });
@@ -1490,7 +1498,7 @@ function selectEvent(i) {
   const locEl = $("#card-local");
   if (locEl) {
     locEl.hidden = false;
-    locEl.textContent = t("card.local", { d: fmtLocal[getLang()].format(toDate(ds.time[idx])).replace(".", "") });
+    locEl.textContent = t("card.local", { d: (fmtLocal[getLang()] || fmtLocal.es).format(toDate(ds.time[idx])).replace(".", "") });
   }
   // bola de playa impresa (esfera inferior) para M 6+ del catálogo
   const beach = $("#card-beach");
@@ -1994,7 +2002,7 @@ function syncLift() {
   $("#lift").setAttribute("aria-valuetext", txt);
 }
 function azCompass(az) {
-  return COMPASS_NAMES[getLang()][Math.round((((az % 360) + 360) % 360) / 22.5) % 16];
+  return (COMPASS_NAMES[getLang()] || COMPASS_NAMES.es)[Math.round((((az % 360) + 360) % 360) / 22.5) % 16];
 }
 function cutLabel(c) {
   const geo = cutGeometry(c.az, c.offset);
@@ -2382,7 +2390,7 @@ function goChapter(i) {
   syncRuptureUI();
   try {
     const url = new URL(location.href);
-    const keepLang = getLang() === "en" ? "?lang=en" : "";
+    const keepLang = getLang() !== "es" ? "?lang=" + getLang() : "";
     history.replaceState(null, "", url.pathname + keepLang + "#cap-" + (chapter + 1));
   } catch { /* sin historial */ }
 }
@@ -2606,7 +2614,7 @@ let suppressURLSync = false;
 function buildShareURL() {
   const url = new URL(location.href);
   const p = new URLSearchParams();
-  if (getLang() === "en") p.set("lang", "en");
+  if (getLang() !== "es") p.set("lang", getLang());
   if (scene) {
     const s = scene.state;
     if (activeRegionId !== "all") p.set("reg", activeRegionId);

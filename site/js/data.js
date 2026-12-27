@@ -93,15 +93,26 @@ export const depthY = (d, k) => -(d + (k - 1) * gDepth(d));
 // Diámetro del símbolo en km (el shader lo convierte a píxeles con la perspectiva).
 export const magDiameter = m => 16 + Math.max(0, m - 4.5) * 12;
 
-const NF = { es: new Intl.NumberFormat("es-MX"), en: new Intl.NumberFormat("en-US") };
-export const fmtInt = n => NF[getLang()].format(n);
+const NF = {
+  es: new Intl.NumberFormat("es-MX"),
+  nhe: new Intl.NumberFormat("es-MX"),
+  en: new Intl.NumberFormat("en-US"),
+  pt: new Intl.NumberFormat("pt-BR"),
+};
+export const fmtInt = n => (NF[getLang()] || NF.es).format(n);
 
 const DF_DATE = {
   es: new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+  nhe: new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
   en: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+  pt: new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
 };
 const DF_DATE_TIME = {
   es: new Intl.DateTimeFormat("es-MX", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "UTC",
+  }),
+  nhe: new Intl.DateTimeFormat("es-MX", {
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
     hourCycle: "h23", timeZone: "UTC",
   }),
@@ -109,14 +120,20 @@ const DF_DATE_TIME = {
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
     hourCycle: "h23", timeZone: "UTC",
   }),
+  pt: new Intl.DateTimeFormat("pt-BR", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", timeZone: "UTC",
+  }),
 };
 const DF_MONTH_YEAR = {
   es: new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" }),
+  nhe: new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" }),
   en: new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
+  pt: new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" }),
 };
-export const fmtDate = seconds => DF_DATE[getLang()].format(toDate(seconds)).replace(".", "");
-export const fmtDateTime = seconds => DF_DATE_TIME[getLang()].format(toDate(seconds)).replace(".", "") + " UTC";
-export const fmtMonthYear = seconds => DF_MONTH_YEAR[getLang()].format(toDate(seconds)).replace(".", "");
+export const fmtDate = seconds => (DF_DATE[getLang()] || DF_DATE.es).format(toDate(seconds)).replace(".", "");
+export const fmtDateTime = seconds => (DF_DATE_TIME[getLang()] || DF_DATE_TIME.es).format(toDate(seconds)).replace(".", "") + " UTC";
+export const fmtMonthYear = seconds => (DF_MONTH_YEAR[getLang()] || DF_MONTH_YEAR.es).format(toDate(seconds)).replace(".", "");
 
 export const prettyVolcanoName = n => {
   const k = n.indexOf(", ");

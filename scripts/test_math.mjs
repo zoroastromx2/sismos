@@ -60,13 +60,15 @@ test("depth classes and x1/x2 mapping", () => {
 
 test("i18n dictionaries have matching non-empty keys and placeholders", () => {
   const esKeys = Object.keys(STRINGS.es).sort();
-  const enKeys = Object.keys(STRINGS.en).sort();
-  assert.deepEqual(enKeys, esKeys);
   const vars = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-  for (const key of esKeys) {
-    assert.ok(STRINGS.es[key].trim(), `empty es.${key}`);
-    assert.ok(STRINGS.en[key].trim(), `empty en.${key}`);
-    assert.deepEqual(vars(STRINGS.en[key]), vars(STRINGS.es[key]), `placeholder mismatch in ${key}`);
+  for (const lang of ["nhe", "en", "pt"]) {
+    const keys = Object.keys(STRINGS[lang]).sort();
+    assert.deepEqual(keys, esKeys, `key mismatch for ${lang}`);
+    for (const key of esKeys) {
+      assert.ok(STRINGS.es[key].trim(), `empty es.${key}`);
+      assert.ok(STRINGS[lang][key].trim(), `empty ${lang}.${key}`);
+      assert.deepEqual(vars(STRINGS[lang][key]), vars(STRINGS.es[key]), `placeholder mismatch in ${lang}.${key}`);
+    }
   }
   try {
     setLang("es", { persist: false, updateURL: false });
@@ -76,6 +78,12 @@ test("i18n dictionaries have matching non-empty keys and placeholders", () => {
     assert.equal(t("count.many", { n: "3,015", m: 4.5 }), "3,015 earthquakes of magnitude ≥ M 4.5");
     assert.equal(t("rupture.complete", { s: 99 }), "Rupture complete · 99 s");
     assert.equal(t("depth.noteM6", { n: 12 }), " (12 of them M 6+)");
+    setLang("nhe", { persist: false, updateURL: false });
+    assert.ok(t("count.many", { n: "3,015", m: 4.5 }).includes("3,015"));
+    assert.ok(t("meta.title").startsWith("Bajo México"));
+    setLang("pt", { persist: false, updateURL: false });
+    assert.ok(t("count.many", { n: "3.015", m: 4.5 }).includes("3.015"));
+    assert.ok(t("meta.title").startsWith("Bajo México"));
   } finally {
     setLang("es", { persist: false, updateURL: false });
   }
@@ -94,6 +102,15 @@ test("i18n locales format dates, numbers, map labels and months", () => {
     assert.equal(translateMapLabel("Ciudad de México"), "Ciudad de México");
     assert.equal(translateMapLabel("Fosa Mesoamericana"), "Fosa Mesoamericana");
 
+    setLang("nhe", { persist: false, updateURL: false });
+    assert.equal(getLang(), "nhe");
+    assert.equal(getLocale(), "es-MX");
+    assert.equal(fmtInt(3015), "3,015");
+    assert.equal(fmtDate(secs(2026, 11, 24)), "24 dic 2026");
+    assert.equal(monthShort(0), "ene");
+    assert.equal(translateMapLabel("Ciudad de México"), "Altepetl México");
+    assert.equal(translateMapLabel("Guatemala"), "Guatemala");
+
     setLang("en", { persist: false, updateURL: false });
     assert.equal(getLang(), "en");
     assert.equal(getLocale(), "en-US");
@@ -108,6 +125,17 @@ test("i18n locales format dates, numbers, map labels and months", () => {
     assert.equal(translateMapLabel("Océano Pacífico"), "Pacific Ocean");
     assert.equal(translateMapLabel("Fosa Mesoamericana"), "Middle America Trench");
     assert.equal(translateMapLabel("Guatemala"), "Guatemala");
+
+    setLang("pt", { persist: false, updateURL: false });
+    assert.equal(getLang(), "pt");
+    assert.equal(getLocale(), "pt-BR");
+    assert.equal(fmtInt(3015), "3.015");
+    assert.match(fmtDate(secs(2026, 11, 24)), /24.*dez.*2026/i);
+    assert.equal(monthShort(0), "jan");
+    assert.equal(translateMapLabel("Ciudad de México"), "Cidade do México");
+    assert.equal(translateMapLabel("Golfo de México"), "Golfo do México");
+    assert.equal(translateMapLabel("Océano Pacífico"), "Oceano Pacífico");
+    assert.equal(translateMapLabel("Fosa Mesoamericana"), "Fossa Mesoamericana");
   } finally {
     setLang("es", { persist: false, updateURL: false });
   }
@@ -127,11 +155,11 @@ test("region filters are a disjoint partition of the catalog", () => {
   assert.ok(counts[REGIONS.length] > 0, "there should be events in Otros");
 });
 
-test("all 13 story chapters have matching ES/EN copy", () => {
+test("all 13 story chapters have matching ES/NHE/EN/PT copy", () => {
   assert.equal(CHAPTERS.length, 13);
   for (const [i, chapter] of CHAPTERS.entries()) {
     assert.equal(typeof chapter.apply, "function", `chapter ${i + 1} apply`);
-    for (const lang of ["es", "en"]) {
+    for (const lang of ["es", "nhe", "en", "pt"]) {
       const c = chapter[lang];
       assert.ok(c, `chapter ${i + 1} ${lang}`);
       for (const key of ["kicker", "title", "body"]) {
@@ -140,7 +168,7 @@ test("all 13 story chapters have matching ES/EN copy", () => {
       }
       assert.ok(Array.isArray(c.facts) && c.facts.length > 0, `chapter ${i + 1} ${lang}.facts`);
       for (const fact of c.facts) assert.ok(typeof fact === "string" && fact.trim());
+      assert.equal(c.facts.length, chapter.es.facts.length, `chapter ${i + 1} ${lang} facts length`);
     }
-    assert.equal(chapter.es.facts.length, chapter.en.facts.length, `chapter ${i + 1} facts length`);
   }
 });
