@@ -116,6 +116,7 @@ site/                 sitio estático (lo que se publica)
   index.html
   styles.css
   js/data.js          carga de datos y proyección
+  js/visibility.js    reglas de visibilidad de sismos (filtros y corte)
   js/i18n.js          diccionarios ES/EN, textos, locale y preferencia
   js/scene.js         Three.js: terreno, losa, sismos, corte, cámara
   js/story.js         capítulos de la historia (ES/EN)
@@ -127,7 +128,7 @@ site/                 sitio estático (lo que se publica)
   assets/             fuente Inter e iconos PWA
 server.js             servidor estático local sin dependencias (npm run dev)
 scripts/build_data.py pipeline de descarga y preproceso
-scripts/test_*.mjs    pruebas Node (matemáticas, servidor y humo con Chrome headless)
+scripts/test_*.mjs    pruebas Node (matemáticas, visibilidad, servidor y humo con Chrome headless)
 scripts/test_build_data.py pruebas del pipeline (Python/QGIS)
 package.json          scripts npm (dev/start/build/lint/test) y tipo de módulo
 data/raw/             descargas originales y sources.json
@@ -162,9 +163,10 @@ en un directorio temporal y solo reemplaza `site/data/` si todo pasa; los crudos
 truncados o ilegibles se rechazan y se vuelven a descargar. La fecha de consulta
 (`retrieved`) se conserva mientras no haya descargas nuevas y `built` registra
 cada compilación. Pruebas: `python scripts/test_build_data.py` (con el Python de
-QGIS), `npm test` (matemáticas/regiones, servidor local y humo con Chrome/Chromium
-headless si está instalado). El workflow de Pages ejecuta `node --check` también
-sobre `server.js` y `site/sw.js`, las pruebas Node y valida los JSON de
+QGIS), `npm test` (matemáticas/regiones/visibilidad, servidor local y humo con
+Chrome/Chromium headless si está instalado). El workflow de Pages ejecuta `node --check`
+también sobre `server.js`, `site/sw.js` y `site/js/visibility.js`, las pruebas Node y
+valida los JSON de
 `site/data/` y `site/manifest.webmanifest`.
 
 ## Datos y método

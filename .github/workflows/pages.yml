@@ -31,7 +31,8 @@ jobs:
           node --check site/js/scene.js
           node --check site/js/story.js
           node --check site/js/app.js
-          node --test scripts/test_math.mjs scripts/test_server.mjs scripts/test_app_smoke.mjs
+          node --check site/js/visibility.js
+          node --test scripts/test_math.mjs scripts/test_visibility.mjs scripts/test_server.mjs scripts/test_app_smoke.mjs
           python3 -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in [*pathlib.Path('site/data').glob('*.json'), pathlib.Path('site/manifest.webmanifest')]]"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

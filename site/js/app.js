@@ -1,14 +1,18 @@
 // Lógica de la página: línea de tiempo, historia, controles, ficha y leyenda.
 import {
   loadData, secs, toDate, fmtDate, fmtDateTime, fmtMonthYear, fmtInt, depthHex, depthClass, magDiameter, EPOCH,
-  cutLimit, cutGeometry, cutNormal, lonOf, latOf, xOf, zOf, prettyVolcanoName,
-  REGIONS, REGION_FILTERS, regionById, inRegion, MECH_KEYS, MECH_CODE,
+  cutLimit, cutGeometry, lonOf, latOf, prettyVolcanoName,
+  REGION_FILTERS, regionById, inRegion, MECH_KEYS,
 } from "./data.js";
 import {
   getLang, t, initLanguage, setLang, applyStatic, monthShort, COMPASS_NAMES,
 } from "./i18n.js";
 import { createScene } from "./scene.js";
 import { CHAPTERS } from "./story.js";
+import {
+  isVisible, isVisibleWithoutClass, visibilityFlags, timelineBins, summarize,
+  inWindow, mechAllowed, regionAllowed,
+} from "./visibility.js";
 
 const $ = (s) => document.querySelector(s);
 const all = (s) => [...document.querySelectorAll(s)];
@@ -117,56 +121,44 @@ function scheduleCharts() {
   }, wait);
 }
 
+let cutRefreshTimer = 0;
+function refreshVisibilityViews() {
+  buildHistogram();
+  buildBigMarks();
+  updateStats();
+}
+function flushCutRefresh() {
+  if (cutRefreshTimer) { clearTimeout(cutRefreshTimer); cutRefreshTimer = 0; }
+  refreshVisibilityViews();
+}
+function scheduleCutRefresh() {
+  if (cutRefreshTimer) return;
+  cutRefreshTimer = setTimeout(() => {
+    cutRefreshTimer = 0;
+    refreshVisibilityViews();
+  }, CHARTS_INTERVAL_MS);
+}
+
 let cmpA = -1;
 let cmpB = -1;
 let cmpInitialized = false;
 let compareReturnFocus = null;
 
-function mechCodeOf(i, isHistory) {
-  if (isHistory) {
-    const mt = data.history.mech?.[i];
-    return mt ? (MECH_CODE[mt] || 0) : 0;
-  }
-  const me = data.mechByEvent?.get(i);
-  return me ? (MECH_CODE[me.type] || 0) : 0;
-}
 function isMechFiltered() {
   if (!scene) return false;
   const m = scene.state.mechOn;
   return !(m[0] && m[1] && m[2]);
 }
-function mechPass(i, isHistory) {
-  if (!scene) return true;
-  const m = scene.state.mechOn;
-  if (m[0] && m[1] && m[2]) return true;
-  const code = mechCodeOf(i, isHistory);
-  return code >= 1 && code <= 3 && !!m[code - 1];
-}
 
 let activeRegionId = "all";
 let activeRegion = null;
-function regionPass(i, isHistory) {
-  if (!activeRegion) return true;
-  const ds = isHistory ? data.history : data;
-  return inRegion(activeRegion, ds.lon[i], ds.lat[i]);
-}
 
 // ------------------------------------------------------------------ timeline
 function buildHistogram() {
-  if (!span) return;
+  if (!span || !scene) return;
   const bins = span.key === "all" ? span.steps : 120;
-  const counts = new Array(bins).fill(0);
-  const minMag = scene ? scene.state.minMag : 4.5;
-  const minDepth = scene ? scene.state.minDepth : 0;
-  const maxDepth = scene ? scene.state.maxDepth : 300;
-  const classOn = scene ? scene.state.classOn : [1, 1, 1, 1];
-  const hist = !!(scene && scene.state.history);
-  const ds = hist ? data.history : data;
-  for (let i = 0; i < ds.n; i++) {
-    const t = ds.time[i];
-    if (t < span.t0 || t >= span.t1 || ds.mag[i] < minMag || ds.depth[i] < minDepth || ds.depth[i] > maxDepth || !classOn[depthClass(ds.depth[i])] || !mechPass(i, hist) || !regionPass(i, hist)) continue;
-    counts[Math.min(bins - 1, Math.floor((t - span.t0) / (span.t1 - span.t0) * bins))]++;
-  }
+  const ds = scene.state.history ? data.history : data;
+  const counts = timelineBins(ds, scene.state, { t0: span.t0, t1: span.t1 }, bins);
   const top = Math.sqrt(Math.max(1, ...counts)), w = 1000 / bins;
   const d = counts.map((c, i) => c
     ? "M" + (i * w + w * 0.12).toFixed(2) + " 100V" + (100 - 100 * Math.sqrt(c) / top).toFixed(2)
@@ -273,53 +265,19 @@ function buildDepthHist() {
 
 function updateStats() {
   if (!span || !scene) return;
-  const hist = !!scene.state.history;
-  const ds = hist ? data.history : data;
-  const { minMag, minDepth, maxDepth, classOn, t0, t1, mechOn } = scene.state;
-  const counts = [0, 0, 0, 0];
-  const mechCounts = [0, 0, 0];
-  const regCounts = new Array(REGION_FILTERS.length).fill(0);
-  const bins = new Array(DHIST_BINS).fill(0);
-  let poolTotal = 0;
-  let total = 0;
-  let maxMag = -Infinity;
-  let depthSum = 0;
-  for (let i = 0; i < ds.n; i++) {
-    const t = ds.time[i];
-    const d = ds.depth[i];
-    if (t < t0 || t > t1 || ds.mag[i] < minMag || d < minDepth || d > maxDepth) continue;
-    const c = depthClass(d);
-    const inReg = regionPass(i, hist);
-    const okMech = mechPass(i, hist);
-    if (okMech && classOn[c]) {
-      const lo = ds.lon[i], la = ds.lat[i];
-      let matched = false;
-      for (let r = 0; r < REGIONS.length; r++) {
-        if (inRegion(REGIONS[r], lo, la)) { regCounts[r]++; matched = true; }
-      }
-      if (!matched) regCounts[REGIONS.length]++;
-    }
-    if (!inReg) continue;
-    const mc = mechCodeOf(i, hist);
-    if (mc >= 1 && mc <= 3 && classOn[c]) mechCounts[mc - 1]++;
-    if (!okMech) continue;
-    counts[c]++;
-    poolTotal++;
-    bins[Math.max(0, Math.min(DHIST_BINS - 1, Math.floor(d / DHIST_STEP)))]++;
-    if (classOn[c]) {
-      total++;
-      if (ds.mag[i] > maxMag) maxMag = ds.mag[i];
-      depthSum += d;
-    }
-  }
+  const f = scene.state;
+  const ds = f.history ? data.history : data;
+  const { minMag, minDepth, maxDepth, mechOn } = f;
+  const stats = summarize(ds, f, { bins: DHIST_BINS, binStep: DHIST_STEP });
+  const { classCounts: counts, mechCounts, regionCounts: regCounts, depthBins: bins, poolTotal, total, maxMag, depthSum } = stats;
   dhistLast = { bins, poolTotal };
   scheduleCharts();
   all("[data-class]").forEach((b) => {
     const c = +b.dataset.class;
-    const on = classOn[c] ? "true" : "false";
+    const on = f.classOn[c] ? "true" : "false";
     if (b.getAttribute("aria-pressed") !== on) b.setAttribute("aria-pressed", on);
     setText(b.querySelector(".count"), fmtInt(counts[c]));
-    b.classList.toggle("off", !classOn[c]);
+    b.classList.toggle("off", !f.classOn[c]);
   });
   const filtered = isMechFiltered();
   all("[data-mech]").forEach((b) => {
@@ -474,7 +432,7 @@ function renderDepthScatter() {
 
   const hist = !!scene.state.history;
   const ds = hist ? data.history : data;
-  const { minMag, minDepth, maxDepth, classOn, t0, t1 } = scene.state;
+  const f = scene.state;
   const pts = [];
   const offPts = [];
   const onPts = [];
@@ -483,12 +441,11 @@ function renderDepthScatter() {
   const selIdx = hist ? selected : (selected === data.n && scene.state.sep19 ? -1 : selected);
 
   for (let i = 0; i < ds.n; i++) {
-    const t = ds.time[i];
+    if (!isVisibleWithoutClass(ds, i, f)) continue;
     const depth = ds.depth[i];
-    if (t < t0 || t > t1 || ds.mag[i] < minMag || depth < minDepth || depth > maxDepth || !mechPass(i, hist) || !regionPass(i, hist)) continue;
     const mag = ds.mag[i];
     const cls = depthClass(depth);
-    const on = !!classOn[cls];
+    const on = !!f.classOn[cls];
     const x = xOf(mag);
     const y = yOf(depth);
     const r = 1.45 + Math.max(0, mag - 4.5) * 0.78;
@@ -684,20 +641,19 @@ function renderSlabProfile() {
 
   const hist = !!scene.state.history;
   const ds = hist ? data.history : data;
-  const { minMag, minDepth, maxDepth, classOn, t0, t1 } = scene.state;
+  const f = scene.state;
   const pts = [];
   const bins = new Array(SPROFILE_BINS).fill(0);
   let activeN = 0, near = 0, above = 0, below = 0, rawMax = 0;
 
   for (let i = 0; i < ds.n; i++) {
-    const t = ds.time[i];
+    if (!isVisibleWithoutClass(ds, i, f)) continue;
     const depth = ds.depth[i];
-    if (t < t0 || t > t1 || ds.mag[i] < minMag || depth < minDepth || depth > maxDepth || !mechPass(i, hist) || !regionPass(i, hist)) continue;
     const sd = data.slabDepthAt ? data.slabDepthAt(ds.lon[i], ds.lat[i]) : null;
     if (sd == null) continue;
     const mag = ds.mag[i];
     const cls = depthClass(depth);
-    const on = !!classOn[cls];
+    const on = !!f.classOn[cls];
     const diff = depth - sd;
     pts.push({ idx: i, mag, depth, slab: sd, diff, cls, on });
     if (on) {
@@ -1041,15 +997,13 @@ function buildTicks() {
 function buildBigMarks() {
   const box = $("#big");
   if (!box || !span || !scene) return;
-  const hist = !!scene.state.history;
-  const ds = hist ? data.history : data;
+  const f = scene.state;
+  const ds = f.history ? data.history : data;
   const marks = [];
-  const minDepth = scene.state.minDepth;
-  const maxDepth = scene.state.maxDepth;
+  const window = { t0: span.t0, t1: span.t1 };
   for (let i = 0; i < ds.n; i++) {
-    if (ds.mag[i] < 7 || ds.depth[i] < minDepth || ds.depth[i] > maxDepth || !scene.state.classOn[depthClass(ds.depth[i])] || !mechPass(i, hist) || !regionPass(i, hist)) continue;
+    if (ds.mag[i] < 7 || !isVisible(ds, i, f, window)) continue;
     const t = ds.time[i];
-    if (t < span.t0 || t > span.t1) continue;
     const pct = (t - span.t0) / (span.t1 - span.t0) * 100;
     if (pct < 0 || pct > 100) continue;
     const b = el("button", { type: "button" });
@@ -1445,7 +1399,7 @@ function selectEvent(i) {
   $("#card-date").textContent = fmtDateTime(ds.time[idx]);
   $("#card-link").href = "https://earthquake.usgs.gov/earthquakes/eventpage/" + ds.ids[idx];
   let mechType = null;
-  if (hist) mechType = ds.mech?.[idx] || null;
+  if (hist) mechType = ds.mechTypes?.[idx] || null;
   else {
     const mech = data.mechByEvent?.get(idx);
     if (mech) mechType = mech.type;
@@ -1639,7 +1593,7 @@ function jumpToCompareEvent(idx) {
     scene.setDepthRange(0, 300);
     syncMaxDepth();
   }
-  if (!mechPass(idx, false)) scene.setMechOn([1, 1, 1]);
+  if (!mechAllowed(data.mech[idx], scene.state.mechOn)) scene.setMechOn([1, 1, 1]);
   syncMechFilter();
   buildHistogram();
   buildBigMarks();
@@ -2072,7 +2026,8 @@ function setRegionFilter(id, { fly = true } = {}) {
     if (selected >= 0 && reg) {
       const overlay = selected === data.n && scene.state.sep19;
       const mainIdx = data.history.featured.mainshock;
-      if (!overlay && !regionPass(selected, !!scene.state.history)) selectEvent(null);
+      const ds = scene.state.history ? data.history : data;
+      if (!overlay && !regionAllowed(ds.lon[selected], ds.lat[selected], scene.state.regionId)) selectEvent(null);
       else if (overlay && !inRegion(reg, data.history.lon[mainIdx], data.history.lat[mainIdx])) selectEvent(null);
     }
     if (fly) markView(reg ? (scene.state.viewName === "map" || scene.state.viewName === "section" ? scene.state.viewName : "") : scene.state.viewName);
@@ -2313,7 +2268,7 @@ const ctrl = {
   },
   get historyFeatured() { return data.history.featured; },
   sep19(on) { scene.setSep19(on); },
-  cut(patch) { scene.setCut(patch); syncCutUI(); },
+  cut(patch) { scene.setCut(patch); syncCutUI(); flushCutRefresh(); },
   depthScale(kk) { scene.setDepthScale(kk); syncDepth(); },
   minMag(m) { scene.setMinMag(m); syncMinMag(); buildHistogram(); updateStats(); },
   rupture() { startRupture(); },
@@ -2416,21 +2371,10 @@ function getSearchIndex(isHistory, ds) {
   if (isHistory) return searchIndexHistory || (searchIndexHistory = buildSearchIndex(ds));
   return searchIndexCatalog || (searchIndexCatalog = buildSearchIndex(ds));
 }
-function cutHides(lon, lat) {
-  const c = scene && scene.state.cut;
-  if (!c || !c.on) return false;
-  const [nx, nz] = cutNormal(c.az);
-  return nx * xOf(lon) + nz * zOf(lat) - c.offset < 0;
-}
 function isEventVisible(i, isHistory) {
   if (!scene) return true;
   const ds = isHistory ? data.history : data;
-  const s = scene.state;
-  const t = ds.time[i], d = ds.depth[i];
-  if (t < s.t0 || t > s.t1 || ds.mag[i] < s.minMag || d < s.minDepth || d > s.maxDepth) return false;
-  if (!s.classOn[depthClass(d)] || !mechPass(i, isHistory) || !regionPass(i, isHistory)) return false;
-  if (cutHides(ds.lon[i], ds.lat[i])) return false;
-  return true;
+  return isVisible(ds, i, scene.state);
 }
 
 function searchQuakes(query) {
@@ -2442,7 +2386,7 @@ function searchQuakes(query) {
   const qMag = q.replace(/^m\s*/, "");
   const out = [];
   for (let i = 0; i < ds.n; i++) {
-    if (hist && span && (ds.time[i] < span.t0 || ds.time[i] > span.t1)) continue;
+    if (hist && span && !inWindow(ds.time[i], span)) continue;
     const row = rows[i];
     let score = 0;
     if (row.id === q) score = 1000;
@@ -2474,33 +2418,34 @@ function jumpToSearchEvent(idx) {
   const hist = !!scene.state.history;
   const ds = hist ? data.history : data;
   if (idx >= ds.n) return;
-  if (hist && span && (ds.time[idx] < span.t0 || ds.time[idx] > span.t1)) return;
+  if (hist && span && !inWindow(ds.time[idx], span)) return;
   let dirty = false;
-  if (ds.time[idx] < span.t0 || ds.time[idx] > span.t1) {
+  if (!inWindow(ds.time[idx], span)) {
     if (!hist) { setSpan("all", "end"); dirty = true; }
-  } else if (ds.time[idx] > scene.state.t1) {
+  } else if (ds.time[idx] >= scene.state.t1) {
     k = span.steps; $("#time").value = k; applyTime();
   }
-  if (scene.state.minMag > ds.mag[idx]) {
+  const flags = visibilityFlags(ds, idx, scene.state);
+  if (!flags.mag) {
     const nextMin = ds.mag[idx] >= 6 ? 6 : ds.mag[idx] >= 5 ? 5 : 4.5;
     scene.setMinMag(nextMin); syncMinMag(); dirty = true;
   }
-  if (scene.state.minDepth > ds.depth[idx] || scene.state.maxDepth < ds.depth[idx]) {
+  if (!flags.depth) {
     scene.setDepthRange(Math.min(scene.state.minDepth, Math.floor(ds.depth[idx] / 5) * 5),
       Math.max(scene.state.maxDepth, Math.ceil(ds.depth[idx] / 5) * 5));
     syncMaxDepth(); dirty = true;
   }
   const c = depthClass(ds.depth[idx]);
-  if (!scene.state.classOn[c]) {
+  if (!flags.depthClass) {
     const next = scene.state.classOn.map((v) => !!v);
     next[c] = true; scene.setClassOn(next); dirty = true;
   }
-  if (!mechPass(idx, hist)) { scene.setMechOn([1, 1, 1]); syncMechFilter(); dirty = true; }
-  if (!regionPass(idx, hist)) {
+  if (!flags.mechanism) { scene.setMechOn([1, 1, 1]); syncMechFilter(); dirty = true; }
+  if (!flags.region) {
     activeRegionId = "all"; activeRegion = null;
     scene.setRegion(null, { fly: false }); syncRegionFilter(); dirty = true;
   }
-  if (cutHides(ds.lon[idx], ds.lat[idx])) {
+  if (!flags.cut) {
     scene.setCut({ on: false });
     syncCutUI();
     dirty = true;
@@ -3100,23 +3045,29 @@ function wireUI() {
   $("#cut-on").addEventListener("change", (e) => {
     scene.setCut({ on: e.target.checked });
     syncCutUI();
+    flushCutRefresh();
     scheduleURLSync();
   });
   $("#cut-az").addEventListener("input", (e) => {
     scene.setCut({ az: +e.target.value });
     syncCutUI();
+    scheduleCutRefresh();
     scheduleURLSync();
   });
+  $("#cut-az").addEventListener("change", flushCutRefresh);
   $("#cut-pos").addEventListener("input", (e) => {
     scene.setCut({ offset: +e.target.value });
     syncCutUI();
+    scheduleCutRefresh();
     scheduleURLSync();
   });
+  $("#cut-pos").addEventListener("change", flushCutRefresh);
   all("[data-view]").forEach((b) => b.addEventListener("click", () => {
     const name = b.dataset.view;
     if (name === "section" && !scene.state.cut.on) {
       scene.setCut({ on: true });
       syncCutUI();
+      flushCutRefresh();
     }
     scene.setView(name);
     markView(name);
@@ -3263,7 +3214,8 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
       onVolcanoHover: (i, x, y) => { if (i < 0) hideTip(); else showVolcanoTip(i, x, y); },
       onVolcanoPick: (i) => selectVolcano(i),
       onUserMove: () => all("[data-view]").forEach((b) => press(b, false)),
-      onCutChange: () => syncCutUI(),
+      onCutChange: () => { syncCutUI(); scheduleCutRefresh(); },
+      onCutEnd: flushCutRefresh,
     });
     const initialParams = new URLSearchParams(location.search);
     if (initialParams.has("debug")) window.__sismos = { scene, data, exportCanvas: buildExportCanvas };

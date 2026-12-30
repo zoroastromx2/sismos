@@ -3,16 +3,19 @@
 import * as THREE from "../vendor/three.module.min.js";
 import {
   HALF_X, HALF_Z, FLOOR, RELIEF, LIFT_MAX, KM_LON, xOf, zOf, lonOf, latOf,
-  depthY, magDiameter, cutNormal, cutExtent, cutLimit, cutGeometry, prettyVolcanoName,
+  depthY, depthBreaks, magDiameter, cutNormal, cutExtent, cutLimit, cutGeometry, prettyVolcanoName,
   REGIONS, MECH_CODE,
 } from "./data.js";
 import { t, translateMapLabel } from "./i18n.js";
+import { isVisible, depthClassAllowed, mechAllowed, regionAllowed } from "./visibility.js";
 
 const FOV = 32;
 const MAP_FOV = 4; // FOV mínimo en vistas cenitales: perspectiva casi ortográfica
 const D2R = Math.PI / 180;
 const UP_Y = new THREE.Vector3(0, 1, 0);
 const UP_MAP = new THREE.Vector3(0, 0, -1);
+const glFloat = (v) => Number(v).toFixed(1);
+const [D1, D2, D3] = depthBreaks.slice(0, 3).map(glFloat);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mix = (a, b, k) => a + (b - a) * k;
 
@@ -85,7 +88,7 @@ vec3 ramp(float d) {
 
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
-  float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
+  float cOn = aDepth < ${D1} ? uClassOn.x : aDepth < ${D2} ? uClassOn.y : aDepth < ${D3} ? uClassOn.z : uClassOn.w;
   float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
   bool outRegion = false;
   if (uRegionOn > 0.5) {
@@ -100,7 +103,7 @@ void main() {
       outRegion = inAny;
     }
   }
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || aDepth < uMinDepth || aDepth > uMaxDepth || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
+  if (aTime < uT0 || aTime >= uT1 || aMag < uMinMag || aDepth < uMinDepth || aDepth > uMaxDepth || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
@@ -208,7 +211,7 @@ float gDepth(float d) { return d < 100.0 ? d * d / 200.0 : d - 50.0; }
 
 void main() {
   float side = dot(position.xz, uCutN) + uCutC;
-  float cOn = aDepth < 70.0 ? uClassOn.x : aDepth < 150.0 ? uClassOn.y : aDepth < 300.0 ? uClassOn.z : uClassOn.w;
+  float cOn = aDepth < ${D1} ? uClassOn.x : aDepth < ${D2} ? uClassOn.y : aDepth < ${D3} ? uClassOn.z : uClassOn.w;
   float mOn = aMech < 0.5 ? uMechOn.x : aMech < 1.5 ? uMechOn.y : aMech < 2.5 ? uMechOn.z : uMechOn.w;
   bool outRegion = false;
   if (uRegionOn > 0.5) {
@@ -224,7 +227,7 @@ void main() {
     }
   }
   vM1 = aM1; vM2 = aM2;
-  if (aTime < uT0 || aTime > uT1 || aMag < uMinMag || aDepth < uMinDepth || aDepth > uMaxDepth || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
+  if (aTime < uT0 || aTime >= uT1 || aMag < uMinMag || aDepth < uMinDepth || aDepth > uMaxDepth || cOn < 0.5 || mOn < 0.5 || outRegion || (uCutOn > 0.5 && side < 0.0)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     vAlpha = 0.0;
@@ -350,7 +353,7 @@ void main() {
 }
 `;
 
-export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover, onVolcanoHover, onVolcanoPick, onCutChange }) {
+export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove, onHover, onVolcanoHover, onVolcanoPick, onCutChange, onCutEnd }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x000000, 0);
@@ -967,7 +970,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   // ------------------------------------------------------------- sismos
   const n = data.n;
   const qPos = new Float32Array(n * 3);
-  const qDepth = new Float32Array(n), qMag = new Float32Array(n), qTime = new Float32Array(n), qIdx = new Float32Array(n), qMech = new Float32Array(n);
+  const qDepth = new Float32Array(n), qMag = new Float32Array(n), qTime = new Float32Array(n), qIdx = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     qPos[i * 3] = xOf(data.lon[i]);
     qPos[i * 3 + 2] = zOf(data.lat[i]);
@@ -975,8 +978,6 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     qMag[i] = data.mag[i];
     qTime[i] = data.time[i];
     qIdx[i] = i;
-    const me = data.mechByEvent?.get(i);
-    qMech[i] = me ? (MECH_CODE[me.type] || 0) : 0;
   }
   const qGeo = new THREE.BufferGeometry();
   qGeo.setAttribute("position", new THREE.BufferAttribute(qPos, 3));
@@ -984,7 +985,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   qGeo.setAttribute("aMag", new THREE.BufferAttribute(qMag, 1));
   qGeo.setAttribute("aTime", new THREE.BufferAttribute(qTime, 1));
   qGeo.setAttribute("aIdx", new THREE.BufferAttribute(qIdx, 1));
-  qGeo.setAttribute("aMech", new THREE.BufferAttribute(qMech, 1));
+  qGeo.setAttribute("aMech", new THREE.BufferAttribute(data.mech, 1));
 
   const shared = {
     uDepthScale: { value: 1 },
@@ -1027,14 +1028,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
 
   // serie histórica 1985 (se muestra en lugar del catálogo 2000–2025 en su capítulo)
   const hd = data.history;
-  const hPos = new Float32Array(hd.n * 3), hTime = new Float32Array(hd.n), hIdx = new Float32Array(hd.n), hMech = new Float32Array(hd.n);
+  const hMech = hd.mech;
+  const hPos = new Float32Array(hd.n * 3), hTime = new Float32Array(hd.n), hIdx = new Float32Array(hd.n);
   for (let i = 0; i < hd.n; i++) {
     hPos[i * 3] = xOf(hd.lon[i]);
     hPos[i * 3 + 2] = zOf(hd.lat[i]);
     hTime[i] = hd.time[i];
     hIdx[i] = i;
-    const mt = hd.mech?.[i];
-    hMech[i] = mt ? (MECH_CODE[mt] || 0) : 0;
   }
   const hGeo = new THREE.BufferGeometry();
   hGeo.setAttribute("position", new THREE.BufferAttribute(hPos, 3));
@@ -1052,7 +1052,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   scene.add(historyGhost, historyPoints);
 
   const datasets = {
-    catalog: { pos: qPos, lon: data.lon, lat: data.lat, depth: data.depth, mag: data.mag, time: data.time, mech: qMech, n },
+    catalog: { pos: qPos, lon: data.lon, lat: data.lat, depth: data.depth, mag: data.mag, time: data.time, mech: data.mech, n },
     history: { pos: hPos, lon: hd.lon, lat: hd.lat, depth: hd.depth, mag: hd.mag, time: hd.time, mech: hMech, n: hd.n },
   };
   const activeDs = () => (state.history ? datasets.history : datasets.catalog);
@@ -1117,6 +1117,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (gripPointer !== e.pointerId) return;
     gripPointer = null;
     stage.classList.remove("cut-dragging");
+    onCutEnd?.();
   };
   cutGripHandle.addEventListener("pointerup", endGrip);
   cutGripHandle.addEventListener("pointercancel", endGrip);
@@ -1461,19 +1462,6 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     requestRender();
   }
 
-  function classOnForDepth(d) {
-    return state.classOn[d < 70 ? 0 : d < 150 ? 1 : d < 300 ? 2 : 3];
-  }
-  function mechOnForCode(code) {
-    if (state.mechOn[0] && state.mechOn[1] && state.mechOn[2]) return true;
-    return code >= 1 && code <= 3 && !!state.mechOn[code - 1];
-  }
-  function regionPassXZ(x, z) {
-    const inBox = (b) => x >= b[0] && x < b[1] && z >= b[2] && z < b[3];
-    if (state.regionExclude) return !state.regionBoxes.some(inBox);
-    if (!state.regionBox) return true;
-    return inBox(state.regionBox);
-  }
   function updateStem() {
     const i = state.selected;
     if (i < 0) { stemLine.visible = false; return; }
@@ -1484,15 +1472,13 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       idx = main1985;
       x = xOf(epi1985.lon); z = zOf(epi1985.lat);
       lon = epi1985.lon; lat = epi1985.lat; depth = hd.depth[idx];
-      if (hd.mag[idx] < state.minMag || depth < state.minDepth || depth > state.maxDepth || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx]) || !regionPassXZ(x, z)) { stemLine.visible = false; return; }
+      if (hd.mag[idx] < state.minMag || depth < state.minDepth || depth > state.maxDepth || !depthClassAllowed(depth, state.classOn) || !mechAllowed(ds.mech[idx], state.mechOn) || !regionAllowed(lon, lat, state.regionId)) { stemLine.visible = false; return; }
     } else {
       ds = activeDs();
       idx = i;
       x = ds.pos[idx * 3]; z = ds.pos[idx * 3 + 2];
       lon = ds.lon[idx]; lat = ds.lat[idx]; depth = ds.depth[idx];
-      if (ds.time[idx] < state.t0 || ds.time[idx] > state.t1 || ds.mag[idx] < state.minMag || depth < state.minDepth || depth > state.maxDepth || !classOnForDepth(depth) || !mechOnForCode(ds.mech[idx]) || !regionPassXZ(x, z)) {
-        stemLine.visible = false; return;
-      }
+      if (!isVisible(ds, idx, state)) { stemLine.visible = false; return; }
     }
     const c = state.cut;
     if (c.on && cutSideAt(c, x, z) < 0) {
@@ -2092,10 +2078,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     let best = -1, bestScore = Infinity;
     const c = state.cut;
     for (let i = 0; i < ds.n; i++) {
-      if (ds.time[i] < state.t0 || ds.time[i] > state.t1 || ds.mag[i] < state.minMag || ds.depth[i] < state.minDepth || ds.depth[i] > state.maxDepth || !classOnForDepth(ds.depth[i]) || !mechOnForCode(ds.mech[i])) continue;
+      if (!isVisible(ds, i, state)) continue;
       const x = ds.pos[i * 3], z = ds.pos[i * 3 + 2];
-      if (!regionPassXZ(x, z)) continue;
-      if (c.on && cutSideAt(c, x, z) < 0) continue;
       const y = eventWorldY(ds, i);
       tmpV.set(x, y, z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) continue;
@@ -2112,7 +2096,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (state.sep19) {
       const x = xOf(epi1985.lon), z = zOf(epi1985.lat);
       const side = c.on ? cutSideAt(c, x, z) : 1;
-      if (side >= 0 && regionPassXZ(x, z) && hd.depth[main1985] >= state.minDepth && hd.depth[main1985] <= state.maxDepth && classOnForDepth(hd.depth[main1985]) && mechOnForCode(hMech[main1985])) {
+      if (side >= 0 && regionAllowed(epi1985.lon, epi1985.lat, state.regionId) && hd.depth[main1985] >= state.minDepth && hd.depth[main1985] <= state.maxDepth && depthClassAllowed(hd.depth[main1985], state.classOn) && mechAllowed(hMech[main1985], state.mechOn)) {
         const y = depthY(hd.depth[main1985], state.depthScale);
         tmpV.set(x, y, z).project(camera);
         if (tmpV.z > -1 && tmpV.z < 1) {
@@ -2354,7 +2338,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   function updateSep19Labels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     for (const it of sep19Items) {
-      if (!state.sep19 || !classOnForDepth(it.depth)) { it.el.style.display = "none"; continue; }
+      if (!state.sep19 || !depthClassAllowed(it.depth, state.classOn)) { it.el.style.display = "none"; continue; }
       tmpV.set(it.x, depthY(it.depth, state.depthScale), it.z).project(camera);
       if (tmpV.z < -1 || tmpV.z > 1) { it.el.style.display = "none"; continue; }
       const px = (tmpV.x * 0.5 + 0.5) * w + it.dx;

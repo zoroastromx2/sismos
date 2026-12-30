@@ -611,7 +611,7 @@ test("app smoke: language toggle, state, ?lang=en, persistence and export", { sk
       assert.equal(en.play, "▶ Play");
       assert.equal(en.timeAria, "Timeline date");
       assert.equal(en.timeLabel, "Sep 30, 2017, 23:59 UTC");
-      assert.match(en.countLabel, /^\d[\d,]* earthquakes of magnitude ≥ M 4\.5$/);
+      assert.match(en.countLabel, /^\d[\d,]* earthquakes? of magnitude ≥ M 4\.5$/);
       assert.match(en.ticks, /Sep 1/);
       assert.equal(en.retrieved, "Dec 24, 2026");
       assert.equal(en.footerStrong, "Sources:");
@@ -915,7 +915,15 @@ test("app smoke: region, compare, modal, chart and mechanism fixes", { skip: bro
     })()`);
     assert.equal(regionInfo.labels.length, 7);
     assert.ok(regionInfo.labels.includes("Otros"));
-    assert.equal(regionInfo.counts.reduce((a, b) => a + b, 0), 3015);
+    // Chapter 3 has the cut active, so pools count only the kept side.
+    const cutCounts = regionInfo.counts.reduce((a, b) => a + b, 0);
+    assert.ok(cutCounts > 0 && cutCounts < 3015);
+    await app.evaluate(`document.querySelector("#cut-on").click()`);
+    await sleep(250);
+    const regionAll = await app.evaluate(`(() => [...document.querySelectorAll("[data-region]")].map((b) => Number(b.querySelector(".count").textContent.replace(/,/g, ""))))()`);
+    assert.equal(regionAll.reduce((a, b) => a + b, 0), 3015);
+    await app.evaluate(`document.querySelector("#cut-on").click()`);
+    await sleep(250);
     await app.evaluate(`document.querySelector('[data-region="otros"]').click()`);
     await sleep(150);
 

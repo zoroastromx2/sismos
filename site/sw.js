@@ -1,4 +1,4 @@
-const CACHE_VERSION = "bajo-mexico-v2";
+const CACHE_VERSION = "bajo-mexico-v3";
 const CACHE_PREFIX = "bajo-mexico-";
 const PRECACHE = [
   "./",
@@ -10,6 +10,7 @@ const PRECACHE = [
   "./js/i18n.js",
   "./js/scene.js",
   "./js/story.js",
+  "./js/visibility.js",
   "./vendor/three.module.min.js",
   "./assets/inter-latin-var.woff2",
   "./assets/icon-192.png",

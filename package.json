@@ -5,7 +5,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "echo \"Static site ready in site/\"",
-    "lint": "node --check server.js && node --check site/sw.js && node --check site/js/app.js && node --check site/js/data.js && node --check site/js/i18n.js && node --check site/js/scene.js && node --check site/js/story.js",
-    "test": "node --test scripts/test_math.mjs scripts/test_server.mjs scripts/test_app_smoke.mjs"
+    "lint": "node --check server.js && node --check site/sw.js && node --check site/js/app.js && node --check site/js/data.js && node --check site/js/i18n.js && node --check site/js/scene.js && node --check site/js/story.js && node --check site/js/visibility.js",
+    "test": "node --test scripts/test_math.mjs scripts/test_visibility.mjs scripts/test_server.mjs scripts/test_app_smoke.mjs"
   }
 }

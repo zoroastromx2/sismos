@@ -152,6 +152,8 @@ export async function loadData(progress) {
     mag[i] = q.getFloat32(i * 20 + 12, true);
     time[i] = q.getUint32(i * 20 + 16, true);
   }
+  const mech = new Float32Array(n);
+  for (const e of mechs.entries) mech[e.i] = MECH_CODE[e.type] || 0;
   const terrain = new Int16Array(tb);
   const tm = meta.terrain;
   // Elevación (m) interpolada bilinealmente desde la rejilla de terreno.
@@ -169,18 +171,21 @@ export async function loadData(progress) {
   };
   const hn = history.count;
   const hLon = new Float32Array(hn), hLat = new Float32Array(hn), hDepth = new Float32Array(hn);
-  const hMag = new Float32Array(hn), hTime = new Float32Array(hn);
+  const hMag = new Float32Array(hn), hTime = new Float32Array(hn), hMech = new Float32Array(hn);
+  const historyMech = history.mech || {};
   for (let i = 0; i < hn; i++) {
     hLon[i] = history.lon[i];
     hLat[i] = history.lat[i];
     hDepth[i] = history.depth[i];
     hMag[i] = history.mag[i];
     hTime[i] = (history.time[i] - EPOCH) / 1000;
+    const mt = historyMech[i];
+    hMech[i] = mt ? (MECH_CODE[mt] || 0) : 0;
   }
   const historyData = {
     n: hn, lon: hLon, lat: hLat, depth: hDepth, mag: hMag, time: hTime,
     ids: history.ids, places: history.places, magTypes: history.magTypes,
-    mech: history.mech || {}, featured: history.featured,
+    mech: hMech, mechTypes: historyMech, featured: history.featured,
     cdmxKm: history.cdmxKm,
   };
   const slabArr = new Int16Array(sb);
@@ -228,7 +233,7 @@ export async function loadData(progress) {
     return shakePromise;
   };
   return {
-    meta, n, lon, lat, depth, mag, time,
+    meta, n, lon, lat, depth, mag, time, mech,
     ids: events.ids, places: events.places, magTypes: events.magTypes,
     slab: slabArr, slabThk, terrain, elevAt, slabDepthAt,
     volcanoes: layers.volcanoes, plates: layers.plates, coast: layers.coast, labels: layers.labels,
