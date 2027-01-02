@@ -1200,3 +1200,84 @@ test("app smoke: share URL, search visibility, depth range and install prompt", 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("app smoke: Back closes what is open and the scene returns after losing graphics", { skip: browser ? false : "no Chrome/Chromium found" }, async () => {
+  const server = await serve();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const app = await launchCdp(browser, `${origin}/?debug#cap-4`);
+  const step = async () => (await app.send("Page.getNavigationHistory")).currentIndex;
+  const click = (selector) => app.evaluate(`document.querySelector('${selector}').click()`);
+  const back = () => app.evaluate("history.back()");
+  try {
+    await app.waitReady();
+    const first = await step();
+    // Qué está abierto y cuántos pasos agregó al historial. El navegador tarda un momento en cambiar de paso.
+    const check = async (open, steps) => {
+      let now;
+      for (let i = 0; i < 50; i++) {
+        now = {
+          open: await app.evaluate(`["card", "vcard", "compare-modal", "chart-modal"].filter((id) => !document.getElementById(id).hidden).join()`),
+          steps: await step() - first,
+        };
+        if (now.open === open && now.steps === steps) break;
+        await sleep(100);
+      }
+      assert.deepEqual(now, { open, steps });
+      assert.equal(await app.evaluate("location.hash"), "#cap-6");
+    };
+
+    // El capítulo 5 abre una ficha y el 6 la cambia por otra: un solo paso, y Atrás no cambia de capítulo.
+    await click("#next");
+    await click("#next");
+    await check("card", 1);
+    await back();
+    await check("", 0);
+
+    // Cerrar con el botón no deja un paso de más.
+    await click("#open-compare");
+    await check("compare-modal", 1);
+    await click("#cmp-close");
+    await check("", 0);
+
+    // Lo que se abre mientras el navegador quita ese paso se queda abierto.
+    await click("#open-compare");
+    await check("compare-modal", 1);
+    await app.evaluate(`(async () => {
+      document.querySelector("#cmp-close").click();
+      await Promise.resolve();
+      document.querySelector('[data-chart-expand="dscatter"]').click();
+    })()`);
+    await sleep(300);
+    await check("chart-modal", 1);
+    await back();
+    await check("", 0);
+
+    // Una ficha que se abre desde la gráfica ampliada queda debajo: primero se cierra la gráfica.
+    await click('[data-chart-expand="dscatter"]');
+    await click("#big button");
+    await check("card,chart-modal", 2);
+    await back();
+    await check("card", 1);
+    await back();
+    await check("", 0);
+    assert.doesNotMatch(await app.evaluate("location.search"), /ev=/);
+
+    // Con la escena quieta, al perder y recuperar los gráficos se dibuja lo mismo.
+    await app.waitFor(`(() => {
+      const last = window.__still;
+      window.__still = document.querySelector("#canvas").toDataURL();
+      return window.__still === last;
+    })()`);
+    await app.evaluate(`(() => {
+      window.__graphics = document.querySelector("#canvas").getContext("webgl2").getExtension("WEBGL_lose_context");
+      window.__graphics.loseContext();
+    })()`);
+    await app.waitFor(`document.querySelector("#canvas").toDataURL() !== window.__still`);
+    await sleep(200);
+    await app.evaluate("window.__graphics.restoreContext()");
+    await app.waitFor(`document.querySelector("#canvas").toDataURL() === window.__still`);
+  } finally {
+    await app.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

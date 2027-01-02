@@ -401,6 +401,8 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
       requestAnimationFrame(frame);
     }
   }
+  // Si el celular le quita los gráficos a la página, Three.js los rehace cuando regresan, pero no vuelve a dibujar.
+  canvas.addEventListener("webglcontextrestored", requestRender);
 
   const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
   const clipPlanesOn = [clipPlane];
@@ -1726,6 +1728,12 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
     if (!fly) { tween = null; applyPose(to); requestRender(); return; }
     flyTo(to);
   }
+  function restoreView(pose) {
+    tween = null;
+    dirtyView = true;
+    applyPose(pose);
+    requestRender();
+  }
 
   // ------------------------------------------------------------- API de estado
   function refreshVisibility() {
@@ -2410,7 +2418,7 @@ export function createScene({ canvas, stage, labelBox, data, onPick, onUserMove,
   return {
     setLayers, setLift, setDepthScale, setTime, setMinMag, setDepthRange, setDepthSliceGuide, setPulse, setClassOn, setMechOn, setRegion, setRuptureTime, setRuptureModel,
     setSelected, setCut, setHistory, setSep19,
-    setView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake, refreshLanguage,
+    setView, restoreView, pick, pickVolcano, screenOf, captureBase, setSelectedVolcano, setShake, refreshLanguage,
     state, view, LIFT_MAX,
   };
 }
