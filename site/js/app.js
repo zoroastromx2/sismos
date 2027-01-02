@@ -1295,6 +1295,7 @@ function selectVolcano(i) {
   const list = $("#volcanolist");
   if (idx < 0) {
     vc.hidden = true;
+    cardBack(false);
     if (list) list.value = "";
     return;
   }
@@ -1324,6 +1325,7 @@ function selectVolcano(i) {
   $("#vcard-link").href = "https://volcano.si.edu/volcano.cfm?vn=" + (v.num ?? "");
   if (list) list.value = String(idx);
   vc.hidden = false;
+  cardBack(true);
 }
 
 // ------------------------------------------------------------------ selección
@@ -1380,7 +1382,7 @@ function selectEvent(i) {
   selected = i == null ? -1 : i;
   scene.setSelected(selected);
   const card = $("#card");
-  if (selected < 0) { card.hidden = true; scene.setShake(-1); updateShakeUI(); renderDepthScatter(); renderSlabProfile(); return; }
+  if (selected < 0) { card.hidden = true; cardBack(false); scene.setShake(-1); updateShakeUI(); renderDepthScatter(); renderSlabProfile(); return; }
   const hist = overlay || !!scene.state.history;
   const idx = overlay ? data.history.featured.mainshock : selected;
   const ds = hist ? data.history : data;
@@ -1472,6 +1474,7 @@ function selectEvent(i) {
     if (!hist) syncCardCompareButtons(selected);
   }
   card.hidden = false;
+  cardBack(true);
   renderDepthScatter();
   renderSlabProfile();
   scheduleURLSync();
@@ -1840,6 +1843,7 @@ function openCompare() {
   cmpInitialized = true;
   renderCompare();
   modal.hidden = false;
+  compareBack(true);
   syncModalInert();
   $("#cmp-close")?.focus();
 }
@@ -1847,6 +1851,7 @@ function closeCompare() {
   const modal = $("#compare-modal");
   if (!modal || modal.hidden) return;
   modal.hidden = true;
+  compareBack(false);
   syncModalInert();
   const target = compareReturnFocus;
   compareReturnFocus = null;
@@ -1908,6 +1913,7 @@ function openChartModal(kind, triggerEl = null) {
   activeChartModal = kind;
   syncChartModalHeader();
   modal.hidden = false;
+  chartBack(true);
   syncModalInert();
   meta.render();
   requestAnimationFrame(() => { if (activeChartModal === kind) meta.render(); });
@@ -1919,6 +1925,7 @@ function closeChartModal() {
   if (!modal || modal.hidden) return;
   const prev = restoreActiveChart();
   modal.hidden = true;
+  chartBack(false);
   syncModalInert();
   if (prev) {
     prev.render();
@@ -1928,6 +1935,91 @@ function closeChartModal() {
     chartReturnFocus.focus();
   }
   chartReturnFocus = null;
+}
+
+// ------------------------------------------------------------------ botón Atrás
+// Atrás cierra lo que está abierto en lugar de salir de la página. Cada cosa abierta tiene un paso en el historial.
+// Es la versión de este atlas de un archivo que propuse para México 3D: https://github.com/CoyStan/mexico-3d/pull/50
+const backStack = []; // lo que está abierto, de abajo hacia arriba
+let backSteps = 0, backPending = false;
+let backTo = -1, backURL = ""; // a cuántos pasos vamos a quedar si estamos quitando alguno, y con qué dirección
+
+function syncBackSteps() {
+  backPending = false;
+  if (backTo >= 0) return;
+  for (; backSteps < backStack.length; backSteps++) {
+    // El paso actual anota cuántas cosas quedan abiertas al volver a él. Volver no debe mover la página.
+    history.scrollRestoration = "manual";
+    history.replaceState({ open: backSteps }, "");
+    history.pushState(null, "");
+    history.scrollRestoration = "auto";
+  }
+  if (backSteps > backStack.length) {
+    backURL = location.href;
+    backTo = backStack.length;
+    history.go(backTo - backSteps);
+  }
+}
+window.addEventListener("popstate", ({ state }) => {
+  history.scrollRestoration = "auto";
+  // Se cerró con su botón: la dirección se queda como estaba. Mientras tanto se pudo abrir otra cosa.
+  if (backTo >= 0) {
+    history.replaceState(state, "", backURL);
+    backSteps = backTo;
+    backTo = -1;
+    syncBackSteps();
+    return;
+  }
+  while (backStack.length > (state?.open ?? backStack.length)) backStack.pop()();
+  backSteps = backStack.length;
+});
+// Regresa una función que se llama con true al mostrar algo y con false al esconderlo. Repetirla no hace nada, y lo que
+// cambia en un mismo instante se cuenta junto: pasar de una ficha a otra no agrega pasos.
+function closeWithBack(close, { under = false } = {}) {
+  // La dirección del paso anterior es la de antes de abrir: se pone al día con los filtros y el capítulo de ahora.
+  const closeAndSync = () => { close(); syncURLNow(); };
+  return (open) => {
+    const place = backStack.indexOf(closeAndSync);
+    if (open === (place >= 0)) return;
+    if (!open) backStack.splice(place, 1);
+    else if (under) backStack.unshift(closeAndSync);
+    else backStack.push(closeAndSync);
+    if (!backPending) queueMicrotask(syncBackSteps);
+    backPending = true;
+  };
+}
+// La ficha queda debajo de la gráfica ampliada aunque se abra desde ella.
+const cardBack = closeWithBack(() => selectEvent(null), { under: true });
+const compareBack = closeWithBack(closeCompare);
+const chartBack = closeWithBack(closeChartModal);
+const iosBack = closeWithBack(closeIosInstall);
+
+// ------------------------------------------------------------------ gráficos perdidos
+// Con poca memoria, el celular le quita los gráficos a la página, casi siempre al cambiar de app. Cuando regresan, la
+// escena se dibuja de nuevo. Si en cuatro segundos no regresan, la página se abre otra vez con la misma cámara.
+function wireLostGraphics() {
+  const KEY = "sismos.reopen";
+  const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const write = (v) => { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch { /* almacenamiento no disponible */ } };
+  const { at, pose } = read();
+  if (pose) { write({ at }); scene.restoreView(pose); }
+  const reopen = () => {
+    const now = Date.now();
+    syncURLNow();
+    write({ at: now, pose: scene.view });
+    // Si ya pasó hace menos de cinco minutos, no alcanza la memoria. Abrirla sin preguntar sería no acabar nunca.
+    if (read().at === now && !(now - at < 300000)) { location.reload(); return; }
+    $("#error").textContent = t("load.error", { msg: "WebGL" });
+    $("#error").hidden = false;
+  };
+  let lost = false, timer = 0;
+  const check = () => {
+    clearTimeout(timer);
+    if (lost && !document.hidden) timer = setTimeout(reopen, 4000);
+  };
+  $("#canvas").addEventListener("webglcontextlost", () => { lost = true; check(); });
+  $("#canvas").addEventListener("webglcontextrestored", () => { lost = false; $("#error").hidden = true; check(); });
+  document.addEventListener("visibilitychange", check);
 }
 
 // ------------------------------------------------------------------ UI
@@ -2726,6 +2818,7 @@ function openIosInstall() {
   if (!modal) return;
   iosReturnFocus = document.activeElement;
   modal.hidden = false;
+  iosBack(true);
   syncModalInert();
   $("#ios-install-close")?.focus();
 }
@@ -2733,6 +2826,7 @@ function closeIosInstall() {
   const modal = $("#ios-install-modal");
   if (!modal || modal.hidden) return;
   modal.hidden = true;
+  iosBack(false);
   syncModalInert();
   if (iosReturnFocus && typeof iosReturnFocus.focus === "function") iosReturnFocus.focus();
   iosReturnFocus = null;
@@ -3223,6 +3317,7 @@ loadData((p) => { $("#loadbar").style.width = Math.round(p * 100) + "%"; })
     const mCap = /^#cap-(\d+)$/.exec(location.hash);
     goChapter(mCap ? Math.max(0, Math.min(CHAPTERS.length - 1, +mCap[1] - 1)) : 0);
     applyURLState(initialParams);
+    wireLostGraphics();
     $("#loading").hidden = true;
   })
   .catch((err) => {
